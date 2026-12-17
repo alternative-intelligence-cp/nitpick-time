@@ -645,7 +645,8 @@ def run_parse(rep, root, bld):
     """Every `.npk` in the tree in front of the real parser, each exactly once.
 
     THE DENOMINATOR IS THE WHOLE TREE AND THAT IS WHY THE STAGE IS WORTH ITS
-    COST. Re-measured at cycle 0.4.0a: of the 171 `.npk` files
+    COST. Re-measured at cycle 0.4.0a (the figures are 0.4.0b's at step 7, 2026-12-17,
+    `[6/9] parse -- 171 .npk`: the 171, 115 and 44 below): of the 171 `.npk` files
     here [[sweep: npk_total=171]] (169 until cycle 0.4.0b's step 4b wrote `case1b` and `case5b`) the library build roots 7
     [[sweep: lib_reach=7]], the suite roots 115 [[sweep: suite_roots=115]]
     (166 and 114 until cycle 0.4.0b's step 4 added `tests/probe/probe03b_timespec_uncrossed_refused.npk`
@@ -671,7 +672,11 @@ def run_parse(rep, root, bld):
     a suite root -- and since cycle 0.1.4 so is the civil cross-oracle's
     corpus, which only its member imports, and since cycle 0.3.3 the double,
     `tests/double/host_double.npk`, which its three tests import (TM-261) --
-    so 40 are put in front of the compiler by NOTHING ELSE. Three of those are the remaining `src/`
+    so 44 are put in front of the compiler by NOTHING ELSE (cycle 0.4.0b, step 6b,
+    2026-12-17, from step 7's parse stage by this docstring's own formula:
+    171 - 7 - 115 - 3 - 1 - 1 = 44, which is 3 placeholders + 40 reproductions + the relay
+    specimen; it read 40 until cycle 0.4.0b added two crossed defect rows at step 4 and
+    two more at step 4b). Three of those are the remaining `src/`
     placeholders, the layer note `src/core/core.npk` among them (four until
     cycle 0.3.0 gave `host/` a body, five until cycle 0.2.0 gave `span/`
     one); 38 are the reproductions under
@@ -682,7 +687,10 @@ def run_parse(rep, root, bld):
     a support module no suite root imports, which only its part C compiles
     (TM-217).
 
-        165 = 7 (library) + 113 (suite roots) + 3 + 1 + 1 (reached by `use`) + 40
+        171 = 7 (library) + 115 (suite roots) + 3 + 1 + 1 (reached by `use`) + 44
+
+    (`165 = 7 + 113 + 3 + 1 + 1 + 40` from cycle 0.4.0a until cycle 0.4.0b; step 7's
+    parse stage reads 171, the library 7, the suite 62 + 43 + 8 + 1 + 1 = 115.)
 
     (It read `116 = 5 + 66 + 3 + 1 + 41` from cycle 0.1.4c until cycle 0.1.3c
     added eleven suite roots -- seven probes and four unit tests -- and none

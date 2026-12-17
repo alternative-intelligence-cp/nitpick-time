@@ -19,17 +19,19 @@ struct:Vec<T> = { wild T->:items; int64:count; int64:cap; };
 // CONCRETE: `Vec<string>`, not `Vec<T>`.
 func:vec_pop_string = string(Vec<string>->:v) never fails {
     v.count = v.count - 1i64;
-    // Test-only crossing (2026-12-17): Addendum E binds the library's crossings in src/; a probe's fixture ships nothing (cf. nitpick-regex S-26, "in `src/`", and RX-259's test-held `Mirror` crossing).
+    // Test-only crossing (2026-12-17): Addendum E binds the library's crossings in src/; a probe's fixture ships nothing (cf. nitpick-regex's SAFETY rule 26, "in `src/`", and RX-259's test-held `Mirror` crossing).
     pass move(v.items[v.count]) =>! string;
 };
 
 func:main = int32(cstring[]:_~argv) {
     wild int8->:mem = alloc(2i64 * #size_of<string>());
+    // Test-only crossing (2026-12-17; the comment line added at step 6b, same day): Addendum E binds the library's crossings in src/; a probe's fixture ships nothing (cf. nitpick-regex's SAFETY rule 26, "in `src/`", and RX-259's test-held `Mirror` crossing). This is the fixture's own `wild` storage, inherited from the original case, not a crossing the case is about.
     Vec<string>:b = Vec{ items: mem =>! wild string->, count: 0i64, cap: 2i64 };
     b.items[0i64] = string_concat("Europe/", "Kyiv");
     b.count = 1i64;
     string:owned = raw vec_pop_string(@b);
     if (string_byte_length(owned) != 11i64) { exit 12i32; }
+    // Test-only crossing (2026-12-17; the comment line added at step 6b, same day): Addendum E binds the library's crossings in src/; a probe's fixture ships nothing (cf. nitpick-regex's SAFETY rule 26, "in `src/`", and RX-259's test-held `Mirror` crossing). This is the fixture's own `wild` storage, inherited from the original case, not a crossing the case is about.
     dalloc(b.items =>! wild int8->);
     exit 0i32;
 };

@@ -590,7 +590,10 @@ def parse_verdict(bld, rel, e):
     TYPE-009, TYPE-017, TYPE-032, TYPE-046, TYPE-079, TYPE-080, TYPE-084,
     TYPE-087, TYPE-099, BORROW-001, BORROW-012, BORROW-015, RESOLVE-001,
     RESOLVE-002, REACH-002 and REACH-003, and every family after the first
-    three is a phase that only runs on something that parsed. (45, without
+    three is a phase that only runs on something that parsed. (Since cycle 0.4.0b,
+    2026-12-17, step 6b, TM-269, the list also holds TYPE-097, TYPE-104, TYPE-107 and
+    BORROW-011: 23 codes in all, read from the 52 files' `expect-error` headers, and
+    PARSE-002 named by none -- the record of when one did is below. 45, without
     `TYPE-099` and `BORROW-015`, until cycle 0.4.0a's two probes, TM-265.
     39, without `TYPE-007` and `TYPE-032`,
     until cycle 0.2.1's six refusals, TM-221. 37, without `RESOLVE-002`, until

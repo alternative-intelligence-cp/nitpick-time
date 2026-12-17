@@ -155,10 +155,10 @@ func:sum_bytes = int64(fixed uint8[]:src) never fails {
 func:main = int32(cstring[]:_~argv) {
     // ---- 1. the discriminator ---------------------------------------------
     wild int8->:vblk = NULL;
-    // Test-only crossing (2026-12-17): Addendum E binds the library's crossings in src/; a probe's fixture ships nothing (cf. nitpick-regex S-26, "in `src/`", and RX-259's test-held `Mirror` crossing).
+    // Test-only crossing (2026-12-17): Addendum E binds the library's crossings in src/; a probe's fixture ships nothing (cf. nitpick-regex's SAFETY rule 26, "in `src/`", and RX-259's test-held `Mirror` crossing).
     string:v = raw make_view(6i64, (@vblk) =>! wild int8->->);
     if (string_byte_length(v) != 6i64)                  { exit 10i32; }
-    // Test-only crossing (2026-12-17): Addendum E binds the library's crossings in src/; a probe's fixture ships nothing (cf. nitpick-regex S-26, "in `src/`", and RX-259's test-held `Mirror` crossing).
+    // Test-only crossing (2026-12-17): Addendum E binds the library's crossings in src/; a probe's fixture ships nothing (cf. nitpick-regex's SAFETY rule 26, "in `src/`", and RX-259's test-held `Mirror` crossing).
     if ((v.ptr =>! wild int8->) != vblk)                { exit 18i32; }
     fixed uint8[]:vb = string_bytes(v);
     // The bytes are the ones written, NOT the runtime's 0xAA free-poison --

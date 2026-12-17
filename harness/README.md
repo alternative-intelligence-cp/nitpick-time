@@ -574,7 +574,7 @@ library + repro + suite at **111** (**59 probe**, **42 unit**, **8 sweep**,
 about 230 s; the three tests cost about three seconds of it, both legs, the
 substitution's eighty runs included.
 
-**At cycle 0.4.0a, compiler `2e1cb4a`, 148 units**: two refusal probes added,
+**At cycle 0.4.0a, compiler `2e1cb4a`, 148 units** *(154 at `84f79d41`, cycle 0.4.0b, in the paragraph after this one)*: two refusal probes added,
 `probe10d` and `probe19b` (TM-265). The self-check plants 12 of V-14's 13
 cases and 119 tree-check violations, as before; part E's third half reads 21
 spellings of a number where it read 22, the compiler refusing `86400_i64`;
@@ -590,6 +590,21 @@ invocation about 235 s. **In a shell that refuses a user namespace** —
 was — `probe22` and `system_zone_etc` exit 20, their headers' code for the
 machine's refusal, and the run reads `RED -- 146 unit(s) of 148`; at either pin,
 the tree's or not.
+
+**At cycle 0.4.0b, compiler `84f79d41`, 154 units** (step 7's run, 2026-12-17):
+six files added since 0.4.0a — `probe03b`, `bytes_range_traps` and four crossed
+defect rows (`case1b`, `case2b`, `case4b`, `case5b`), TM-266 … TM-269. The
+self-check plants 12 of V-14's 13 cases and 119 tree-check violations, as
+before; parse over 171 files, `119 + 50 + 2`; the defect corpus at 40 where it
+was 36; the 108 functions of `src/`'s modules in the emissions reach the same 17
+runtime symbols — and the library's IR is **346 746 B** where it was 344 102 B,
+the instances' **46 666 B** where they were 46 153 B, the re-spelt accessors'
+guards. Library + repro + suite at **115** (**62 probe**, **43 unit**, **8
+sweep**, **1 golden**, and the conformance member). `154 = 39 + 115`. A full
+invocation about 243 s. In a shell that refuses a user namespace the run reads
+`RED -- 152 unit(s) of 154`, `probe22` and `system_zone_etc` the two; the old
+pin's leg reads `RED -- 146 unit(s) of 148` of the same tree before the pin
+moved, the same two.
 
 The floor under all of it is still TM-117's: every root re-emits the prelude,
 so a `npkc` invocation on anything that compiles costs a fixed amount and the

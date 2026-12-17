@@ -15,12 +15,45 @@ reads that in the source and `check_call_edges` in the library's emission —
 and the test host is a value in `tests/double/`, the substitution a type.
 Cycle 0.4, formatting and parsing, is in progress: 0.4.0a, the adoption of
 compiler `2e1cb4a`, DONE (2026-10-22), and 0.4.0, the layout type, next — its
-§1 re-measured at the new pin first.
+§1 re-measured at the new pin first *(0.4.0b, the adoption of compiler
+`84f79d41`, DONE (2026-12-17) in between: its §1 is re-measured at that pin
+first, over this tree)*.
 Cycle 0.2 CLOSED (2026-10-02), archived at `meta/roadmap/done/0.2/` — instants and timestamps:
 `Instant` and its two clocks, `Timestamp` and its one constructor, the
 conversions to and from the civil scale in UTC with their exhaustive gate on
 every run, and the `Duration` interop — after cycle 0.1, the civil calendar,
 CLOSED 2026-09-26 and archived at `meta/roadmap/done/0.1/`.**
+
+**After cycle 0.4.0b: the adoption of compiler `84f79d41`** — the compiler's
+landing 177d2v, carrying its landings 141 … 177d2v over `2e1cb4a` (W-31).
+**A header's `.ptr` is counted by its own `.len` only**: the compiler's `wild`
+door (D-223) admits a managed header's `.ptr` into a `wild` slot uncast only at a
+builtin's slot with that header's own `.len` as the count, and refuses
+`#ptr_add` on it, `NITPICK-BORROW-011` — so the unchanged tree was refused at
+15 sites of `src/` (`bytes.npk` six, `host.npk` nine) and at 29 more in 12 test
+files. **`src/` is mended with no `wild` crossing at all** (TM-266 … TM-268):
+`bytes.npk`'s six sites take the buffer's own checked access, `b.body[0i64...b.len]`
+for the views and the copy and `b.body[b.len]` for the appending writes, the guard
+the same compare and the trap the same exit 94 (`tests/unit/bytes_range_traps.npk`
+asserts it); `host.npk`'s three zone readers read `b[0i64...n]` through the
+view's own `.ptr` and `.len` (TM-267); and its six `timespec` reads are `a[0i64]`
+and `a[1i64]` of a local `int64[2]` the kernel fills (TM-268, Q-B1 (a)). Those
+spellings were made at the OLD pin first where it accepts them (step 2, TM-270), and
+`src/`'s nine `#wild_slice` sites of TM-264 stand in `vec.npk`'s four only. **The
+probes** (TM-269): `probe03` crosses test-held, by ruling, and `probe03b` is its
+uncrossed twin, refused; the owning-element defect probes are re-baselined under
+rule 177 with the pin's lines quoted and a new row each for what the reference now
+says (`case1b`, `case2b`, `case4b`, `case5b`); `probe06`, `06c`, `12` and `12b` take
+`management_171`'s three spellings (Q-B2), `probe10` `management_172`'s (a′) (Q-B3),
+and the live rules' own first spelling of a move out of an element was false as
+worded, Addendum I's `move(<-(#ptr_add<T>(…))) =>! T` its correction. CI pins
+`84f79d41`. The figures are step 7's, as run: **154 units at `84f79d41`, 152
+passed** where a user namespace is refused — `probe22` and `system_zone_etc`
+exiting 20, the machine's refusal (CI's runner lifts it, and its run at this pin
+is the orchestrator's to read); **148 at
+`2e1cb4a`, 146 passed**; 171 `.npk`; the census 171 files, 119 compile and 52
+refused, and `refusals.py` 52 passing at `84f79d41` and 47 at `2e1cb4a`. No
+public name and no arm bill moved (measured at steps 2 and 3).
 
 **After cycle 0.4.0a: the adoption of compiler `2e1cb4a`** — the compiler's
 landing 140, carrying its landings 104 … 140 over `7e91730`, two pins on, since
@@ -41,7 +74,9 @@ landing 124), which `probe19b` asserts. Those re-spellings were made at the
 OLD pin first, which saw no difference — every file's codes and sites as
 before — and with them **`bytes_view` answers the read-only view**, `fixed
 uint8[]`, so no byte of a sink is a consumer's to write; `src/`'s nine
-`#wild_slice` sites stand where they are, each measured (TM-264). **Then the
+`#wild_slice` sites stand where they are, each measured (TM-264) *(forced at
+`84f79d41`, 2026-12-17: `bytes.npk`'s five are the buffer's own checked access
+now, TM-266, and `vec.npk`'s four stand)*. **Then the
 pin's own moves** (TM-265): part E's third half drops `86400_i64`, which the
 compiler refuses since its DEF-190 — a numeral's digit run ends in a digit; a
 local named after a keyword is `NITPICK-PARSE-001` at the name, naming it
@@ -826,7 +861,9 @@ cycle 0.0 paid most for.**
   `emit_bounds_guard` runs and one unsigned compare rejects both ends. The
   library now contains **no raw bare-pointer index at all**. The slice is over
   `cap` in the three APPENDING sites and that is part of the rule, not an
-  exception to it (S-17c, amended at 0.0.6). **Since 0.1.0c it is the
+  exception to it (S-17c, amended at 0.0.6) *(since `84f79d41`, 2026-12-17, the two
+  appending sites of `Bytes` are `b.body[b.len]` and `b.body[b.len + i]`, the
+  buffer's own index, and `Vec`'s remain slices, TM-266)*. **Since 0.1.0c it is the
   language's rule for `Vec`, and since 0.1.3c for `Bytes` too:** a consumer's
   `v.items[i]` and `b.body.ptr[i] = x` are both `NITPICK-TYPE-080` — the
   second compiled through the seal (D-313) until `body` was hidden (question 9).
@@ -968,6 +1005,20 @@ Full statement in `meta/specs/SAFETY.md` §1. The ones that bite hardest here:
   before its owner is written, moved or grown, as `bytes_reserve` does; and a
   caller of `bytes_view` holds its answer across no call that can grow the
   sink, and binds it `fixed uint8[]` (TM-263, TM-264).
+- **A header's `.ptr` is counted by its own `.len` only** — since compiler
+  `84f79d41` (its D-223, the `wild` door): a `buffer`'s or a `string`'s `.ptr`
+  enters a `wild` slot uncast only at a builtin's slot with that header's own
+  `.len` as the count and no call, ternary, `pick` or write between them, and
+  `#ptr_add` on a header's `.ptr` is refused, `NITPICK-BORROW-011` — so a
+  `#wild_slice` over `body.ptr` counted by anything else is refused. Read a
+  `buffer` in place by its own checked access, `b[lo...hi]` and `b[i]`, which
+  the compiler guards with the same compare and which traps exit 94; a
+  `timespec`'s two `int64` are a local `int64[2]` the kernel fills, read
+  `a[0i64]`, `a[1i64]` (TM-266 … TM-268). A crossing under a check is
+  Addendum E's, `src/` has none, and a test's is test-held and says so; the
+  live rules' first spelling of a move out of a `#ptr_add` element is
+  `NITPICK-TYPE-046` at an unbounded `T`, and Addendum I's is `move(<-(#ptr_add<T>(…)))
+  =>! T` (TM-269).
 - **An impl names a type or a trait of its own tree** — since compiler
   `2e1cb4a` (its D-359): an impl whose type and trait are both another tree's,
   `impl:string:Copy` among them, is `NITPICK-TYPE-099` at the impl, asked

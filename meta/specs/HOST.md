@@ -93,6 +93,21 @@ own table (`../research/CURRENCY.md`), its behaviour measured at cycle 0.3.0's
 planning: `{0 s, 1 ns}` for clocks 0, 1 and 7. Both numbers and the three ids
 are private `fixed int64`s in `src/host/host.npk`, each with its source.)*
 
+*(Dated 2026-12-17, cycle 0.4.0b, TM-268 — the adoption of compiler `84f79d41`;
+the paragraph above, "laid out in a `buffer`", is left as written and is H-4 as
+cycle 0.0 drafted it. Lines 73–76 stay true of the SHAPE: 16 bytes, align 8,
+`tv_sec` then `tv_nsec`, which `tests/probe/probe03_timespec_sys.npk` still
+asserts — and it is the probe that holds the `buffer` now.)* **The library's
+reads of the `timespec` are of a local `int64[2]`, not a `buffer`.** The
+compiler's `wild` door refuses `#ptr_add<int64>` on a `buffer`'s `.ptr`
+(`NITPICK-BORROW-011`), so `host_now_utc`, `host_now_boot` and `host_clock_res`
+each declare `int64[2]:a = [0i64, 0i64];`, hand the kernel `@a[0i64]` as `sys`'s
+pointer, and read `a[0i64]` for `tv_sec` and `a[1i64]` for `tv_nsec`: an array's
+own checked index, no pointer arithmetic and no crossing (Q-B1 (a), Branch E).
+The reading is the kernel's, forwarded verbatim (H-7) and range-checked by
+`timestamp_of` or refused by `timespec_ns` as before; `host`'s five public names
+and its arm bill are untouched, measured.
+
 **Rule H-5 — `host_now_instant()` calls the floor's `mono_now()`, not
 `clock_gettime`.** (There is no floor builtin for the *wall* clock, which is
 why `host_now_utc` goes through `sys`; recorded as O-N2, with no ask.) The floor already provides `CLOCK_MONOTONIC` nanoseconds, it
@@ -299,6 +314,16 @@ unseen, and so are step 2's buffer and `readlink`'s cap a byte off, which
 differ only on such a link; and a scan for the first NUL in place of `n` stops
 where `n` does, because the buffer is born zeroed — unseen too. A green run is
 not evidence about these.)*
+
+*(Dated 2026-12-17, cycle 0.4.0b, TM-267.)* **The answer's bytes are the buffer's own
+checked range.** At compiler `84f79d41` the compiler's `wild` door counts a header's
+`.ptr` by its own `.len` only, so the target's view is `fixed uint8[]:rv = b[0i64...n];`
+read through its own `.ptr` and `.len` (`string_from_bytes(rv.ptr, rv.len)`), and
+`/etc/timezone`'s `read` takes `b.len` as its count — `NTIME_PATH_MAX` by
+`buffer_new`'s own contract. The four facts above are unchanged: `n` is still
+the authority, refused at `<= 0` and at `>= NTIME_PATH_MAX` before the range is
+taken, so the range's own guard cannot fire here, and the two facts held by
+reading are still held by reading.
 
 **Rule H-16 — the descriptor is closed on every path.** `SAFETY.md` S-20: the
 module holds nothing across a call.

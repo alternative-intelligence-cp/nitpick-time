@@ -627,6 +627,30 @@ There is no slice view of a `buffer` to reach for instead: `buffer_bytes`, a
 borrow of the body, is listed under §23's *"deliberately NOT landed"*, to be
 added by decision when a consumer exists.
 
+*(Dated 2026-12-17, cycle 0.4.0b, TM-266 and TM-268 — the adoption of compiler
+`84f79d41`; the paragraph above is left as written, and it is the account of the
+compiler as read at cycle 0.0.4.)* **A `buffer` has a checked access of its own,
+and the library uses it where it can.** The compiler's live rules (TYPE-085, TYPE-106)
+read a `buffer` in place by `x[i]` and `x[lo...hi]` and write it by `x[i]`, the
+header's own element access, and the guard is the same one compare as a slice's:
+a range or index past the buffer's own length — its capacity — traps `OutOfBounds`,
+exit 94. Measured at step 1 (M1a–M1e accepted and run, M1f1–M1f4 trapping, exit 94)
+at **both** `2e1cb4a` and `84f79d41`. So the fourth row's `buffer` is a row of the
+other three wherever the library can spell it: `bytes.npk`'s six sites are
+`b.body[0i64...b.len]` and `b.body[b.len]` (S-17c), `host.npk`'s three zone readers
+read `b[0i64...n]` through the view's own `.ptr` and `.len` (TM-267), and the
+`timespec`'s two reads, which this table's fourth row was cited for in `host.npk`
+(*"THE TWO READS are of a 16-byte `buffer` … through the bare pointer"*), are
+`a[0i64]` and `a[1i64]` of a local `int64[2]`, the second row — a fixed array's index
+(TM-268). **What the fourth row still holds**: `Vec<T>`'s `wild T->:items`, read
+through a `#wild_slice` the accessor lays (S-17c), and any header's `.ptr` handed to a
+builtin, where the compiler's `wild` door (D-223) asks the header's own `.len` as the
+count and refuses `#ptr_add` on it (`NITPICK-BORROW-011`); a count that is not the
+header's own is a crossing of the header's `.ptr` under a check (Addendum E), of which
+`src/` holds **none**: the census reads zero `BORROW-011` sites in `src/` and its
+importers, and `vec.npk`'s `=>! wild` casts are of an `alloc` or `ralloc` result, no
+header's pointer.
+
 **What that means table by table, which is the part that changes work here:**
 
 - **The generated zone tables still trap** — but for a reason the old sentence
@@ -720,6 +744,25 @@ catch: it has room at `i == count` because `cap` is larger, and it still traps.
 That is the sentence the original absolute was protecting, and it survives
 intact — S-18c already carved `vec_push` out for the *drop* obligation on the
 same argument, so this makes the two carve-outs one carve-out.
+
+*(Dated 2026-12-17, cycle 0.4.0b, TM-266.)* **`Bytes`' two slices over `cap` are
+the buffer's own index now, and the rule is the same one.** At compiler `84f79d41`
+the compiler's `wild` door refuses a managed header's `.ptr` counted by anything but
+its own `.len`, so `#wild_slice<uint8>(b.body.ptr, b.len)` and `…, b.body.cap)` are
+`NITPICK-BORROW-011`. `bytes_push` writes `b.body[b.len] = x` and `bytes_extend`
+`b.body[b.len + i] = src[i]`: a checked index on the `buffer`, whose length is its
+capacity (`buffer_new(n)` gives `len == cap == n`), so the index `len` is in bounds
+exactly while there is free space — **"a slice for APPENDING is over `cap`" is
+this: the guard is over `cap`, by the buffer's own length** — and the preceding
+`bytes_reserve` has made `cap > len`, the guard the belt. Reads and the overwrite of
+a live element are the range `b.body[0i64...b.len]`, over `len` as before
+(`bytes_view`, `bytes_take`, `bytes_reserve`'s copy). The guard is the compiler's
+and traps `OutOfBounds`, exit 94, at both pins; `tests/unit/bytes_range_traps.npk`
+asserts the exit at the library's own sites (`-O0` and `-O2`, both pins). **No
+`wild` crossing of a header's `.ptr`, so no rule 23**: that number is reserved for the
+first one, and `src/` has none (TM-266, Q-B4). `Vec<T>`'s four slices, the code block above, are
+unchanged: `#wild_slice<T>(v.items, v.count)` over a `Vec`'s own `wild T->` pointer,
+which is no header's `.ptr`.
 
 The index then takes the `TY_SLICE` branch and `emit_bounds_guard` runs, so the
 check is the compiler's and cannot drift from D-070. **One unsigned compare
@@ -1427,6 +1470,17 @@ cycle 0.3.2a, TM-258.)*
 that finds `src/fmt/` wanting to return a view of one of its own parameters is
 meeting the belt, not the language, and the question to ask is whether to
 loosen S-22 — a decision — rather than whether the compiler will allow it.
+
+*(Dated 2026-12-17, cycle 0.4.0b, TM-266.)* **`bytes_view`'s exemption reads the
+same at `84f79d41`, and its view is the buffer's own now.** The body is
+`pass b.body[0i64...b.len];` — the range of a header's field read through the
+`Bytes` the parameter points to, no longer a `#wild_slice` over `body.ptr`, which
+the compiler's `wild` door refuses. It is still declared in `src/core/bytes.npk`,
+still a view of a pointer parameter's own storage, still the one function the rule
+names, and its answer is still the read-only `fixed uint8[]` (TM-264); its hazard is
+still growth, S-18e's, which the compiler now refuses at the call (TM-265). The plan's
+M1d question — whether the escape analysis lets the range of a parameter's field be
+passed — was measured at step 1 and the answer is yes, at both pins.
 
 ---
 

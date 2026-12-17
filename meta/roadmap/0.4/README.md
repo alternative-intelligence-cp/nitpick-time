@@ -53,7 +53,7 @@ means writing a parser with nothing to feed it.
 | # | Topic | Ends with |
 |---|---|---|
 | 0.4.0a | **The adoption of compiler `2e1cb4a`** — landing 140, the libraries' one re-pin, by the author's word of 2026-10-22, two pins on from cycle 0.3's `7e91730` (landings 104 … 140): each view landing 128 ties to its owner in a block of its own, `probe19` asking the `Copy` judgement of `Bytes`, and `bytes_view`'s answer the read-only view — at the old pin first, which sees no difference; then the pin's own moves — part E's refused numeral, a held view and an orphan impl each a refusal asserted, TM-171's `fixed Weekday[7]` table weighed again and declined, the adoption list below each measured — and CI pinned, its LLVM asset's digest checked before it is unpacked — **[`0.4.0a.md`](0.4.0a.md)**, planned and rehearsed 2026-10-22 at both pins; it runs before 0.4.0 | the tree green at `2e1cb4a` |
-| 0.4.0b | **The adoption of compiler `84f79d41`** — landing 177d2v (W-31), the next re-pin after 0.4.0a's `2e1cb4a`, carrying landings 141 … 177d2v: the fifteen `NITPICK-BORROW-011` sites of `src/` (`bytes.npk` 6, `host.npk` 9), each censused against Addendum E's four conditions of a `wild` crossing and re-spelt on the buffer's own checked access, or crossed under a check that fails closed; the probes' 29 sites each read SUBJECT or INCIDENTAL (rule 177) and re-spelt or re-baselined; the suites' PASS and FAIL counts at the new pin; and CI pinned, its LLVM asset still held to its digest — **[`0.4.0b.md`](0.4.0b.md)**, **planned 2026-12-16, not run** (a quiet machine: no compiler was run by the planner); it runs before 0.4.0 | the tree measured at `84f79d41`, and every refused site dispositioned |
+| 0.4.0b | **The adoption of compiler `84f79d41`** — landing 177d2v (W-31), the next re-pin after 0.4.0a's `2e1cb4a`, carrying landings 141 … 177d2v: the fifteen `NITPICK-BORROW-011` sites of `src/` (`bytes.npk` 6, `host.npk` 9), each censused against Addendum E's four conditions of a `wild` crossing and re-spelt on the buffer's own checked access, or crossed under a check that fails closed; the probes' 29 sites each read SUBJECT or INCIDENTAL (rule 177) and re-spelt or re-baselined; the suites' PASS and FAIL counts at the new pin; and CI pinned, its LLVM asset still held to its digest — **[`0.4.0b.md`](0.4.0b.md)**, **planned 2026-12-16, not run** (a quiet machine: no compiler was run by the planner) *(run and DONE 2026-12-17, TM-266 … TM-270: `f91125a`, `ff46a35`, `f81df6f`, `1900bff`, `e44f30d`, the record `a1f02ed` and this commit; 154 units at `84f79d41`, 152 passed where a namespace is refused)*; it runs before 0.4.0 | the tree measured at `84f79d41`, and every refused site dispositioned |
 | 0.4.0 | **The layout type** — `FmtPart`, `Layout`, `layout_validate` — **[`0.4.0.md`](0.4.0.md)**, written at cycle 0.3's close at `7e91730` (its §8 says whether it was rehearsed); its §1 is re-measured at `2e1cb4a` over 0.4.0a's tree before it is dispatched, by the list in `0.4.0a.md` §7 | a layout is a value the type checker sees |
 | 0.4.1 | **The printer** — `format_with`, and the named emitters | goldens for every format |
 | 0.4.2 | **The parser** — `parse_with`, the named parsers, `Parsed`, `ParseError` | every format read back |
@@ -70,19 +70,19 @@ means writing a parser with nothing to feed it.
 - [x] `bytes_view`'s result the read-only view, with every slot that binds it, at the old pin; `src/`'s nine `#wild_slice` sites each measured where they stand (PD-202) — **TM-264**, `6a6c848`: each of the seven locals plain again is `NITPICK-TYPE-007` at both pins and a write through the answer `NITPICK-TYPE-086` at both; `RED -- 144 unit(s) of 146` at `7e91730`, the namespace pair alone
 - [x] the pin moved: part E's refused numeral, a held view and an orphan impl each a refusal asserted, the lexer re-read, the reserved words, and the adoption list's six items each measured (PD-203) — **TM-265**, `8ad4917`: every file at `2e1cb4a` reports what the unchanged tree did at `7e91730` but `probe19`'s line and the two new probes (162 of 165 the same); all 47 refusals pass the runner's own judge there, the two new probes failing it at `7e91730`, and `probe10d`'s control reads 170 on both legs; part E's third half runs 21 spellings; `RED -- 146 unit(s) of 148`, the namespace pair alone
 - [x] TM-171's `fixed Weekday[7]` table, spellable at `2e1cb4a`, weighed again and declined, in a dated note (PD-203) — **TM-265**, `8ad4917`: the note under TM-171 in `meta/DECISIONS.md` — `weekday` read from such a table compiles and passes every test that reads a weekday, and it stays declined on the decision's other grounds, `weekday_index`'s belt running first on every path
-- [x] CI pinned to `2e1cb4a`, its LLVM asset's digest pinned and checked before it is unpacked, and its log read per job — `f1210b3` (TM-265): the install step exits 1 on a fake asset with the pin's digest and 0 with its own, the emission step 1 on a fake ladder and 0 on its own row; run 39792933155 at `a11f3b3`, job 119873202477 (`build`, success): `compiler HEAD == 2e1cb4a…` clean, `downloaded 2021269412 B` and `…/LLVM-20.1.8-Linux-X64.tar.xz: OK`, `llvm-config --version == 20.1.8`, `npkc.ll` 32569732 B / `0073060250f0…` equal to the pin's row, the namespace step `1` then `0`, `12 of V-14's 13 cases`, and `GREEN -- 148 unit(s), 0 failures; 4 pending`
+- [x] CI pinned to `2e1cb4a` *(re-pinned to `84f79d41` at cycle 0.4.0b, `1900bff`)*, its LLVM asset's digest pinned and checked before it is unpacked, and its log read per job — `f1210b3` (TM-265): the install step exits 1 on a fake asset with the pin's digest and 0 with its own, the emission step 1 on a fake ladder and 0 on its own row; run 39792933155 at `a11f3b3`, job 119873202477 (`build`, success): `compiler HEAD == 2e1cb4a…` clean, `downloaded 2021269412 B` and `…/LLVM-20.1.8-Linux-X64.tar.xz: OK`, `llvm-config --version == 20.1.8`, `npkc.ll` 32569732 B / `0073060250f0…` equal to the pin's row, the namespace step `1` then `0`, `12 of V-14's 13 cases`, and `GREEN -- 148 unit(s), 0 failures; 4 pending`
 - [x] the prose, and the sweep read line by line — `a11f3b3`; block 6's 368 and 211 saved lines, 464 distinct, each in its class of `0.4.0a.md`'s §3b table and none an omission, the control's 26 misses all appends
 
 ### 0.4.0b — the adoption of compiler `84f79d41`
-*(Planned 2026-12-16, `0.4.0b.md`, PD-204 … PD-208 — **a plan; nothing below has run.** It carries the board's owed census of the fifteen `BORROW-011` sites against Addendum E and the author's figure, the suites' counts at the new pin.)*
-- [ ] the unchanged tree measured at both pins, its per-file diff against the measure, and the baseline suites at both — step 0
-- [ ] the spelling matrix asked of both compilers in scratch (M1 … M7), each row's expectation written first — step 1
-- [ ] the probes' spellings both pins accept, and the old pin's word — step 2
-- [ ] the pin moves: `src/`'s fifteen sites on the buffer's own checked range and index (PD-204, PD-205), the timespec reads (PD-206, **Q-B1**), and a crossing under a fail-closed check only where a measure refused the primary — steps 3, 3x
-- [ ] the owning-element defect probes re-baselined under rule 177, `probe03b`, the headers of `generic_owning_copy` (PD-207; `probe06`, `probe06c`, `probe12`, `probe12b` held at **Q-B2**, `probe10` at **Q-B3**) — step 4
-- [ ] CI pinned to `84f79d41`, the LLVM asset still held to its digest — step 5
-- [ ] the harness's readers if the self-check is red, the prose and the sweep — step 6
-- [ ] **the suites' PASS and FAIL counts at `84f79d41`, as run, per suite, beside `2e1cb4a`'s**, the census of all 44 sites, the record — step 7
+*(Planned 2026-12-16, `0.4.0b.md`, PD-204 … PD-208 — **a plan; nothing below has run** (as planned: every box below was ticked 2026-12-17 by the commit it names, PD-204 … PD-208 now TM-266 … TM-270). It carries the board's owed census of the fifteen `BORROW-011` sites against Addendum E and the author's figure, the suites' counts at the new pin.)*
+- [x] the unchanged tree measured at both pins, its per-file diff against the measure, and the baseline suites at both — step 0 (no commit; `step0.txt`): `RED -- 146 unit(s) of 148` at `2e1cb4a`, the namespace pair alone, and at `84f79d41` the self-check green and `RED -- 115 unit(s) of 148 passed`; `BORROW-011` at 26 distinct sites in 4 files, 15 of them `src/`'s
+- [x] the spelling matrix asked of both compilers in scratch (M1 … M7), each row's expectation written first — step 1 (no commit; `m1/matrix.tsv`, 36 rows): the checked range and index accepted at both pins, M1f's guards trapping exit 94 at both, `a.ptr` on an `int64[2]` `NITPICK-TYPE-019` and `@a` accepted
+- [x] the probes' spellings both pins accept, and the old pin's word — step 2, `f91125a` (TM-266, TM-267, TM-270): `bytes.npk`'s six and `host.npk`'s three zone readers, `probe03`, `probe08`, `probe22`; at `2e1cb4a` 165 files report the same codes at the same sites and `RED -- 146 unit(s) of 148`, the namespace pair alone
+- [x] the pin moves: `src/`'s fifteen sites on the buffer's own checked range and index (PD-204, PD-205), the timespec reads (PD-206, **Q-B1**), and a crossing under a fail-closed check only where a measure refused the primary — steps 3, 3x — step 3, `ff46a35` (TM-268; **Q-B1** (a), Branch E): the six `timespec` reads on a local `int64[2]`, and `bytes_range_traps`, exit 94; `BORROW-011` at 0 sites; step 3x not needed, **no crossing in `src/`**
+- [x] the owning-element defect probes re-baselined under rule 177, `probe03b`, the headers of `generic_owning_copy` (PD-207; `probe06`, `probe06c`, `probe12`, `probe12b` held at **Q-B2**, `probe10` at **Q-B3**) — step 4, `f81df6f` (TM-269; Q-B2 (a), `management_171`'s spellings), and step 4b, `e44f30d` (Q-B3 (a′), `management_172`; `case1b` and `case5b` by Addendum I): nothing held; the census 171 files, 119 compile, 52 refused
+- [x] CI pinned to `84f79d41`, the LLVM asset still held to its digest — step 5, `1900bff` (TM-270): the install step exits 1 on a fake asset with the pin's digest and 0 with its own, the emission step likewise; **its run at the push is the orchestrator's to read**
+- [x] the harness's readers if the self-check is red, the prose and the sweep — step 6: 6a not owed (the self-check green at `84f79d41`); 6b, this commit — the prose, the sweep read line by line and its figure in the record's 6b paragraph
+- [x] **the suites' PASS and FAIL counts at `84f79d41`, as run, per suite, beside `2e1cb4a`'s**, the census of all 44 sites, the record — step 7, `a1f02ed`: `RED -- 152 unit(s) of 154 passed` at `84f79d41` and `RED -- 146 unit(s) of 148 passed` at `2e1cb4a`, each the namespace pair alone; `refusals.py` 52 and 47 passing, 0 failing
 
 ### 0.4.0 — the layout type
 *(Restated 2026-10-15, at cycle 0.3's close, to `0.4.0.md`'s drafted decisions, PD-149 … PD-154. The instrument's item moves first, in a commit of its own, and says where and what it reads — the first question above, which PD-149 answers; `Layout`'s fields, its pool and its release are named; construction never fails, as F-4's `drop` requires; and `layout_validate` is F-7's answer, a predicate. The rest keep their words.)*
@@ -146,7 +146,9 @@ of the cycle 0.3 plan it names, read again at the close.)*
   its build is where both are decided (`0.3.2a.md` §7). *(Decided at that
   re-pin, cycle 0.4.0a, TM-264: `bytes_view` returns the read-only view,
   `fixed uint8[]`, and `src/`'s nine `#wild_slice` sites stand where they
-  are, each measured — `0.4.0a.md` §1.)*
+  are, each measured — `0.4.0a.md` §1; at cycle 0.4.0b, 2026-12-17, `84f79d41`
+  forced `bytes.npk`'s five onto the buffer's own checked access, TM-266, and
+  `vec.npk`'s four stand.)*
 - **`fmt`'s functions are read in the library's emission the day they are
   written.** `check_call_edges` holds every call a function of `src/` outside
   `src/host/` makes to its reviewed allowlist, and names a non-generic
@@ -214,10 +216,12 @@ moved `#wild_slice`'s views, so `check_purity`'s list stands;
 `check_call_edges` reaches the same seventeen runtime symbols from every
 function, and the emission's names and type ids are as before. **5** The
 instances' unit compiles at `2e1cb4a`; CI's namespace step is read at the push.
-**6** CI is pinned to `2e1cb4a`, its emission row notice 140's, in a commit of
+**6** CI is pinned to `2e1cb4a` *(and to `84f79d41` since cycle 0.4.0b, `1900bff`, its emission row the pin's)*, its emission row notice 140's, in a commit of
 its own after the adoption's three; and the LLVM asset it installs is held to
 its digest before it is unpacked. The next re-pin owes the list again, from
 0.4.0a's rows of the landings past `2e1cb4a`, §1.)*
+
+*(Carried by 0.4.0b, the adoption of compiler `84f79d41`, 2026-12-17 — the list above is read again at the pin after it, and gains: **7** a managed header's `.ptr` counted by its own `.len` only, the compiler's `wild` door (D-223), is a language constraint now — `CLAUDE.md`'s list of them — and the census of `NITPICK-BORROW-011` over `src/` and its importers is read again, zero at this pin (TM-266 … TM-268); **8** the compiler seat's `BUILTIN_REFERENCE.md` row at l.262, which says `.ptr` with `#ptr_add<T>` and `<-` is the access at another width, while the door refuses a header's `.ptr` handed to `#ptr_add` uncast — the row and the door disagree for a reader following the row, the compiler seat's (the plan's §9); **9** `0.4.0.md`'s §1, written at `7e91730`, is re-measured at `84f79d41` over this tree before 0.4.0 is dispatched. Item 1's nine sites are four now, `vec.npk`'s, and item 6's pin is `84f79d41`'s.)*
 
 ## Gate
 
@@ -301,7 +305,8 @@ documented exceptions and a test that counts them.
   *(Since compiler `2e1cb4a` a `buffer` has checked indexing and ranging —
   `b[i]` and `b[lo...hi]`, the compiler's D-341 — and `bytes.npk`'s accessors
   keep their slices, each held to its owner by that decision's belt, TM-264; a
-  formatter goes through them, as below.)*
+  formatter goes through them, as below; and since `84f79d41` they keep none of
+  them: the buffer's own range and index, TM-266)*
   Every formatter in this cycle writes into a `Bytes`, and `Layout` holds a
   `Vec<FmtPart>`; both are bare pointers to the emitter, so an out-of-range
   index is a wrong byte rather than a trap. Go through the accessors, which is

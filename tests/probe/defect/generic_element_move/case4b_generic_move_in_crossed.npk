@@ -28,20 +28,22 @@ func:vec_push<T> = NIL(Vec<T>->:v, move T:x) never fails {
 // out lands in a plain slot"), so the element leaves through a function that
 // takes the holder by pointer -- management_171's spelling, measured exit 0.
 func:vec_take = string(Vec<string>->:v, int64:k) never fails {
-    // Test-only crossing (2026-12-17): Addendum E binds the library's crossings in src/; a probe's fixture ships nothing (cf. nitpick-regex S-26, "in `src/`", and RX-259's test-held `Mirror` crossing).
+    // Test-only crossing (2026-12-17): Addendum E binds the library's crossings in src/; a probe's fixture ships nothing (cf. nitpick-regex's SAFETY rule 26, "in `src/`", and RX-259's test-held `Mirror` crossing).
     pass move(v.items[k]) =>! string;
 };
 
 func:main = int32(cstring[]:_~argv) {
     wild int8->:mem = alloc(2i64 * #size_of<string>());
+    // Test-only crossing (2026-12-17; the comment line added at step 6b, same day): Addendum E binds the library's crossings in src/; a probe's fixture ships nothing (cf. nitpick-regex's SAFETY rule 26, "in `src/`", and RX-259's test-held `Mirror` crossing). This is the fixture's own `wild` storage, inherited from the original case, not a crossing the case is about.
     Vec<string>:b = Vec{ items: mem =>! wild string->, count: 0i64, cap: 2i64 };
     drop vec_push(@b, string_concat("Europe/", "Kyiv"));
-    // Test-only crossing (2026-12-17): Addendum E binds the library's crossings in src/; a probe's fixture ships nothing (cf. nitpick-regex S-26, "in `src/`", and RX-259's test-held `Mirror` crossing).
+    // Test-only crossing (2026-12-17): Addendum E binds the library's crossings in src/; a probe's fixture ships nothing (cf. nitpick-regex's SAFETY rule 26, "in `src/`", and RX-259's test-held `Mirror` crossing).
     if (string_byte_length(b.items[0i64] =>! string) != 11i64) { exit 12i32; }
     // The element is emptied by hand at the instantiation, which is S-18b's
     // rule and the only shape `case1` leaves available.
     string:owned = raw vec_take(@b, 0i64);
     discard(string_byte_length(owned));
+    // Test-only crossing (2026-12-17; the comment line added at step 6b, same day): Addendum E binds the library's crossings in src/; a probe's fixture ships nothing (cf. nitpick-regex's SAFETY rule 26, "in `src/`", and RX-259's test-held `Mirror` crossing). This is the fixture's own `wild` storage, inherited from the original case, not a crossing the case is about.
     dalloc(b.items =>! wild int8->);
     exit 0i32;
 };

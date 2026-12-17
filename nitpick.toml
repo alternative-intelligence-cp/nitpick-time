@@ -145,8 +145,10 @@ path  = "tests/probe"
 #             0.4.0b's one unit, 163 until cycle
 #             0.4.0a's two probes, 159 until cycle
 #             0.3.3's double and its three tests, 152, 151 and 150
-#             until cycle 0.3.2's three steps, 149 until 0.3.0, 147 until 0.2.4b), 40 are put in front of the compiler
-#             by nothing else (41 until cycle 0.3.0, when the library build
+#             until cycle 0.3.2's three steps, 149 until 0.3.0, 147 until 0.2.4b), 44 are put in front of the compiler
+#             by nothing else (cycle 0.4.0b, step 6b, 2026-12-17, from step 7's parse
+#             stage by `harness/run.py`'s formula: 171 - 7 - 115 - 3 - 1 - 1 = 44; 40 until
+#             cycle 0.4.0b's steps 4 and 4b wrote four crossed defect rows; 41 until cycle 0.3.0, when the library build
 #             began to reach `src/host/host.npk`). An entry would narrow it to one directory and silently
 #             un-cover the rest, so `stage = "parse"` is REFUSED BY NAME.
 #   `accept`  DECLINED, not unimplemented (TM-124, B-4b). It stops at "accepted

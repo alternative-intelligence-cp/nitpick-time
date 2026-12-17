@@ -9095,6 +9095,17 @@ admitted and refused alike, measured; `Bytes` is the library's own owning type,
 which a consumer's `Vec<Bytes>` would make the element.
 
 ### TM-264 — `bytes_view` returns the read-only view: its answer, every slot that binds it and `bytes_reserve`'s `from` are `fixed uint8[]`; and `src/`'s nine `#wild_slice` sites stand where they are, each measured at the pin that builds the compiler's D-341
+> **Read with TM-266 (2026-12-17, cycle 0.4.0b, step 6b).** *`src/`'s nine
+> `#wild_slice` sites stand where they are* was true at `2e1cb4a` and is forced
+> at `84f79d41`: the compiler's `wild` door (D-223) refuses a managed header's
+> `.ptr` counted by anything but its own `.len`, and `bytes.npk`'s six sites
+> (`NITPICK-BORROW-011`) are re-spelt on the buffer's own checked access, so
+> `bytes.npk` holds none of the nine now and `vec.npk`'s four remain. The
+> alternative declined below, *`bytes.npk`'s other sites on the checked index*,
+> with its "a later subcycle that wants a check the slices do not give may take
+> it then", is taken, in the subcycle the pin forced (0.4.0a's PD-202 named it
+> a later one). The text below is left exactly as written.
+
 
 **2026-10-22, cycle 0.4.0a (the plan's PD-202) — the cycle README's adoption
 list, its first item, owed at a pin that builds D-341 (landing 128): the nine
@@ -9217,3 +9228,212 @@ alone** — it restores whatever was cached first, so a check that runs only
 when the cache misses would guard nothing a hit restores. **Provenance
 verified by `gh attestation verify` or `cosign`** — a tool and a trust root CI
 does not have, for a check the pinned digest already makes.
+
+# Cycle 0.4.0b — the adoption of compiler `84f79d41`, ratified 2026-12-17
+
+Five decisions, drafted at planning (`meta/roadmap/0.4/0.4.0b.md` §2, PD-204 …
+PD-208, in that order), accepted by the dispatching seat at the plan verifier's
+PASS (`s2-ntime-0.4.0b-pv-0349`, on `c87e8c6`) and renumbered here in PD order,
+each made true in the step named: the adoption of the compiler's landing 177d2v,
+carrying its landings 141 … 177d2v over `2e1cb4a` (W-31), under the live rules
+`MANAGEMENT/briefs/libs-live-rules-84f79d41-2026-12-15.md`, appended to only
+during the cycle (Addenda G, H and I). **The compiler's `wild` door** (its D-223)
+admits a managed header's `.ptr` into a `wild` slot uncast only at a builtin's
+slot with that header's own `.len` as the count, and refuses `#ptr_add` on a
+header's `.ptr` (`NITPICK-BORROW-011`); the unchanged tree was refused at 15
+sites of `src/` (`bytes.npk` six, `host.npk` nine) and at 29 more in 12 test
+files, the census 85 files compiling of 165 against 118 at `2e1cb4a` (`step0.txt`).
+The first four spell, the fifth orders; the figures at the end are step 7's, as
+run, and `meta/roadmap/0.4/0.4.0b.md`'s execution record is their source.
+
+### TM-266 — `bytes.npk`'s six refused sites take the buffer's own checked access: the range `b.body[0i64...b.len]` for the views and the copy's target, the index `b.body[b.len]` and `b.body[b.len + i]` for the two appending writes, and the view's own `.ptr` and `.len` for `bytes_take` — and no `wild` crossing
+
+**2026-12-17, cycle 0.4.0b (the plan's PD-204; step 2, `f91125a`, made at the
+OLD pin first; `tests/unit/bytes_range_traps.npk` at step 3, `ff46a35`).
+Re-spells `src/core/bytes.npk`'s `bytes_reserve`, `bytes_push`,
+`bytes_extend`, `bytes_view` and `bytes_take`; adds the unit; supersedes
+nothing — TM-264's *"`src/`'s nine `#wild_slice` sites stand where they are"*
+stays as written under a dated note, the pin having forced them.**
+
+**What was found** (`0.4.0b.md` §1, step 0). Six sites of `bytes.npk` — lines
+141, 142, 165, 177, 411 and 451 at the unchanged tree — are
+`NITPICK-BORROW-011`: each is `#wild_slice<uint8>(b.body.ptr, …)` or a pointer
+read of a header's `.ptr`, counted by `b.len` of the sink (`Bytes.len`, the live
+prefix) and not by the header's own `.len` (the buffer's capacity). The two
+lengths are unequal by design, so no re-aim of the slice at the header's `.len`
+is the same view.
+
+**The decision.** *Each site is the buffer's own access, the first road of the
+live rules' TYPE-085 (read in place, `x[i]` on a `buffer`) and TYPE-106 (write
+`x[i]`, the header's own element access): `bytes_reserve`'s copy reads
+`b.body[0i64...b.len]` into `fresh[0i64...b.len]`, `bytes_push` writes
+`b.body[b.len] = x`, `bytes_extend` writes `b.body[b.len + i] = src[i]`,
+`bytes_view` passes `b.body[0i64...b.len]`, and `bytes_take` binds that range
+and reads its own `.ptr` and `.len`. TM-129's rule — the compiler's guard is the
+bound (`SAFETY.md` S-17c) — stands: the slice is now over the buffer, one level
+in, and the guard is the same compare. There is no `=>!` to assert, so nothing
+for Addendum E's four conditions to carry, nothing for a `SAFETY.md` row to
+promise and a unit to defend but the guard itself, and no assertion a fault in
+`Bytes.len` could make false. The guards trap `OutOfBounds`, exit 94, as the
+old slices' did (M1f, measured at both pins); the arm bills did not move, and
+`bytes_range_traps` asserts that exit at the library's own sites, at `-O0` and
+`-O2`, both pins, its mutant — the corruption removed — exiting 0.*
+
+*Alternatives declined:* **Addendum E's crossing under a check at all six** —
+`nitpick-regex`'s 0.3.0a shape: right but heavier, six crossings, six checks,
+three or more units reaching a corrupted `Bytes` by `Mirror`, the arm bill
+measured for each trap, and `bytes_extend`'s loop head between the check and the
+use forcing the crossing into the loop; it is the fallback per site (step 3x),
+which no site needed. **Keeping the `#wild_slice` and re-aiming it at `.len` of
+the header** — the header's `.len` is the capacity, the sink's `len` the live
+prefix, so the slice would show the uninitialised tail. **A `#wild_slice` over
+a `wild` local made by `alloc`** — a second owner of the same bytes. And, at the
+question this decision turns on, **Q-B4 (management's reading of Addendum E):
+does a fix with no `wild` crossing satisfy "binds time's 15 sites the same
+way"?** — **YES**, with two terms: each fix fails closed on a bad range (the
+unit, exit 94) and the units' right-input results are unchanged (`q3_units.tsv`:
+136 of 150 equal, the 14 as expected); ruled by `top_15`, 2026-12-16
+(`r84L/t15_qb54.txt`). *Made true by:* `f91125a` (the six sites, at both pins),
+`ff46a35` (the unit).
+
+### TM-267 — `host.npk`'s three zone readers take the buffer's own checked range, read through its own `.ptr` and `.len`, and `read`'s count is the header's `.len`
+
+**2026-12-17, cycle 0.4.0b (the plan's PD-205; step 2, `f91125a`, at the OLD pin
+first). Re-spells `src/host/host.npk`'s `zone_from_localtime` and
+`zone_from_timezone`, three sites (rows 13–15: `string_from_bytes(b.ptr, n)`
+twice and `read(d.value, b.ptr, NTIME_PATH_MAX)`).**
+
+*The decision.* *The answer's bytes are `fixed uint8[]:rv = b[0i64...n];`,
+`string_from_bytes(rv.ptr, rv.len)`, and `read`'s count is `b.len`. `n` is the
+kernel's returned length, already refused when `<= 0` or `>= NTIME_PATH_MAX`
+(`HOST.md` H-15's four facts); the range makes it a checked prefix of the buffer
+at the one statement that needs it, and `b.len == NTIME_PATH_MAX` by
+`buffer_new`'s own contract.*
+
+*Alternatives declined:* **`b.ptr =>! wild uint8->` with `n`, under a check** — a
+crossing and a unit for a bound the compiler already holds. **`NTIME_PATH_MAX`
+kept as `read`'s count** — it is the constant the buffer was made with, and the
+door asks for the header's own `.len`. *Made true by:* `f91125a`.
+
+### TM-268 — `host.npk`'s six `timespec` reads are read in place from a local `int64[2]` the kernel fills, `a[0i64]` and `a[1i64]` — Branch E, no crossing
+
+**2026-12-17, cycle 0.4.0b (the plan's PD-206; step 3, `ff46a35`; Q-B1 ruled
+(a)). Re-spells `src/host/host.npk`'s `host_now_utc`, `host_now_boot` and
+`host_clock_res`, six sites (rows 7–12), each the two reads of one `timespec`.**
+
+**What was found.** A `timespec` is two `int64` read at width 8 through
+`#ptr_add<int64>(ts.ptr, k)`, which the door refuses on a header's `.ptr`
+(`NITPICK-BORROW-011`) and which has no count slot, so the uncast road does not
+exist for it: the fix is no pointer arithmetic or a crossing. Step 1's M3 measured
+`a.ptr` on an `int64[2]` as `NITPICK-TYPE-019`, "has no member `ptr`", at both
+pins, and `@a` accepted at both.
+
+**The decision.** *`int64[2]:a = [0i64, 0i64];` is the local the kernel fills —
+`sys(<SYS_CLOCK_GETTIME or SYS_CLOCK_GETRES>, clk, @a[0i64])` — and the reads are
+`a[0i64]` and `a[1i64]`, the array's own checked index: no crossing, none of
+Addendum E's four conditions to carry, `HOST.md` H-1's five public names
+untouched.* **Q-B1 was a STOP for these six rows until answered**: ruled (a),
+Branch E, by `top_15` 2026-12-16 23:48 (`r84L/t15_qb54.txt`) and by
+`management_171`'s cell `qb1_elem` (exit 67 on all four legs,
+`t16_qb1ans55.txt`). *Made true by:* `ff46a35`; `probe03` keeps the crossed shape
+as the fixture of the compiler's question, test-held (below, TM-269).
+
+*Alternatives declined:* **Branch X, one helper in `src/core/` holding the one
+`=>! wild int64->` under its check** (Q-B1 (b)) — a public name and a core module
+for a read the host performs, each changing `SAFETY.md` S-4's arm bill and the
+umbrella's 84 names. **Branch X, the helper in `host.npk`** (Q-B1 (c)) — a sixth
+public name is a specification change (`HOST.md` H-1's "five functions", and
+`check_host_isolation` reads every public name `host` makes, TM-253). **Six
+inline crossings under constant-true checks** (Q-B1 (d)) — `ts` is a local, so a
+check can never fail and no unit can drive its failing branch (Addendum E's fourth
+condition). **Byte assembly** (Q-B1 (e)) — eight `ts[i]` reads shifted into an
+`int64` reinterpret the sign bit by a narrowing no S-15b range check can precede
+for a negative `tv_sec`.
+
+### TM-269 — the probes: each of the 29 sites is read SUBJECT or INCIDENTAL; a SUBJECT the compiler's reference now retires is re-baselined with its new claim a row of its own, an INCIDENTAL one re-spelt by the rulings' spellings
+
+**2026-12-17, cycle 0.4.0b (the plan's PD-207; step 2 `f91125a` for the
+spellings both pins accept — `probe03`, `probe08`, `probe22`; step 4 `f81df6f`;
+step 4b `e44f30d`). Re-baselines `tests/probe/defect/generic_element_move/` case1,
+case2, case4, case5 and the three `generic_owning_copy` cases; adds `probe03b`
+and `case1b`, `case2b`, `case4b`, `case5b`; re-spells `probe06`, `probe06c`,
+`probe12`, `probe12b` and `probe10`.**
+
+**The decision.** *Rule 177(b), as Addendum D amends it, applied by analogy (this
+repository's probes are not the fuzz corpus's generated files, so there is no
+generator to edit and the program is edited in place): a SUBJECT whose claim a
+line of the compiler's reference at `84f79d41` retires keeps its program, its
+header's expectation becomes the reference's — the code and the site, the line
+quoted, the old expectation kept and dated — and a new row tests what the
+reference now says, its expectation written before its first run. An INCIDENTAL
+site is re-spelt and the probe keeps its outcome. A SUBJECT no reference line
+retires is a possible compiler fault: stop that row and send it to the compiler
+manager.* So: `case1` and `case5` assert `NITPICK-TYPE-107` (at 112:31 and
+100:19), `case2` `NITPICK-TYPE-097`, `case4` `-097` twice and `-104` once, and
+each has its `b` row compiling; `probe03` keeps its crossings, test-held by `top_16`'s
+ruling of 05:29 (a probe's fixture ships nothing; `r84L/t16_probe03_56.txt`), and
+`probe03b` is the uncrossed twin, `NITPICK-BORROW-011` at 33:39.
+
+**The questions the rows raised, and their rulings.** **Q-B2** (the spelling of
+an owning element moved or read out of a `wild T->` field of a hand-rolled
+`Vec<string>`; probe06, 06c, 12, 12b): **(a)**, `management_171`'s three
+spellings — `move(v.items[i]) =>! string`; `b.items[k] =>! string` read; the
+helper `vec_take` called `raw vec_take(@b, 0i64)` (relayed by `top_16`,
+`libs55-relay-171.md`); each probe keeps its claim, its outcome and its `heap:`
+figures. **Q-B3** (`probe10`'s `drop_view`): **(a)**, the block back by a `wild
+int8->->` out-parameter, held at `f81df6f` where it met `BORROW-011` and
+`BORROW-015` under it, then **(a′)** by `management_172`: `(@vblk) =>! wild
+int8->->` at the call, an `exit 18` check that `v.ptr` is the block, and
+`tail_view(vblk, …)`, at `e44f30d` (mutant A, the `drop_view` removed, 96 of 96;
+`t17_m172_57.txt`). **TYPE-107's spelling** (found by this cycle's step 4):
+the live rules' first spelling, `pass ((<-(#ptr_add<T>(…))) =>! T);`, is
+`NITPICK-TYPE-046` at an unbounded `T`, so **Addendum I**
+(`management_172`, 10:42:52): `pass move(<-(#ptr_add<T>(…))) =>! T;` or
+`move(v.items[i]) =>! T` — `case1b` and `case5b`, `e44f30d`.
+
+*Alternatives declined:* **re-spelling every probe to pass** — it would assert
+the old claim with a construct the compiler now refuses, and a green suite would
+say a thing about a program that no longer is that program. **Deleting the
+refused probes** — they are the library's record of what the language did
+(`defect/` is an index of compiler questions, TM-141, TM-142). And, for Q-B2: **a
+refusal row per file (b)** — those four files are INCIDENTAL (they measure heap),
+so a refusal row would assert nothing about the bound; **retiring the four (c)** —
+`Vec<T: Copy>` refuses an owning element since 0.2.0b (TM-214), but `probe12`
+is the leak twin the instrument keeps and the spelling was named in one line,
+so (a). For Q-B3: **re-baselining the file to the refusal rows (b)**, which
+loses what the pairing proved.
+
+### TM-270 — the adoption's order: the old pin first, then the pin moves with the spellings only the new pin accepts, then CI, then the prose, then the suites' counts and the old-pin leg
+
+**2026-12-17, cycle 0.4.0b (the plan's PD-208; steps 2, 3, 4, 4b, 5, 7 and 6b —
+`f91125a`, `ff46a35`, `f81df6f`, `e44f30d`, `1900bff`, the record `a1f02ed`,
+and this commit).**
+
+**The decision.** *0.4.0a's discipline: the old compiler can say a re-spelling
+changes no answer. Step 2 made the probes' spellings both pins accept and the
+`src/` spellings step 1's M1 showed both pins accept (M1a–M1e, M2), each with the
+old pin's own full run (`RED -- 146 unit(s) of 148 passed`, the namespace two
+alone; the census at `2e1cb4a` 165 files, 0 differ); steps 3 and 4 moved the pin
+with the spellings only the new pin accepts; step 5 pinned CI — the commit, LLVM
+20.1.8 and the asset's digest `1ead36b3…`, the emission row `f31c741f…` /
+40,468,808 B — in a commit of its own; step 7 ran the suites at both pins; this
+commit is the prose. Where a spelling is a one-way door (`nitpick-regex` 0.3.0a
+§1.3: `b.buf[i]` was `NITPICK-TYPE-007` at the old pin) the order does not exist
+and the plan says so; here every `src/` spelling was accepted at both pins, and
+only the timespec's `int64[2]` read and the probes the pin re-baselined are the
+new pin's.*
+
+*Alternatives declined:* **One commit** — a failed step would lose the evidence
+each commit carries.
+
+**The figures, as step 7 ran them** (`0.4.0b.md`'s record §3, `r7_new` and
+`r7_old`): at `84f79d41`, **`RED -- 152 unit(s) of 154 passed`** — the two units
+that enter a user namespace and exit 20 here, `probe22_private_etc` and
+`system_zone_etc` (this machine's `max_user_namespaces 0`; CI's runner lifts it);
+at `2e1cb4a`, step 2's tree, `RED -- 146 unit(s) of 148 passed`, the same two. 171
+`.npk` (10 `src/` + 161 `tests/`); the census 171 files, 119 compile, 52 refused;
+`refusals.py` 52 pass, 0 fail at `84f79d41` and 47 and 0 at `2e1cb4a`; `BORROW-011`
+at one site, `probe03b`'s, and none in `src/`. **Q-B5 and Q-B6 were not raised**:
+the self-check was GREEN at `84f79d41` (step 0: 12 of V-14's 13 cases, 119 planted
+violations) and every touched file greps 0 for a lock, a spawn, a thread or an
+`await` at every step.

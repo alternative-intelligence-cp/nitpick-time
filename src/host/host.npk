@@ -28,6 +28,7 @@
 // `readlink` through `sys` into a `buffer` of `NTIME_PATH_MAX` bytes, and
 // `/etc/timezone` through the floor's `open` and `read`, its descriptor an
 // `OwnedFd` -- the library's one (`SAFETY.md` S-20).
+// (cycle 0.4.0b, 2026-12-17, step 6b, TM-268: the `timespec` is laid out in a local `int64[2]` since compiler `84f79d41`, not a `buffer`, and read `a[0i64]`, `a[1i64]`; the zone readers' `buffer` stands, read by its own checked range, TM-267.)
 // WHEN: cycle 0.3 (`meta/roadmap/done/0.3/README.md`) — the clocks at 0.3.0, the
 // review of `check_purity`'s ban list against this body at 0.3.1, the system
 // zone at 0.3.2 and the double at 0.3.3. (Until cycle 0.3.0 this file was the
@@ -121,6 +122,7 @@ func:timespec_ns = int64(int64:secs, int64:nanos) {
 // slot 0 the seconds and slot 1 the nanoseconds -- in bounds by construction,
 // and through the bare pointer a `buffer` is indexed by, which no check here
 // can bound (`SAFETY.md` S-17b's fourth row). So it is said here.
+// (cycle 0.4.0b, 2026-12-17, step 6b, TM-268: THE ABOVE IS THE READ AS IT WAS, a 16-byte `buffer` indexed through its bare pointer. Since compiler `84f79d41` the reads are `a[0i64]` and `a[1i64]` of a local `int64[2]` the kernel fills, an array's own checked index, and `SAFETY.md` S-17b's fourth row says so.)
 pub func:host_now_utc = Timestamp() {
     int64[2]:a = [0i64, 0i64];
     // (cycle 0.4.0b, 2026-12-17) the kernel writes 16 bytes here (a timespec, two int64), and int64[2] is 16 bytes; the reads are the checked a[0i64], a[1i64].
@@ -144,6 +146,7 @@ pub func:host_now_instant = Instant() never fails {
 // suspend; the errno forwarded, the `timespec` turned into nanoseconds by
 // `timespec_ns`, and the `Instant` tagged `Boottime`, so `instant_since`
 // refuses it beside a `Monotonic` reading. The reads, as `host_now_utc`'s.
+// (cycle 0.4.0b, 2026-12-17, step 6b, TM-268: "as `host_now_utc`'s" means the checked `a[0i64]`, `a[1i64]` of a local `int64[2]` since `84f79d41`, not a `buffer`'s offsets.)
 pub func:host_now_boot = Instant() {
     int64[2]:a = [0i64, 0i64];
     // (cycle 0.4.0b, 2026-12-17) the kernel writes 16 bytes here (a timespec, two int64), and int64[2] is 16 bytes; the reads are the checked a[0i64], a[1i64].
@@ -159,6 +162,7 @@ pub func:host_now_boot = Instant() {
 // use of `CLOCK_MONOTONIC` here, H-5 holding for the reading -- the errno
 // forwarded, and the `timespec` through `timespec_ns` into a `Duration`. The
 // reads, as `host_now_utc`'s.
+// (cycle 0.4.0b, 2026-12-17, step 6b, TM-268: the same -- `a[0i64]`, `a[1i64]` of a local `int64[2]`, the array's own checked index.)
 pub func:host_clock_res = Duration(HostClock:which) {
     int64:id = CLOCK_REALTIME;
     pick (which) {

@@ -50,6 +50,8 @@
 // becomes the compiler's own (TM-129, S-17c). `check_raw_index` fails the run
 // on a `.ptr[` anywhere but this file.
 //
+// (cycle 0.4.0b, 2026-12-17, step 6b, TM-266: since the adoption of compiler `84f79d41` the slice is the buffer's own -- `b.body[0i64...b.len]` for the views and the copy's target, the index `b.body[b.len]` for the two appending writes -- one level in from the header's pointer, and the guard is the same compare; `#wild_slice` over `body.ptr` is the compiler's `wild` door's refusal, `NITPICK-BORROW-011`.)
+//
 // SINCE CYCLE 0.1.0c (TM-156) BOTH FIELDS ARE `sealed`, AND `len` CARRIES THE
 // PRELUDE'S `ListLen`. A consumer may READ `b.len` and `b.body.cap` and may
 // write neither: `b.len = 2i64` outside this module is `NITPICK-TYPE-079`
@@ -162,10 +164,12 @@ pub func:bytes_reserve = NIL(Bytes->:b, int64:need) never fails {
 // `ensures b.len == old(b.len) + 1`
 //
 // (cycle 0.4.0b, 2026-12-17, the adoption of compiler `84f79d41`) the view is the buffer's own checked range, because the `wild` door refuses a header's `.ptr` counted by anything but its own `.len`.
+// (cycle 0.4.0b, 2026-12-17, step 6b) "the view" above is loose for this function: `bytes_push` holds no view. Its one write is the buffer's own checked index, `b.body[b.len] = x;`, and the compiler's guard on it is the bound (S-17c, TM-266).
 pub func:bytes_push = NIL(Bytes->:b, uint8:x) never fails {
     drop bytes_reserve(b, 1i64);
     // OVER `cap`, because the target index is `len` itself -- the same
     // distinction `vec_push` makes, and for the same reason.
+    // (cycle 0.4.0b, 2026-12-17, step 6b, TM-266) STILL TRUE AT `84f79d41`, BY AN INDEX AND NO LONGER BY A SLICE: `b.body[b.len]` is checked against the buffer's own length, which is its capacity (`buffer_new(n)` gives `len == cap == n`), so the index `len` is in bounds exactly while there is free space. Measured at step 1 (M1f4): `len` 16 on a 16-byte buffer traps, exit 94, and `tests/unit/bytes_range_traps.npk` asserts it.
     b.body[b.len] = x;
     b.len = b.len + 1i64;
     pass NIL;
@@ -177,6 +181,7 @@ pub func:bytes_push = NIL(Bytes->:b, uint8:x) never fails {
 // must not be n doublings.
 //
 // (cycle 0.4.0b, 2026-12-17, the adoption of compiler `84f79d41`) the view is the buffer's own checked range, because the `wild` door refuses a header's `.ptr` counted by anything but its own `.len`.
+// (cycle 0.4.0b, 2026-12-17, step 6b) "the view" above is loose for this function: `bytes_extend` holds no view either. Its write is the buffer's own checked index, `b.body[b.len + i] = src[i];`, inside the loop where the index is read, and the compiler's guard on it is the bound (S-17c, TM-266).
 pub func:bytes_extend = NIL(Bytes->:b, fixed uint8[]:src) never fails {
     drop bytes_reserve(b, src.len);
     int64:i = 0i64;
@@ -397,6 +402,8 @@ pub func:bytes_capacity = int64(Bytes->:b) never fails {
 // caller to hold. Inside both files every `#wild_slice` binding is made AFTER
 // the `*_reserve` call in the same body, never before -- which is the rule
 // `SAFETY.md` S-18e states for `src/fmt/` to inherit.
+//
+// (cycle 0.4.0b, 2026-12-17, step 6b: since the adoption of `84f79d41` `bytes.npk` holds no `#wild_slice` binding -- its views are the buffer's own checked range, `b.body[0i64...b.len]`, TM-266 -- so the sentence above is true of `vec.npk`'s bindings and of the rule for a consumer's views; `vec.npk`'s are TM-264's.)
 //
 // `probe10`'s family and `../../tests/probe/defect/view_escape/` remain this
 // repository's record of where the LANGUAGE does and does not catch a view

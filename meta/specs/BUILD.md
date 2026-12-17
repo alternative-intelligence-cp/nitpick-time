@@ -318,7 +318,7 @@ lets the stage cover the 52 files here that must not compile
 <!-- [[sweep: tests_error=52]] --> (47 until cycle 0.4.0b's step 4 re-baselined four defect files to refusals and added `probe03b`; 45 until cycle 0.4.0a, TM-265) — they are
 refused at `PARSE-001`, `LEX-004`, `PARSE-002`, `TYPE-007` and `TYPE-032`
 (since cycle 0.2.1, `probe20c` … `probe20f`), `TYPE-009`, `TYPE-017`,
-`TYPE-046`, `TYPE-079`, `TYPE-080`, `TYPE-084`, `TYPE-087` (`TYPE-047` until
+`TYPE-046`, `TYPE-079`, `TYPE-080`, `TYPE-084`, `TYPE-087` *(and, since cycle 0.4.0b, 2026-12-17, TM-269: `TYPE-097`, `TYPE-104`, `TYPE-107` and `BORROW-011` -- 23 codes in the 52 files' `expect-error` headers, `PARSE-002` named by none)* (`TYPE-047` until
 cycle 0.2.0a, whose `probe19` asks `Copy` where it asked `Pod`, TM-211 — this
 list kept the old code until cycle 0.2.0), `TYPE-099` and `BORROW-015` (since
 cycle 0.4.0a, `probe19b` and `probe10d`), `BORROW-001`, `BORROW-012`,
@@ -326,7 +326,7 @@ cycle 0.4.0a, `probe19b` and `probe10d`), `BORROW-001`, `BORROW-012`,
 `REACH-002` and `REACH-003`, and every family
 after the first three runs only on something that parsed. Re-measured at pin
 `2e1cb4a`, cycle 0.4.0a: **165 files = 118 parse cleanly + 45
-parse and are refused later + 2 do not parse** (171 files since cycle 0.4.0b's step 4b wrote `case1b` and `case5b`, 169 since its step 4 added `probe03b` and two crossed defect rows <!-- [[sweep: npk_total=171]] -->, 166 after its one unit; the composition above is the pin's, not re-measured) (`163 = 118 + 43 + 2` at pin `7e91730`
+parse and are refused later + 2 do not parse** (171 files since cycle 0.4.0b's step 4b wrote `case1b` and `case5b`, 169 since its step 4 added `probe03b` and two crossed defect rows <!-- [[sweep: npk_total=171]] -->, 166 after its one unit; the composition above is the pin's, not re-measured) (re-measured at step 7 of cycle 0.4.0b, 2026-12-17, at `84f79d41`: **171 files = 119 parse cleanly + 50 parse and are refused later + 2 do not parse**, the parse stage's own line, the 52 refused being 50 + 2; `165 = 118 + 45 + 2` was 0.4.0a's, at `2e1cb4a`; `163 = 118 + 43 + 2` at pin `7e91730`
 from cycle 0.3.3 until cycle 0.4.0a added two refusal probes, TM-265;
 `159 = 114 + 43 + 2` from cycle 0.3.2's
 third step until cycle 0.3.3 added the double and its three tests, TM-261,

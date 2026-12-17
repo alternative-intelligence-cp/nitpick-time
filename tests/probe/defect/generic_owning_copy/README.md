@@ -26,6 +26,21 @@ what the harness asserts on every full run. `TRANSCRIPT.txt`'s last section
 has both, command by command. **Everything below this section is the record as
 cycle 0.0.5 wrote it, in the tense that was true then.**
 
+## At compiler `84f79d41` — cycle 0.4.0b, step 6b (2026-12-17, TM-269)
+
+**The table above names `NITPICK-TYPE-046` only, and that was all these files
+reported at `c3bdae2`.** At `84f79d41` three of them report more, each file's
+header listing `TYPE-046` first — the claim the file keeps — and then the codes
+its `main` also meets, as the compiler gives them (the files were re-baselined in
+their headers alone, `f81df6f`, and no program changed): `case1_generic_bare_copy`
+`TYPE-046` at 100:5, then `TYPE-107` at 106:18 and 107:24; `case2_concrete_bare_copy`
+`TYPE-097` at 55:18, `TYPE-046` at 56:5, `TYPE-107` at 62:18 (`TYPE-097` is
+the pin's, a `wild` read of a whole `string`, and sits before the file's own
+claim in line order); `case4_use_after_free` `TYPE-046` at 75:5, `TYPE-107` at
+81:18 and 88:32. `case3` and `case5` are as the table says. The new codes are the
+pin's second-layer reports at those programs and none is a claim these files
+make; the census reads them as the files' own.
+
 ## `case5`, since cycle 0.1.3c — the destructive read is refused
 
 **`case5_vec_at_destructive.npk` is the one file here that is the library's

@@ -71,7 +71,7 @@ func:main = int32(cstring[]:_~argv) {
 
     // (cycle 0.4.0b, 2026-12-17) The one crossing: the 16 bytes read as two
     // `int64` slots. `ts.len` is 16, checked at exit 11 above.
-    // Test-only crossing (2026-12-17): Addendum E binds the library's crossings in src/; a probe's fixture ships nothing (cf. nitpick-regex S-26, "in `src/`", and RX-259's test-held `Mirror` crossing).
+    // Test-only crossing (2026-12-17): Addendum E binds the library's crossings in src/; a probe's fixture ships nothing (cf. nitpick-regex's SAFETY rule 26, "in `src/`", and RX-259's test-held `Mirror` crossing).
     wild int64->:tsp = ts.ptr =>! wild int64->;
 
     // The two int64 slots are at byte 0 and byte 8, and they do not overlap:
@@ -115,7 +115,7 @@ func:main = int32(cstring[]:_~argv) {
     // ---- read it twice: the clock advances, and does not jump ---------
 
     buffer:ts2 = buffer_new(16i64);
-    // Test-only crossing (2026-12-17): Addendum E binds the library's crossings in src/; a probe's fixture ships nothing (cf. nitpick-regex S-26, "in `src/`", and RX-259's test-held `Mirror` crossing).
+    // Test-only crossing (2026-12-17): Addendum E binds the library's crossings in src/; a probe's fixture ships nothing (cf. nitpick-regex's SAFETY rule 26, "in `src/`", and RX-259's test-held `Mirror` crossing).
     wild int64->:tsp2 = ts2.ptr =>! wild int64->;                  // (cycle 0.4.0b, 2026-12-17)
     int64:rc2 = sys(SYS_CLOCK_GETTIME, CLOCK_REALTIME, ts2.ptr) ?! EClock;
     if (rc2 != 0i64)                                    { exit 32i32; }
@@ -133,7 +133,7 @@ func:main = int32(cstring[]:_~argv) {
     // so it is small where REALTIME is large. H-6 makes them different types
     // in the library for this reason, and here it is as a number.
     buffer:bt = buffer_new(16i64);
-    // Test-only crossing (2026-12-17): Addendum E binds the library's crossings in src/; a probe's fixture ships nothing (cf. nitpick-regex S-26, "in `src/`", and RX-259's test-held `Mirror` crossing).
+    // Test-only crossing (2026-12-17): Addendum E binds the library's crossings in src/; a probe's fixture ships nothing (cf. nitpick-regex's SAFETY rule 26, "in `src/`", and RX-259's test-held `Mirror` crossing).
     wild int64->:btp = bt.ptr =>! wild int64->;                    // (cycle 0.4.0b, 2026-12-17)
     int64:rc3 = sys(SYS_CLOCK_GETTIME, CLOCK_BOOTTIME, bt.ptr) ?! EClock;
     if (rc3 != 0i64)                                    { exit 40i32; }

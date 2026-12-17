@@ -1552,6 +1552,73 @@ README — and keeps `?|` or respells the two sites, by a decision then.
 
 ---
 
+## Cycle 0.4.0b's questions — the adoption of compiler `84f79d41`, each with its ruling
+
+*(Drafted at planning, `meta/roadmap/0.4/0.4.0b.md` §4, under the labels Q-B1 …
+Q-B6; filed here at step 6b, 2026-12-17, with the ruling and its source, the
+source being the orchestrator's `facts7_58.md` table, copied from the
+workbench's record. Every one is closed: four ruled, two never raised. The
+decisions they settled are TM-266 … TM-270.)*
+
+### ~~Q-B1 — how are the `timespec`'s two `int64` read once `#ptr_add<int64>(ts.ptr, k)` is refused?~~ — **SETTLED 2026-12-16 (TM-268): (a), Branch E**
+
+**Ruled** by `top_15`, 2026-12-16 23:48, and measured by `management_171`'s cell
+`qb1_elem` (exit 67 on all four legs): `sys(<SYS_CLOCK_GETTIME or
+SYS_CLOCK_GETRES>, clk, @a[0i64])` on a local `int64[2]:a`, read as `a[0i64]`,
+`a[1i64]` — no crossing. Sources: the workbench's
+`.internal/landing/r84L/t15_qb54.txt` (`5a371288376feddb`), `t16_qb1ans55.txt`
+(`ee0dc6660e2a4c02`), and `MANAGEMENT/keep/2026-12-17/management_171/qb1/result.txt`
+(`cc7c2252719fbfff`). **What it held:** steps 3 for `host.npk`'s rows 7–12 only.
+Declined: Branch X with a helper in `src/core/` or in `host.npk` (a public
+surface, the author's or management's), six inline crossings under a check that
+cannot fail, byte assembly (TM-268).
+
+### ~~Q-B2 — the spelling of an owning element moved or read out of a `wild T->` field of a hand-rolled `Vec<string>` (`probe06`, `06c`, `12`, `12b`)~~ — **SETTLED 2026-12-17 (TM-269): (a), `management_171`'s three spellings**
+
+**Ruled**: `move(v.items[i]) =>! string`; `b.items[k] =>! string` for the read;
+the helper `vec_take` called `raw vec_take(@b, 0i64)` — `top_15` ruled (a) if the
+spelling was named, `management_171` named them, `top_16` relayed them
+(`MANAGEMENT/keep/2026-12-17/top_16/libs55-relay-171.md`, `99b54fea59f07ba0`).
+Made at `f81df6f`; each probe keeps its claim, its outcome and its `heap:`
+figures. Declined: a refusal row per file, retiring the four.
+
+### ~~Q-B3 — `probe10_view_edges.npk`'s `drop_view`: `dalloc(v.ptr =>! wild int8->)` of a by-value `string` is `NITPICK-TYPE-085`~~ — **SETTLED 2026-12-17 (TM-269): (a), then (a′)**
+
+**Ruled** (a) by `top_15`: the block handed back through a `wild int8->->`
+out-parameter, which under the pin met `NITPICK-BORROW-011` and `-015` (step 4,
+`f81df6f`, held); then **(a′)** by `management_172` (rulings, l.71951),
+asked by `top_17` at 10:38: `(@vblk) =>! wild int8->->` at the call, an `exit 18`
+check that `v.ptr` is the block, `tail_view(vblk, …)` (`e44f30d`, step 4b).
+Sources: `r84L/t17_probe10_57.txt` (`6f265bb236ff2c2b`), `r84L/t17_m172_57.txt`
+(`b6f2ce5b71321387`). Declined: re-baselining the file to refusal rows.
+
+### ~~Q-B4 — does a fix of the 15 sites with no `wild` crossing satisfy Addendum E's "binds time's 15 sites the same way"?~~ — **SETTLED 2026-12-16 (TM-266): YES, with two terms**
+
+**Ruled** by `top_15`, 2026-12-16 (`r84L/t15_qb54.txt`): each fix fails closed on a
+bad range (the unit `bytes_range_traps`, exit 94), and the units' right-input
+results are unchanged (`q3_units.tsv`: 136 of 150 equal, the 14 as expected).
+
+### ~~Q-B5 — the harness's readers at `84f79d41`~~ — **NOT RAISED**
+
+Step 0 found the self-check GREEN at `84f79d41` (12 of V-14's 13 cases, 119
+planted violations), so step 6a was not owed and no reader changed
+(`.internal/w040b/step0.txt`).
+
+### ~~Q-B6 — a lock, a spawn or an `await` that is code~~ — **NOT RAISED**
+
+`src/` and every touched file greps 0 for `Mutex|RwLock|spawn|thread|atomic|shared_arena|acquire`
+at every step (steps 2–5 and 4b); Addendum F's interim rule never bound.
+
+### ~~TYPE-107's spelling — the live rules' §1 spelling of a move out of a `#ptr_add` element is `NITPICK-TYPE-046` at an unbounded `T`~~ — **FOUND AT STEP 4 AND SETTLED 2026-12-17 (Addendum I; TM-269)**
+
+The rules' §1 l.209 read `pass ((<-(#ptr_add<T>(…))) =>! T);`, which is
+`NITPICK-TYPE-046` at an unbounded `T`: the live rules were FALSE as worded.
+`management_172`, 10:42:52: **Addendum I** — `pass move(<-(#ptr_add<T>(…))) =>! T;`
+or `move(v.items[i]) =>! T`. Live rules `fc2ad07d3bd1362f`, l.2261–2278;
+`case1b` and `case5b` are written in it (`e44f30d`).
+
+---
+
 ## Ids reserved in the WORKBENCH registry, recorded here so they are not taken twice
 
 **This section defines nothing. It exists because cycle 0.0.4 filed a question

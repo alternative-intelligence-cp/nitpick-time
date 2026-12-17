@@ -36,7 +36,7 @@ func:main = int32(cstring[]:_~argv) {
     Bytes:b = raw bytes_init(8i64);
     drop bytes_push(@b, 65u8);
     drop bytes_push(@b, 66u8);
-    // Test-only crossing (2026-12-17): Addendum E binds the library's crossings in src/; a unit's fixture ships nothing (cf. nitpick-regex S-26, "in `src/`", and RX-259's test-held `Mirror` crossing).
+    // Test-only crossing (2026-12-17): Addendum E binds the library's crossings in src/; a unit's fixture ships nothing (cf. nitpick-regex's SAFETY rule 26, "in `src/`", and RX-259's test-held `Mirror` crossing).
     wild Mirror->:m = (@b) =>! wild Mirror->;
     if (m.len != (raw bytes_len(@b))) { exit 47i32; }
     if (m.body.len != (raw bytes_capacity(@b))) { exit 48i32; }

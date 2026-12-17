@@ -53,8 +53,13 @@
 # interop -- and `src/host/` since 0.3.0, the clocks --
 # re-exported together as 84 public names [[sweep: lib_reexports=84]] (81
 # until cycle 0.3.2 added the system zone's three),
-# so this IS evidence about behaviour, of the 148 units the runner reports at
-# compiler `2e1cb4a` since cycle 0.4.0a, two refusal probes among them
+# so this IS evidence about behaviour, of the 154 units the runner reports at
+# compiler `84f79d41` since cycle 0.4.0b (step 7's figure as run, 2026-12-17, 152 of
+# them passing where a shell refuses a user namespace; six files added since
+# 0.4.0a: `probe03b`, `bytes_range_traps` and four crossed defect rows; the 171
+# `.npk` of the tree),
+# of the 148 it reported at
+# compiler `2e1cb4a` from cycle 0.4.0a, two refusal probes among them
 # (146 at `7e91730` at cycle 0.3.3, the double's three tests among them,
 # 143 at `7e91730` at cycle 0.3.2a, 143 at `5fbaf4a` at cycle 0.3.2, 134 at cycles 0.3.0 and 0.3.1, 133 at cycles 0.2.4b and 0.2.4, 131 at cycles 0.2.3 and 0.2.4a, 126 at cycles 0.2.2 and 0.2.3a, 122 at cycle 0.2.1, 114 at cycle 0.2.0, 111 at 0.2.0b, 113 at 0.2.0a and at
 # `c970483` at cycle 0.1.5's second half; 62 at cycle 0.0.6, 67 at 0.1.0,
@@ -221,6 +226,12 @@
 # answers the read-only view, so no byte of a sink is a consumer's to write
 # (TM-264); and a claim of `Copy` for an owning type is refused, by the
 # judgement in this tree and by the orphan rule in any other (TM-263, TM-265).
+# AND SINCE CYCLE 0.4.0b, AT COMPILER `84f79d41` (2026-12-17): a managed header's
+# `.ptr` is counted by its own `.len` only, so `src/` reads a `buffer` by its own
+# checked access and holds no `wild` crossing of a header's pointer, and the
+# run's 154 units are the evidence that the guard still traps, exit 94
+# (`bytes_range_traps`; TM-266 ... TM-268). The `env:` block below pins
+# `84f79d41` since that cycle's step 5, `1900bff`.
 #
 # AND, SINCE CYCLE 0.0.3, IT IS ALSO EVIDENCE THAT THE RUNNER CAN FAIL. The
 # harness's first step is `harness/selfcheck.py` (`meta/specs/TESTING.md` V-14,

@@ -11,6 +11,8 @@ PART D has the landing run, appended rather than substituted; PART A is still
 `0dfddac`'s record and still true of that toolchain. Both `case1` and `case5`
 now carry `// expect-exit: 0` and neither is in `EXPECT_EXEMPT` any more.
 
+*(Dated 2026-12-17, cycle 0.4.0b, step 6b: that is the record at `aaffb87` and stays true of it. At compiler `84f79d41` `case1` and `case5` carry `expect-error: NITPICK-TYPE-107` (at 112:31 and 100:19) and their `b` rows carry `// expect-exit: 0`; the section "Cycle 0.4.0b" below has them, and "O-N17, FIXED at pin `aaffb87`" in the title is still true: the `llc` fault is gone and nothing there reopens it. TM-269.)*
+
 > **THE FIX DOES NOT MAKE `Vec<T>` SAFE AT AN OWNING `T`, and cycle 0.0.5 went
 > looking.** Two things measured in the same hour stand in the way. The
 > library's own spelling of the drop loop — one hoisted `#wild_slice` binding
@@ -86,11 +88,11 @@ Two columns, because the whole point of this directory is that they differ.
 
 | File | What it is | `0dfddac`: `npkc` / `llc` / run | `aaffb87`: `npkc` / `llc` / run |
 |---|---|---|---|
-| `case1_generic_move_out.npk` | **the defect** — generic, owning `T`, move out | 0 / **1** / — | 0 / 0 / **0** | *(2026-12-17, step 4b: now `case1b_generic_move_out_crossed.npk`, Addendum I's spelling `pass move(<-(#ptr_add<T>(...))) =>! T;`, exit 0 at both levels.)*
+| `case1_generic_move_out.npk` | **the defect** — generic, owning `T`, move out | 0 / **1** / — | 0 / 0 / **0** *(2026-12-17, step 4b: now `case1b_generic_move_out_crossed.npk`, Addendum I's spelling `pass move(<-(#ptr_add<T>(...))) =>! T;`, exit 0 at both levels.)* |
 | `case2_concrete_move_out.npk` | control: the same move in a **concrete** function | 0 / 0 / 0 | 0 / 0 / 0 |
 | `case3_generic_scalar.npk` | control: the same **generic** function at a scalar `T` | 0 / 0 / 0 | 0 / 0 / 0 |
 | `case4_generic_move_in.npk` | control: generic, owning `T`, move **in** | 0 / 0 / 0 | 0 / 0 / 0 |
-| `case5_generic_drop_loop.npk` | the **extent** — move out and drop in a loop (TM-132) | 0 / **1** / — | 0 / 0 / **0** | *(2026-12-17, step 4b: now `case5b_generic_drop_loop_crossed.npk`, Addendum I's spelling `move(<-(#ptr_add<T>(...))) =>! T`, exit 0 at both levels.)*
+| `case5_generic_drop_loop.npk` | the **extent** — move out and drop in a loop (TM-132) | 0 / **1** / — | 0 / 0 / **0** *(2026-12-17, step 4b: now `case5b_generic_drop_loop_crossed.npk`, Addendum I's spelling `move(<-(#ptr_add<T>(...))) =>! T`, exit 0 at both levels.)* |
 
 `TRANSCRIPT.txt` has every command with its exit status **beside the artefact it
 should have produced**, the emitted IR at the fault, and the arm-bill
@@ -158,11 +160,11 @@ kept in the file's own header, and a new row tests what the reference now says.
 
 | File | Was (`aaffb87` .. `2e1cb4a`) | At `84f79d41`: `npkc` | The retiring line (the compiler manager's live rules) | The new row (`expect-exit: 0`) |
 |---|---|---|---|---|
-| `case1_generic_move_out.npk` | `expect-exit: 0` | **`NITPICK-TYPE-107`**, once, at `raw vec_pop(@b)` | TYPE-107, first bullet: "a generic whose body moves a `wild`-provenance value into a plain slot, at each instance whose type argument carries an address or owns" | **none**: the reference's own spelling (`pass ((<-(#ptr_add<T>(...))) =>! T);`) is refused `NITPICK-TYPE-046` at this body, recorded and not searched | *(2026-12-17, step 4b: now `case1b_generic_move_out_crossed.npk`, Addendum I's spelling `pass move(<-(#ptr_add<T>(...))) =>! T;`, exit 0 at both levels.)*
+| `case1_generic_move_out.npk` | `expect-exit: 0` | **`NITPICK-TYPE-107`**, once, at `raw vec_pop(@b)` | TYPE-107, first bullet: "a generic whose body moves a `wild`-provenance value into a plain slot, at each instance whose type argument carries an address or owns" | **none**: the reference's own spelling (`pass ((<-(#ptr_add<T>(...))) =>! T);`) is refused `NITPICK-TYPE-046` at this body, recorded and not searched *(2026-12-17, step 4b: now `case1b_generic_move_out_crossed.npk`, Addendum I's spelling `pass move(<-(#ptr_add<T>(...))) =>! T;`, exit 0 at both levels.)* |
 | `case2_concrete_move_out.npk` | `expect-exit: 0` | **`NITPICK-TYPE-097`**, once, at `move(v.items[v.count])` | TYPE-097: "a struct or enum read whole out of raw memory, string and buffer headers so read"; DEF-901's rule (K1) | `case2b_concrete_move_out_crossed.npk`: `move(...) =>! string` |
 | `case3_generic_scalar.npk` | `expect-exit: 0` | accepted, unchanged | — | — |
 | `case4_generic_move_in.npk` | `expect-exit: 0` | **`NITPICK-TYPE-097`** ×2 and **`NITPICK-TYPE-104`** ×1, at the read and at the `move` | TYPE-097 as above; TYPE-104: "the manual road crosses again where what it moves out lands in a plain slot" | `case4b_generic_move_in_crossed.npk`: the read `=>! string`, the move out through a helper `vec_take` |
-| `case5_generic_drop_loop.npk` | `expect-exit: 0` | **`NITPICK-TYPE-107`**, once, at `raw vec_clear(@a)` | TYPE-107, first bullet | **none**: the loop's `(<-(#ptr_add<T>(...))) =>! T` is refused `NITPICK-TYPE-046`, recorded and not searched | *(2026-12-17, step 4b: now `case5b_generic_drop_loop_crossed.npk`, Addendum I's spelling `move(<-(#ptr_add<T>(...))) =>! T`, exit 0 at both levels.)*
+| `case5_generic_drop_loop.npk` | `expect-exit: 0` | **`NITPICK-TYPE-107`**, once, at `raw vec_clear(@a)` | TYPE-107, first bullet | **none**: the loop's `(<-(#ptr_add<T>(...))) =>! T` is refused `NITPICK-TYPE-046`, recorded and not searched *(2026-12-17, step 4b: now `case5b_generic_drop_loop_crossed.npk`, Addendum I's spelling `move(<-(#ptr_add<T>(...))) =>! T`, exit 0 at both levels.)* |
 
 **What this does and does not say.** O-N17 is still FIXED — the `llc` fault is
 gone and nothing here reopens it; what changed is the language's door: a move

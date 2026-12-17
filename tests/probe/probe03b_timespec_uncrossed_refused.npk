@@ -1,0 +1,51 @@
+// expect-error: NITPICK-BORROW-011
+// expect-error-at: 33:39
+//
+// PROBE 03b -- the `timespec` of probe 03, its slots reached WITHOUT the crossing.
+// THE NEGATIVE TWIN, written at cycle 0.4.0b (2026-12-17), compiler `84f79d41`.
+//
+// ASKS: is `#ptr_add<int64>(ts.ptr, k)` -- a `buffer`'s header `.ptr` handed
+// UNCAST to `#ptr_add` as the base of a pointer step -- still accepted, as
+// every `.ptr` read of `src/host/host.npk` was spelled until this cycle?
+//
+// ANSWER AT `84f79d41`: NO. One report, `NITPICK-BORROW-011`, the `wild`-slot
+// face (the live rules' words: "a `wild` value meets BORROW-011 at a `wild` slot
+// without its crossing"; the compiler's `escape.npk` text: "a header's `.ptr`
+// enters uncast only at a builtin's slot with that header's own `.len` as the
+// count and no call, ternary, `pick` or write in an argument between them").
+// `#ptr_add<int64>` takes no count, so the header's own `.len` is not beside the
+// `.ptr` and it is not admitted there (the measured fact; the reading is the
+// reference's), and the whole library's `src/host/`
+// had to take ONE crossing per buffer (`.ptr =>! wild int64->`, Branch E) or the
+// checked access it replaced.
+//
+// ITS CONTROL is `probe03_timespec_sys.npk`: the SAME slots, read and written
+// through ONE crossing per buffer, ACCEPTED by both pins and run at exit 0. The
+// pair is what makes this a test of the door and not of the file: probe 03
+// shows the crossing is enough, this shows the crossing is needed.
+//
+// ONE SITE: the `#ptr_add<int64>(ts.ptr, 0i64)` below, and nothing else in the
+// file is a crossing, a `wild` value or a slot.
+mod:probe03b_timespec_uncrossed_refused;
+
+func:main = int32(cstring[]:_~argv) {
+    buffer:ts = buffer_new(16i64);
+    int64:secs = <-(#ptr_add<int64>(ts.ptr, 0i64));
+    if (secs != 0i64) { exit 10i32; }
+    exit 0i32;
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (HeapBadRequest) { exit 91i32; },
+        (HeapOom)        { exit 92i32; },
+        (IntOverflow)    { exit 93i32; },
+        (OutOfBounds)    { exit 94i32; },
+        (Unreachable)    { exit 95i32; },
+        (WildLeak)       { exit 96i32; },
+        (StackExhausted) { exit 106i32; },
+        (MachineFault)   { exit 107i32; },
+        (*)              { exit 99i32; }
+    }
+    exit 9i32;
+};

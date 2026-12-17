@@ -82,7 +82,8 @@ func:vec_free<T> = NIL(Vec<T>->:v) never fails {
 func:free_names = NIL(Vec<string>->:v) never fails {
     int64:i = 0i64;
     while (i < v.count) decreases v.count - i {
-        string:owned = move(v.items[i]);
+        // Test-only crossing (2026-12-17): Addendum E binds the library's crossings in src/; a probe's fixture ships nothing (cf. nitpick-regex S-26, "in `src/`", and RX-259's test-held `Mirror` crossing).
+        string:owned = move(v.items[i]) =>! string;   // (cycle 0.4.0b, 2026-12-17: Q-B2 shape 1)
         discard(string_byte_length(owned));
         i = i + 1i64;
     }

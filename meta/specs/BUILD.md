@@ -314,8 +314,8 @@ and names the sites when the count differs; self-check cases 12 and 13
 `NITPICK-LEX-*` comes from the compiler's `src/frontend/diag_codes.npk` and
 `NITPICK-PARSE-*` from `parse_codes.npk`; every other family belongs to a later
 phase, so a file reported with one of those **necessarily parsed**. That is what
-lets the stage cover the 47 files here that must not compile
-<!-- [[sweep: tests_error=47]] --> (45 until cycle 0.4.0a, TM-265) — they are
+lets the stage cover the 52 files here that must not compile
+<!-- [[sweep: tests_error=52]] --> (47 until cycle 0.4.0b's step 4 re-baselined four defect files to refusals and added `probe03b`; 45 until cycle 0.4.0a, TM-265) — they are
 refused at `PARSE-001`, `LEX-004`, `PARSE-002`, `TYPE-007` and `TYPE-032`
 (since cycle 0.2.1, `probe20c` … `probe20f`), `TYPE-009`, `TYPE-017`,
 `TYPE-046`, `TYPE-079`, `TYPE-080`, `TYPE-084`, `TYPE-087` (`TYPE-047` until
@@ -326,7 +326,7 @@ cycle 0.4.0a, `probe19b` and `probe10d`), `BORROW-001`, `BORROW-012`,
 `REACH-002` and `REACH-003`, and every family
 after the first three runs only on something that parsed. Re-measured at pin
 `2e1cb4a`, cycle 0.4.0a: **165 files = 118 parse cleanly + 45
-parse and are refused later + 2 do not parse** (166 files since cycle 0.4.0b added one unit <!-- [[sweep: npk_total=166]] -->; the composition above is the pin's, not re-measured) (`163 = 118 + 43 + 2` at pin `7e91730`
+parse and are refused later + 2 do not parse** (169 files since cycle 0.4.0b's step 4 added `probe03b` and two crossed defect rows <!-- [[sweep: npk_total=169]] -->, 166 after its one unit; the composition above is the pin's, not re-measured) (`163 = 118 + 43 + 2` at pin `7e91730`
 from cycle 0.3.3 until cycle 0.4.0a added two refusal probes, TM-265;
 `159 = 114 + 43 + 2` from cycle 0.3.2's
 third step until cycle 0.3.3 added the double and its three tests, TM-261,

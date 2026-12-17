@@ -147,3 +147,28 @@ which is the same failure mode `PLAYBOOK.md` records for D-070's "indexing is
 bounds-checked" — a true sentence about the things it names, read as a general
 guarantee. Two of this repository's findings now have that shape, and both were
 found by writing the unexercised half.
+
+## Cycle 0.4.0b — compiler `84f79d41` retires four of the five verdicts (2026-12-17)
+
+**At `84f79d41` four of these five files no longer compile, and each header was
+re-baselined, not re-spelt** (rule 177 as the compiler manager's Addendum D
+amends it, applied here by analogy, PD-207): the PROGRAM stays, its expectation
+becomes the reference's, the old expectation and the line that retires it are
+kept in the file's own header, and a new row tests what the reference now says.
+
+| File | Was (`aaffb87` .. `2e1cb4a`) | At `84f79d41`: `npkc` | The retiring line (the compiler manager's live rules) | The new row (`expect-exit: 0`) |
+|---|---|---|---|---|
+| `case1_generic_move_out.npk` | `expect-exit: 0` | **`NITPICK-TYPE-107`**, once, at `raw vec_pop(@b)` | TYPE-107, first bullet: "a generic whose body moves a `wild`-provenance value into a plain slot, at each instance whose type argument carries an address or owns" | **none**: the reference's own spelling (`pass ((<-(#ptr_add<T>(...))) =>! T);`) is refused `NITPICK-TYPE-046` at this body, recorded and not searched |
+| `case2_concrete_move_out.npk` | `expect-exit: 0` | **`NITPICK-TYPE-097`**, once, at `move(v.items[v.count])` | TYPE-097: "a struct or enum read whole out of raw memory, string and buffer headers so read"; DEF-901's rule (K1) | `case2b_concrete_move_out_crossed.npk`: `move(...) =>! string` |
+| `case3_generic_scalar.npk` | `expect-exit: 0` | accepted, unchanged | — | — |
+| `case4_generic_move_in.npk` | `expect-exit: 0` | **`NITPICK-TYPE-097`** ×2 and **`NITPICK-TYPE-104`** ×1, at the read and at the `move` | TYPE-097 as above; TYPE-104: "the manual road crosses again where what it moves out lands in a plain slot" | `case4b_generic_move_in_crossed.npk`: the read `=>! string`, the move out through a helper `vec_take` |
+| `case5_generic_drop_loop.npk` | `expect-exit: 0` | **`NITPICK-TYPE-107`**, once, at `raw vec_clear(@a)` | TYPE-107, first bullet | **none**: the loop's `(<-(#ptr_add<T>(...))) =>! T` is refused `NITPICK-TYPE-046`, recorded and not searched |
+
+**What this does and does not say.** O-N17 is still FIXED — the `llc` fault is
+gone and nothing here reopens it; what changed is the language's door: a move
+out of raw storage now needs its crossing in the program. The one spelling the
+reference gives for a GENERIC body was tried once at each of `case1` and
+`case5` and was refused (the two `TYPE-046` entries above); no other spelling
+was searched for, so this directory does not say none exists. `case1` and
+`case5` stay as the record of the shape and their refusals are the compiler's
+present answer to it.

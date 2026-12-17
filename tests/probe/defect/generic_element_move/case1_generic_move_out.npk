@@ -1,4 +1,27 @@
-// expect-exit: 0
+// expect-error: NITPICK-TYPE-107
+// expect-error-at: 108:31
+//
+// RE-BASELINED at cycle 0.4.0b, 2026-12-17, against compiler `84f79d41` (rule 177 as
+// Addendum D amends it, applied here by analogy, PD-207). The PROGRAM BELOW IS UNCHANGED;
+// its expectation is the reference's now, and the old one is kept here.
+//
+//   OLD EXPECTATION (the line this header opened with, until cycle 0.4.0b): `expect-exit: 0`.
+//   OLD CLAIM, the header's own words below: "At `aaffb87` it compiles, assembles, links and
+//   runs clean" -- O-N17 FIXED, a generic move out of an indexed element at an owning `T`.
+//   THE LINE AT `84f79d41` THAT RETIRES IT, the compiler manager's live rules, NITPICK-TYPE-107,
+//   first bullet: "a generic whose body moves a `wild`-provenance value into a plain slot, at each instance whose type argument carries an address or owns. A `vec_get<T>` moving a `T` out of raw storage is refused at `string`, an owner, or a struct with a pointer, and accepted at `int64` (DEF-850's b5);"
+//   Its spelling line: "one crossing in the body, `pass ((<-(#ptr_add<T>(...))) =>! T);`. Otherwise cross where you mean to (`v =>! T->`), in concrete code, or keep the value `wild`. Don't instantiate such a generic at such a type."
+//   THE SITE: `raw vec_pop(@b)` in `main`, the instance at `string`: `NITPICK-TYPE-107`, once.
+//   The generic body's `move(v.items[v.count])` is not reported where it stands; the refusal is
+//   ASKED at the instance ("at each instance whose type argument ... owns").
+//
+//   THE ROW THE REFERENCE'S OWN SPELLING WOULD WRITE was tried and is NOT in this folder: the
+//   body `pass ((<-(#ptr_add<T>(v.items, v.count))) =>! T);` over this `Vec<T>` is refused at
+//   `84f79d41` -- `NITPICK-TYPE-046` at its operator ("this operator hands back a place's own
+//   value ... and that value owns storage (or is a type parameter that may, D-264)") -- so
+//   no `case1b` exists (cycle 0.4.0b's record; no search was made for another spelling).
+//
+//   (Everything below is the record as it was written, in the tense it was true in.)
 //
 // O-N17 HAS LANDED, AND THIS MARKER IS THE PROOF. Until pin `aaffb87` this
 // file carried no marker and could carry none: `npkc` accepted it at exit 0

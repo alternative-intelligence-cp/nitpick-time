@@ -1,0 +1,50 @@
+// expect-exit: 0
+//
+// CASE 2b -- WHAT THE REFERENCE NOW SAYS ABOUT `case2`'s SHAPE (cycle 0.4.0b,
+// 2026-12-17, compiler `84f79d41`; rule 177 as Addendum D amends it, PD-207).
+//
+// `case2_concrete_move_out.npk` keeps its program and now asserts
+// `NITPICK-TYPE-097`: "a value that drops, stored whole through a `wild` pointer
+// that isn't 'said'" is DEF-901's rule (K1), and `move(v.items[v.count])` out of
+// a `wild string->` field is that crossing without its word. THIS file spells
+// it with the word, `=>! string`, the spelling management_171 measured at
+// exit 0 (25 of 25) on `84f79d41`. Its expectation, `expect-exit: 0`, was
+// written BEFORE its first run.
+//
+// The program otherwise is `case2`'s, line for line.
+mod:case2b_concrete_move_out_crossed;
+
+struct:Vec<T> = { wild T->:items; int64:count; int64:cap; };
+
+// CONCRETE: `Vec<string>`, not `Vec<T>`.
+func:vec_pop_string = string(Vec<string>->:v) never fails {
+    v.count = v.count - 1i64;
+    // Test-only crossing (2026-12-17): Addendum E binds the library's crossings in src/; a probe's fixture ships nothing (cf. nitpick-regex S-26, "in `src/`", and RX-259's test-held `Mirror` crossing).
+    pass move(v.items[v.count]) =>! string;
+};
+
+func:main = int32(cstring[]:_~argv) {
+    wild int8->:mem = alloc(2i64 * #size_of<string>());
+    Vec<string>:b = Vec{ items: mem =>! wild string->, count: 0i64, cap: 2i64 };
+    b.items[0i64] = string_concat("Europe/", "Kyiv");
+    b.count = 1i64;
+    string:owned = raw vec_pop_string(@b);
+    if (string_byte_length(owned) != 11i64) { exit 12i32; }
+    dalloc(b.items =>! wild int8->);
+    exit 0i32;
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (HeapBadRequest) { exit 91i32; },
+        (HeapOom)        { exit 92i32; },
+        (IntOverflow)    { exit 93i32; },
+        (OutOfBounds)    { exit 94i32; },
+        (Unreachable)    { exit 95i32; },
+        (WildLeak)       { exit 96i32; },
+        (StackExhausted) { exit 106i32; },
+        (MachineFault)   { exit 107i32; },
+        (*)              { exit 99i32; }
+    }
+    exit 9i32;
+};

@@ -149,6 +149,15 @@ func:vec_free_string = NIL(Vec<string>->:v) never fails {
     pass NIL;
 };
 
+// (cycle 0.4.0b, 2026-12-17: Q-B2 shape 3.) A `move` out of a FRAME-LOCAL holder's
+// element is `NITPICK-TYPE-104` at compiler `84f79d41`, so the last element leaves
+// through a helper that takes the holder by pointer (management_171's spelling,
+// measured exit 0, 25 of 25). The probe's claim and its `heap:` figures are as they were.
+func:vec_take = string(Vec<string>->:v, int64:k) never fails {
+    // Test-only crossing (2026-12-17): Addendum E binds the library's crossings in src/; a probe's fixture ships nothing (cf. nitpick-regex S-26, "in `src/`", and RX-259's test-held `Mirror` crossing).
+    pass move(v.items[k]) =>! string;
+};
+
 func:main = int32(cstring[]:_~argv) {
     Vec<string>:b = raw vec_init_string(1i64);
     // 20 + 15 = 35 bytes on the managed heap, once, to occupy the slot.
@@ -162,7 +171,7 @@ func:main = int32(cstring[]:_~argv) {
     }
     // Empty the slot properly at the end, so the ONLY difference from the twin
     // is what happens inside the loop.
-    string:last = move(b.items[0i64]);
+    string:last = raw vec_take(@b, 0i64);   // (cycle 0.4.0b, 2026-12-17: Q-B2 shape 3)
     discard(string_byte_length(last));
     b.count = 0i64;
     drop vec_free_string(@b);

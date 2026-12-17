@@ -4,8 +4,8 @@ THE HEADER IS THE AUTHORITY (B-5), AND FROM THIS CYCLE IT ALSO DECIDES WHAT KIND
 OF TEST A FILE IS (O-X7, TM-119). A `[[test]]` entry selects by DIRECTORY and
 never by file, so one `program` entry over `tests/probe/` cannot be true about
 both the 30 files carrying `expect-exit:` [[sweep: probe_exit=30]] (29 until
-cycle 0.3.2, 28 until 0.2.4b) and the 31 carrying `expect-error:`
-[[sweep: probe_error=31]] (29 until cycle 0.4.0a, 23
+cycle 0.3.2, 28 until 0.2.4b) and the 32 carrying `expect-error:`
+[[sweep: probe_error=32]] (31 until cycle 0.4.0b's step 4 added `probe03b`, 29 until cycle 0.4.0a, 23
 until cycle 0.2.1, 21 until 0.2.0). It dispatches per file instead:
 
     expect-error:  present  ->  a REFUSAL member. `npkc` must fail, and the SET
@@ -585,7 +585,7 @@ def parse_verdict(bld, rel, e):
 
     THE RULE IS ONE LINE AND ITS CONSEQUENCE IS NOT OBVIOUS: a file must parse
     UNLESS its own header names a parse-phase code. That is what lets the stage
-    cover the 47 files in this tree [[sweep: tests_error=47]] that must NOT
+    cover the 52 files in this tree [[sweep: tests_error=52]] (47 until cycle 0.4.0b's step 4 re-baselined four defect files to refusals and added `probe03b`) that must NOT
     compile -- they are refused at PARSE-001, LEX-004, PARSE-002, TYPE-007,
     TYPE-009, TYPE-017, TYPE-032, TYPE-046, TYPE-079, TYPE-080, TYPE-084,
     TYPE-087, TYPE-099, BORROW-001, BORROW-012, BORROW-015, RESOLVE-001,

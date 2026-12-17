@@ -334,3 +334,49 @@ BARE read of an owning element in a generic body is accepted with no
 diagnostic at all. See `../generic_owning_copy/` and TM-136.
 
 END OF PART D
+
+PART E -- cycle 0.4.0b, 2026-12-17, compiler `84f79d41` (npkc sha256 2916cd90f81eec7d...). Appended, not substituted:
+PARTS A..D are the records of `0dfddac` and `aaffb87` and stay true of those toolchains. Each command is the
+harness's own compile of one file from its directory; the diagnostic's message is cut at its first 100 bytes;
+`$WB/` is the workbench. Rule 177 as Addendum D amends it, PD-207.
+
+$ $WB/.internal/toolchain/84f79d41/npkc case1_generic_move_out.npk -o /dev/null    # from this directory
+  exit=1
+  | NITPICK-TYPE-107 case1_generic_move_out.npk:108:31 this generic hands a value of wild provenance to a slot of a type parameter's type, or aliases stora
+
+$ $WB/.internal/toolchain/84f79d41/npkc case2_concrete_move_out.npk -o /dev/null    # from this directory
+  exit=1
+  | NITPICK-TYPE-097 case2_concrete_move_out.npk:42:22 a value of wild provenance -- a `wild` place's, an allocator's or `#ptr_add`'s result, an `=>! wild`
+
+$ $WB/.internal/toolchain/84f79d41/npkc case3_generic_scalar.npk -o /dev/null    # from this directory
+  exit=0
+
+$ $WB/.internal/toolchain/84f79d41/npkc case4_generic_move_in.npk -o /dev/null    # from this directory
+  exit=1
+  | NITPICK-TYPE-097 case4_generic_move_in.npk:47:35 a value of wild provenance -- a `wild` place's, an allocator's or `#ptr_add`'s result, an `=>! wild`
+  | NITPICK-TYPE-097 case4_generic_move_in.npk:50:32 a value of wild provenance -- a `wild` place's, an allocator's or `#ptr_add`'s result, an `=>! wild`
+  | NITPICK-TYPE-104 case4_generic_move_in.npk:50:32 `move` through `wild` is refused here: the path's root, or the origin of a pointer or view on it, is
+
+$ $WB/.internal/toolchain/84f79d41/npkc case5_generic_drop_loop.npk -o /dev/null    # from this directory
+  exit=1
+  | NITPICK-TYPE-107 case5_generic_drop_loop.npk:96:19 this generic hands a value of wild provenance to a slot of a type parameter's type, or aliases stora
+
+$ $WB/.internal/toolchain/84f79d41/npkc case2b_concrete_move_out_crossed.npk -o /dev/null    # from this directory
+  exit=0
+
+$ $WB/.internal/toolchain/84f79d41/npkc case4b_generic_move_in_crossed.npk -o /dev/null    # from this directory
+  exit=0
+
+$ $WB/.internal/toolchain/84f79d41/npkc case1b_generic_move_out_crossed.npk -o /dev/null    # the NOT-KEPT row, compiled from the cycle's scratch directory; not in this folder
+  exit=1
+  | NITPICK-TYPE-046 case1b_generic_move_out_crossed.npk:25:47 this operator hands back a place's own value -- a ternary's arm, either side of `??` or `?|`, the va
+
+$ $WB/.internal/toolchain/84f79d41/npkc case5b_generic_drop_loop_crossed.npk -o /dev/null    # the NOT-KEPT row, compiled from the cycle's scratch directory; not in this folder
+  exit=1
+  | NITPICK-TYPE-046 case5b_generic_drop_loop_crossed.npk:37:49 this operator hands back a place's own value -- a ternary's arm, either side of `??` or `?|`, the va
+
+THE TWO ROWS NOT KEPT. `case1b` and `case5b` were written first with `expect-exit: 0` and the reference's own
+TYPE-107 spelling (`case1b` in two paren forms, the second the reference's own; `case5b` once), refused
+`NITPICK-TYPE-046` at the crossing's operator every time, and removed from the tree; the programs are kept in the cycle's scratch (`.internal/`, untracked). No other spelling was tried.
+
+END OF PART E

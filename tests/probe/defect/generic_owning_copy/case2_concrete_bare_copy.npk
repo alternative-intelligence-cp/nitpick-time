@@ -1,4 +1,17 @@
 // expect-error: NITPICK-TYPE-046
+// expect-error: NITPICK-TYPE-097
+// expect-error: NITPICK-TYPE-107
+//
+// THE CODES MAIN PRINTS (cycle 0.4.0b, 2026-12-17, compiler `84f79d41`; recorded as main gives
+// them, PD-207). The first line above is this file's SUBJECT and is unchanged: `NITPICK-TYPE-046`,
+// the bare copy `string:answer = s[i];` in the concrete `peek_string`. The lines after it are
+// INCIDENTAL GAINS of the pin, not this probe's claim: `NITPICK-TYPE-097` at the
+// `#wild_slice<string>(v.items, v.count)` that lays the slice over raw memory ("a struct or enum read whole out of raw memory, string and buffer headers so read",
+// the compiler manager's live rules), and `NITPICK-TYPE-107` at the `vec_push` call, an instance
+// at an owning type of a generic whose body moves a `wild`-provenance value into a plain slot
+// (TYPE-107, first bullet). The program below is unchanged.
+//
+// (Everything below is the record as it was written, in the tense it was true in.)
 //
 // CASE 2 -- THE CONTROL THAT MAKES case1 A DEFECT RATHER THAN A SUSPICION.
 //

@@ -1,4 +1,23 @@
-// expect-exit: 0
+// expect-error: NITPICK-TYPE-097
+// expect-error-at: 42:22
+//
+// RE-BASELINED at cycle 0.4.0b, 2026-12-17, against compiler `84f79d41` (rule 177 as
+// Addendum D amends it, applied here by analogy, PD-207). The PROGRAM BELOW IS UNCHANGED;
+// its expectation is the reference's now, and the old one is kept here.
+//
+//   OLD EXPECTATION: `expect-exit: 0`. OLD CLAIM, the header's own words below: this is
+//   "CONTROL for `case1`: the SAME move ... written in a CONCRETE function instead of a
+//   generic one. It links and runs."
+//   THE LINES AT `84f79d41` THAT RETIRE IT, the compiler manager's live rules, NITPICK-TYPE-097:
+//   "a struct or enum read whole out of raw memory, string and buffer headers so read" (DEF-850; the `string` header read whole out of the `wild string->`
+//   block at `v.items[v.count]`), and, for the move, "DEF-901's rule (K1): a value that drops, stored whole through a `wild` pointer that isn't "said" (`<-q = move(<-ps)`)". The spelling DEF-901's
+//   K1 gives is `=>! wild T->` on the pointer; the one that compiles at this site is the
+//   `=>! string` of `case2b_concrete_move_out_crossed.npk` (the compiler manager's, management_171).
+//   THE SITE: `move(v.items[v.count])` in `vec_pop_string`: `NITPICK-TYPE-097`, once.
+//   THE ROW that tests what the reference now says is `case2b_concrete_move_out_crossed.npk`
+//   (`expect-exit: 0`).
+//
+//   (Everything below is the record as it was written, in the tense it was true in.)
 //
 // CONTROL for `case1_generic_move_out.npk`: the SAME move out of the SAME
 // element of the SAME owning type, written in a CONCRETE function instead of a

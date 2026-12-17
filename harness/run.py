@@ -645,10 +645,11 @@ def run_parse(rep, root, bld):
     """Every `.npk` in the tree in front of the real parser, each exactly once.
 
     THE DENOMINATOR IS THE WHOLE TREE AND THAT IS WHY THE STAGE IS WORTH ITS
-    COST. Re-measured at cycle 0.4.0a: of the 166 `.npk` files
-    here [[sweep: npk_total=166]] the library build roots 7
-    [[sweep: lib_reach=7]], the suite roots 114 [[sweep: suite_roots=114]]
-    (165 and 113 until cycle 0.4.0b added `tests/unit/bytes_range_traps.npk`;
+    COST. Re-measured at cycle 0.4.0a: of the 169 `.npk` files
+    here [[sweep: npk_total=169]] the library build roots 7
+    [[sweep: lib_reach=7]], the suite roots 115 [[sweep: suite_roots=115]]
+    (166 and 114 until cycle 0.4.0b's step 4 added `tests/probe/probe03b_timespec_uncrossed_refused.npk`
+    and two crossed defect rows; 165 and 113 until cycle 0.4.0b added `tests/unit/bytes_range_traps.npk`;
     163 and 111 from cycle 0.3.3 until cycle 0.4.0a added two refusal
     probes, TM-265;
     159 and 108 from cycle 0.3.2's third step until cycle 0.3.3 added the
@@ -673,8 +674,8 @@ def run_parse(rep, root, bld):
     so 40 are put in front of the compiler by NOTHING ELSE. Three of those are the remaining `src/`
     placeholders, the layer note `src/core/core.npk` among them (four until
     cycle 0.3.0 gave `host/` a body, five until cycle 0.2.0 gave `span/`
-    one); 36 are the reproductions under
-    `tests/probe/defect/` [[sweep: defect_total=36]] -- the directory whose
+    one); 38 are the reproductions under
+    `tests/probe/defect/` [[sweep: defect_total=38]] (36 until cycle 0.4.0b's step 4 added two crossed rows) -- the directory whose
     files went two days with no expectation at all (TM-115), and whose markers
     then went three cycles asserted by nothing (TM-141), for exactly this
     reason; and since cycle 0.2.0 one is the self-check's relay specimen,
@@ -838,8 +839,8 @@ def select(root, entry):
     """The files a `[[test]]` entry selects: `<path>/*.npk`, non-recursive.
 
     NOT recursive, and the omission is load-bearing (the manifest says so at
-    length): a plain glob over `tests/probe/` is exactly the 61
-    [[sweep: probe_dir=61]] probe programs (59 until cycle 0.4.0a, 58 until
+    length): a plain glob over `tests/probe/` is exactly the 62
+    [[sweep: probe_dir=62]] probe programs (61 until cycle 0.4.0b's step 4 added `probe03b`, 59 until cycle 0.4.0a, 58 until
     cycle 0.3.2, 57 until cycle 0.2.4b) and
     excludes `support/` -- four
     library modules with no `main`, three until cycle 0.2.0 -- and `defect/`, whose files are

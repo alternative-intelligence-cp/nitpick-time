@@ -185,7 +185,8 @@ func:vec_free<T> = NIL(Vec<T>->:v) never fails {
 func:free_names = NIL(Vec<string>->:v) never fails {
     int64:i = 0i64;
     while (i < v.count) decreases v.count - i {
-        string:owned = move(v.items[i]);
+        // Test-only crossing (2026-12-17): Addendum E binds the library's crossings in src/; a probe's fixture ships nothing (cf. nitpick-regex S-26, "in `src/`", and RX-259's test-held `Mirror` crossing).
+        string:owned = move(v.items[i]) =>! string;   // (cycle 0.4.0b, 2026-12-17: Q-B2 shape 1)
         discard(string_byte_length(owned));
         i = i + 1i64;
     }
@@ -237,9 +238,12 @@ func:main = int32(cstring[]:_~argv) {
     // Read back through the block: the bodies survived two reallocations, and
     // `ralloc` moved the 16-byte string headers without disturbing what they
     // point at.
-    if (string_byte_length(b.items[0i64]) != 11i64)     { exit 22i32; }
-    if (string_byte_length(b.items[1i64]) != 12i64)     { exit 23i32; }
-    if (string_byte_length(b.items[2i64]) != 15i64)     { exit 24i32; }
+    // Test-only crossing (2026-12-17): Addendum E binds the library's crossings in src/; a probe's fixture ships nothing (cf. nitpick-regex S-26, "in `src/`", and RX-259's test-held `Mirror` crossing).
+    if (string_byte_length(b.items[0i64] =>! string) != 11i64)     { exit 22i32; }   // (cycle 0.4.0b, 2026-12-17: Q-B2 shape 2)
+    // Test-only crossing (2026-12-17): Addendum E binds the library's crossings in src/; a probe's fixture ships nothing (cf. nitpick-regex S-26, "in `src/`", and RX-259's test-held `Mirror` crossing).
+    if (string_byte_length(b.items[1i64] =>! string) != 12i64)     { exit 23i32; }
+    // Test-only crossing (2026-12-17): Addendum E binds the library's crossings in src/; a probe's fixture ships nothing (cf. nitpick-regex S-26, "in `src/`", and RX-259's test-held `Mirror` crossing).
+    if (string_byte_length(b.items[2i64] =>! string) != 15i64)     { exit 24i32; }
 
     // A `string` is a 24-byte header -- MEASURED, not assumed; the first
     // draft of this line said 16, reasoning from a slice's `{ ptr, len }`,

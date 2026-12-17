@@ -1,4 +1,23 @@
-// expect-exit: 0
+// expect-error: NITPICK-TYPE-107
+// expect-error-at: 96:19
+//
+// RE-BASELINED at cycle 0.4.0b, 2026-12-17, against compiler `84f79d41` (rule 177 as
+// Addendum D amends it, applied here by analogy, PD-207). The PROGRAM BELOW IS UNCHANGED;
+// its expectation is the reference's now, and the old one is kept here.
+//
+//   OLD EXPECTATION: `expect-exit: 0`. OLD CLAIM, the header's own words below: the move out
+//   and drop in a loop, "the `vec_clear<T>` / `vec_truncate<T>` / `vec_free<T>` shape", is the
+//   same fault as `case1`, and (since pin `aaffb87`) links and runs.
+//   THE LINE AT `84f79d41` THAT RETIRES IT, the compiler manager's live rules, NITPICK-TYPE-107,
+//   first bullet: "a generic whose body moves a `wild`-provenance value into a plain slot, at each instance whose type argument carries an address or owns. A `vec_get<T>` moving a `T` out of raw storage is refused at `string`, an owner, or a struct with a pointer, and accepted at `int64` (DEF-850's b5);"
+//   THE SITE: `raw vec_clear(@a)` in `main`, the instance at `string`: `NITPICK-TYPE-107`, once.
+//
+//   THE ROW THE REFERENCE'S OWN SPELLING WOULD WRITE was tried and is NOT in this folder: the
+//   loop's `T:dying = (<-(#ptr_add<T>(v.items, i))) =>! T;` is refused at `84f79d41`
+//   -- `NITPICK-TYPE-046`, the bare copy of a place that may own (D-264), as `case1`'s -- so no
+//   `case5b` exists (cycle 0.4.0b's record; no search was made for another spelling).
+//
+//   (Everything below is the record as it was written, in the tense it was true in.)
 //
 // O-N17 HAS LANDED (pin `aaffb87`), so this file leaves `EXPECT_EXEMPT` with
 // `case1` and by the mechanism that entry described — except that the

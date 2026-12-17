@@ -1,4 +1,16 @@
 // expect-error: NITPICK-TYPE-046
+// expect-error: NITPICK-TYPE-107
+// expect-error: NITPICK-TYPE-107
+//
+// THE CODES MAIN PRINTS (cycle 0.4.0b, 2026-12-17, compiler `84f79d41`; recorded as main gives
+// them, PD-207). The first line above is this file's SUBJECT and is unchanged: `NITPICK-TYPE-046`,
+// the bare copy of an owning element in `peek<T>`'s body (D-264), at its own site. The lines
+// after it are INCIDENTAL GAINS of the pin, not this probe's claim: `NITPICK-TYPE-107` twice, at
+// the two instances `raw peek::<string>(...)`/`vec_push(...)` of a generic whose body moves a
+// `wild`-provenance value into a plain slot at an owning type (the compiler manager's live rules,
+// NITPICK-TYPE-107, first bullet: "a generic whose body moves a `wild`-provenance value into a plain slot, at each instance whose type argument carries an address or owns. A `vec_get<T>` moving a `T` out of raw storage is refused at `string`, an owner, or a struct with a pointer, and accepted at `int64` (DEF-850's b5);"). The program below is unchanged.
+//
+// (Everything below is the record as it was written, in the tense it was true in.)
 //
 // O-N19'S REGRESSION TEST, SINCE CYCLE 0.1.0b. THE CHECK LANDED: at compiler
 // `c3bdae2` `peek<T>`'s bare copy is refused `NITPICK-TYPE-046` inside the

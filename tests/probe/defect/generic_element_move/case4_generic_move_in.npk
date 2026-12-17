@@ -1,4 +1,25 @@
-// expect-exit: 0
+// expect-error: NITPICK-TYPE-097
+// expect-error: NITPICK-TYPE-097
+// expect-error: NITPICK-TYPE-104
+// expect-error-at: 47:35
+// expect-error-at: 50:32
+//
+// RE-BASELINED at cycle 0.4.0b, 2026-12-17, against compiler `84f79d41` (rule 177 as
+// Addendum D amends it, applied here by analogy, PD-207). The PROGRAM BELOW IS UNCHANGED;
+// its expectation is the reference's now, and the old one is kept here.
+//
+//   OLD EXPECTATION: `expect-exit: 0`. OLD CLAIM, the header's own words below: this is a
+//   "CONTROL ... a GENERIC function at an OWNING `T` that moves INTO an indexed element" and
+//   "It links and runs" -- the move IN is fine.
+//   THE LINES AT `84f79d41` THAT RETIRE IT, the compiler manager's live rules: NITPICK-TYPE-097,
+//   "a struct or enum read whole out of raw memory, string and buffer headers so read" (the read `b.items[0i64]` below, once), and, at the `move(b.items[0i64])`
+//   that empties the element in `main`, NITPICK-TYPE-097 again and NITPICK-TYPE-104, "the manual road crosses again where what it moves out lands in a plain slot. Spelling: `move((<-(p =>! wild T->)).f) =>! F`".
+//   THE SITES: the read in `string_byte_length(b.items[0i64])` (097) and `move(b.items[0i64])`
+//   (097 and 104, one site, two codes). The generic `vec_push<T>` move IN is not reported.
+//   THE ROW that tests what the reference now says is `case4b_generic_move_in_crossed.npk`
+//   (`expect-exit: 0`): the read crossed with `=>! string`, the move out through a helper.
+//
+//   (Everything below is the record as it was written, in the tense it was true in.)
 //
 // CONTROL for `case1_generic_move_out.npk`: a GENERIC function at an OWNING
 // `T` that moves INTO an indexed element rather than out of one. It links and

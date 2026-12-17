@@ -122,11 +122,12 @@ func:timespec_ns = int64(int64:secs, int64:nanos) {
 // and through the bare pointer a `buffer` is indexed by, which no check here
 // can bound (`SAFETY.md` S-17b's fourth row). So it is said here.
 pub func:host_now_utc = Timestamp() {
-    buffer:ts = buffer_new(16i64);
-    Result<int64>:r = sys(SYS_CLOCK_GETTIME, CLOCK_REALTIME, ts.ptr);
+    int64[2]:a = [0i64, 0i64];
+    // (cycle 0.4.0b, 2026-12-17) the kernel writes 16 bytes here (a timespec, two int64), and int64[2] is 16 bytes; the reads are the checked a[0i64], a[1i64].
+    Result<int64>:r = sys(SYS_CLOCK_GETTIME, CLOCK_REALTIME, @a[0i64]);
     if (r.is_error) { fail r.err; }
-    int64:secs = <-(#ptr_add<int64>(ts.ptr, 0i64));
-    int64:nanos = <-(#ptr_add<int64>(ts.ptr, 1i64));
+    int64:secs = a[0i64];
+    int64:nanos = a[1i64];
     pass (relay timestamp_of(secs, nanos));
 };
 
@@ -144,11 +145,12 @@ pub func:host_now_instant = Instant() never fails {
 // `timespec_ns`, and the `Instant` tagged `Boottime`, so `instant_since`
 // refuses it beside a `Monotonic` reading. The reads, as `host_now_utc`'s.
 pub func:host_now_boot = Instant() {
-    buffer:ts = buffer_new(16i64);
-    Result<int64>:r = sys(SYS_CLOCK_GETTIME, CLOCK_BOOTTIME, ts.ptr);
+    int64[2]:a = [0i64, 0i64];
+    // (cycle 0.4.0b, 2026-12-17) the kernel writes 16 bytes here (a timespec, two int64), and int64[2] is 16 bytes; the reads are the checked a[0i64], a[1i64].
+    Result<int64>:r = sys(SYS_CLOCK_GETTIME, CLOCK_BOOTTIME, @a[0i64]);
     if (r.is_error) { fail r.err; }
-    int64:secs = <-(#ptr_add<int64>(ts.ptr, 0i64));
-    int64:nanos = <-(#ptr_add<int64>(ts.ptr, 1i64));
+    int64:secs = a[0i64];
+    int64:nanos = a[1i64];
     int64:ns = relay timespec_ns(secs, nanos);
     pass raw instant_of(ns, InstantClock.Boottime);
 };
@@ -164,11 +166,12 @@ pub func:host_clock_res = Duration(HostClock:which) {
         (HostClock.Monotonic) { id = CLOCK_MONOTONIC; },
         (HostClock.Boottime)  { id = CLOCK_BOOTTIME; }
     }
-    buffer:ts = buffer_new(16i64);
-    Result<int64>:r = sys(SYS_CLOCK_GETRES, id, ts.ptr);
+    int64[2]:a = [0i64, 0i64];
+    // (cycle 0.4.0b, 2026-12-17) the kernel writes 16 bytes here (a timespec, two int64), and int64[2] is 16 bytes; the reads are the checked a[0i64], a[1i64].
+    Result<int64>:r = sys(SYS_CLOCK_GETRES, id, @a[0i64]);
     if (r.is_error) { fail r.err; }
-    int64:secs = <-(#ptr_add<int64>(ts.ptr, 0i64));
-    int64:nanos = <-(#ptr_add<int64>(ts.ptr, 1i64));
+    int64:secs = a[0i64];
+    int64:nanos = a[1i64];
     int64:ns = relay timespec_ns(secs, nanos);
     pass raw duration_ns(ns);
 };

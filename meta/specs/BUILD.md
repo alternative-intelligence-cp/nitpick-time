@@ -326,8 +326,7 @@ cycle 0.4.0a, `probe19b` and `probe10d`), `BORROW-001`, `BORROW-012`,
 `REACH-002` and `REACH-003`, and every family
 after the first three runs only on something that parsed. Re-measured at pin
 `2e1cb4a`, cycle 0.4.0a: **165 files = 118 parse cleanly + 45
-parse and are refused later + 2 do not parse**
-<!-- [[sweep: npk_total=165]] --> (`163 = 118 + 43 + 2` at pin `7e91730`
+parse and are refused later + 2 do not parse** (166 files since cycle 0.4.0b added one unit <!-- [[sweep: npk_total=166]] -->; the composition above is the pin's, not re-measured) (`163 = 118 + 43 + 2` at pin `7e91730`
 from cycle 0.3.3 until cycle 0.4.0a added two refusal probes, TM-265;
 `159 = 114 + 43 + 2` from cycle 0.3.2's
 third step until cycle 0.3.3 added the double and its three tests, TM-261,

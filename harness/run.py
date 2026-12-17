@@ -645,10 +645,11 @@ def run_parse(rep, root, bld):
     """Every `.npk` in the tree in front of the real parser, each exactly once.
 
     THE DENOMINATOR IS THE WHOLE TREE AND THAT IS WHY THE STAGE IS WORTH ITS
-    COST. Re-measured at cycle 0.4.0a: of the 165 `.npk` files
-    here [[sweep: npk_total=165]] the library build roots 7
-    [[sweep: lib_reach=7]], the suite roots 113 [[sweep: suite_roots=113]]
-    (163 and 111 from cycle 0.3.3 until cycle 0.4.0a added two refusal
+    COST. Re-measured at cycle 0.4.0a: of the 166 `.npk` files
+    here [[sweep: npk_total=166]] the library build roots 7
+    [[sweep: lib_reach=7]], the suite roots 114 [[sweep: suite_roots=114]]
+    (165 and 113 until cycle 0.4.0b added `tests/unit/bytes_range_traps.npk`;
+    163 and 111 from cycle 0.3.3 until cycle 0.4.0a added two refusal
     probes, TM-265;
     159 and 108 from cycle 0.3.2's third step until cycle 0.3.3 added the
     double's three tests, two units and the `golden` stage's first member,

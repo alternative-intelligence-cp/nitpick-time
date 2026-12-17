@@ -1,0 +1,70 @@
+// expect-exit: 94
+//
+// `bytes_view`'S RANGE IS GUARDED: A `len` PAST THE BUFFER TRAPS `OutOfBounds`, AND THIS FILE ASSERTS IT (PD-206).
+//
+// WHY IT EXISTS. Cycle 0.4.0b (the adoption of compiler `84f79d41`) re-spelled
+// `bytes.npk`'s six sites on the buffer's own checked range and index
+// (`b.body[0i64...b.len]`), because the `wild` door refuses a header's `.ptr`
+// counted by anything but its own `.len`. Every one of those re-spellings
+// relies on the compiler's range guard: a range whose `hi` is past the buffer
+// traps, where the old `#wild_slice` guard also trapped. A unit that trusted
+// the guard would stay green on a compiler that stopped guarding; this one goes
+// red (exit 0 or 9, not 94) when a compiler stops guarding a range.
+//
+// HOW. `len` is `sealed` and `body` `hidden`, so a `len` past the buffer cannot
+// be reached through `bytes.npk`'s own verbs. `Mirror` is `Bytes`' two fields in
+// their order, `(@b) =>! wild Mirror->` is the one crossing, and the write
+// through it is the corruption (`nitpick-regex`'s RX-259 technique). The checks
+// at 47 and 48 say the mirror is `Bytes`' layout; a drift would make the write
+// land elsewhere and the file pass for the wrong reason. The control -- the same
+// call, uncorrupted -- returns before the corruption. One case per file: a
+// trapping call cannot be followed by an assertion in the same program.
+//
+// ITS MUTANT is this file with the `len` corruption removed: it must exit 0
+// where this one exits 94 (seen before commit, at -O0 and -O2; scratch, never
+// committed).
+mod:bytes_range_traps;
+
+use "../../src/core/bytes.npk".*;
+
+struct:Mirror = {
+    buffer:body;
+    int64:len;
+};
+
+func:main = int32(cstring[]:_~argv) {
+    Bytes:b = raw bytes_init(8i64);
+    drop bytes_push(@b, 65u8);
+    drop bytes_push(@b, 66u8);
+    // Test-only crossing (2026-12-17): Addendum E binds the library's crossings in src/; a unit's fixture ships nothing (cf. nitpick-regex S-26, "in `src/`", and RX-259's test-held `Mirror` crossing).
+    wild Mirror->:m = (@b) =>! wild Mirror->;
+    if (m.len != (raw bytes_len(@b))) { exit 47i32; }
+    if (m.body.len != (raw bytes_capacity(@b))) { exit 48i32; }
+    {                                                   // the control: uncorrupted, the view is the live prefix
+        fixed uint8[]:ok = raw bytes_view(@b);
+        if (ok.len != 2i64) { exit 49i32; }
+    }
+    m.len = (raw bytes_capacity(@b)) + 1i64;            // one past the body
+    fixed uint8[]:v = raw bytes_view(@b);               // the range guard traps here
+    if (v.len == 0i64) { exit 50i32; }                  // unreachable while the guard exists
+    exit 0i32;                                          // reached only if no guard: the file's `expect-exit: 94` then fails, red
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (HeapBadRequest) { exit 91i32; },
+        (HeapOom)        { exit 92i32; },
+        (IntOverflow)    { exit 93i32; },
+        (OutOfBounds)    { exit 94i32; },
+        (Unreachable)    { exit 95i32; },
+        (WildLeak)       { exit 96i32; },
+        (DivByZero)      { exit 97i32; },
+        (DivOverflow)    { exit 98i32; },
+        (StackExhausted) { exit 106i32; },
+        (MachineFault)   { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (LimitViolated)  { exit 109i32; },
+        (*)              { exit 99i32; }
+    }
+    exit 9i32;
+};

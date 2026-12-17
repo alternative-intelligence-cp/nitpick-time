@@ -1,5 +1,5 @@
 // expect-error: NITPICK-TYPE-107
-// expect-error-at: 108:31
+// expect-error-at: 112:31
 //
 // RE-BASELINED at cycle 0.4.0b, 2026-12-17, against compiler `84f79d41` (rule 177 as
 // Addendum D amends it, applied here by analogy, PD-207). The PROGRAM BELOW IS UNCHANGED;
@@ -20,6 +20,10 @@
 //   `84f79d41` -- `NITPICK-TYPE-046` at its operator ("this operator hands back a place's own
 //   value ... and that value owns storage (or is a type parameter that may, D-264)") -- so
 //   no `case1b` exists (cycle 0.4.0b's record; no search was made for another spelling).
+//   (2026-12-17, cycle 0.4.0b step 4b: `case1b_generic_move_out_crossed.npk` EXISTS now --
+//   written by Addendum I's spelling, `pass move(<-(#ptr_add<T>(...))) =>! T;`, which
+//   management_172 ruled in place of the live rules' l.209 line (it was false as worded);
+//   exit 0 at -O0 and -O2 at `84f79d41`. The sentence above is kept as the step-4 record.)
 //
 //   (Everything below is the record as it was written, in the tense it was true in.)
 //

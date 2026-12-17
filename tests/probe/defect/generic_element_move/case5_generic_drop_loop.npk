@@ -1,5 +1,5 @@
 // expect-error: NITPICK-TYPE-107
-// expect-error-at: 96:19
+// expect-error-at: 100:19
 //
 // RE-BASELINED at cycle 0.4.0b, 2026-12-17, against compiler `84f79d41` (rule 177 as
 // Addendum D amends it, applied here by analogy, PD-207). The PROGRAM BELOW IS UNCHANGED;
@@ -16,6 +16,10 @@
 //   loop's `T:dying = (<-(#ptr_add<T>(v.items, i))) =>! T;` is refused at `84f79d41`
 //   -- `NITPICK-TYPE-046`, the bare copy of a place that may own (D-264), as `case1`'s -- so no
 //   `case5b` exists (cycle 0.4.0b's record; no search was made for another spelling).
+//   (2026-12-17, cycle 0.4.0b step 4b: `case5b_generic_drop_loop_crossed.npk` EXISTS now --
+//   written by Addendum I's spelling, `T:dying = move(<-(#ptr_add<T>(v.items, i))) =>! T;`,
+//   which management_172 ruled in place of the live rules' l.209 line (false as worded);
+//   exit 0 at -O0 and -O2 at `84f79d41`. The sentence above is kept as the step-4 record.)
 //
 //   (Everything below is the record as it was written, in the tense it was true in.)
 //

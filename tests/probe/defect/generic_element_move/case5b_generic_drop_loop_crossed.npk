@@ -1,0 +1,79 @@
+// expect-exit: 0
+//
+// CASE 5b -- WHAT THE REFERENCE NOW SAYS ABOUT `case5`'s SHAPE (cycle 0.4.0b,
+// 2026-12-17, compiler `84f79d41`; rule 177 as Addendum D amends it, PD-207).
+//
+// `case5_generic_drop_loop.npk` keeps its program and now asserts
+// `NITPICK-TYPE-107` at its `move(v.items[i])`. THIS file spells the loop as
+// ADDENDUM I spells a generic's move out of raw storage -- one crossing in the
+// body, `move(<-(#ptr_add<T>(...))) =>! T` (live rules `fc2ad07d3bd1362f`,
+// Addendum I, management_172 10:42:52, rulings l.71951 item 3: TYPE-107's
+// "Spelling" line, l.209, was false as worded). It was WRITTEN FIRST with
+// l.209's spelling, `(<-(#ptr_add<T>(...))) =>! T`, and REFUSED
+// `NITPICK-TYPE-046` at its operator (cycle 0.4.0b step 4, 2026-12-17; not
+// kept then). Its expectation, `expect-exit: 0`, was written BEFORE its first
+// run (cycle 0.4.0b step 4b, 2026-12-17). The program otherwise is
+// `case5`'s: `vec_init`, `vec_push`, `vec_clear` (the loop), `vec_free`.
+mod:case5b_generic_drop_loop_crossed;
+
+struct:Vec<T> = { wild T->:items; int64:count; int64:cap; };
+
+func:vec_init<T> = Vec<T>(int64:cap) never fails {
+    int64:n = cap;
+    if (n < 1i64) { n = 1i64; }
+    wild int8->:mem = alloc(n * #size_of<T>());
+    pass Vec{ items: mem =>! wild T->, count: 0i64, cap: n };
+};
+
+func:vec_push<T> = NIL(Vec<T>->:v, move T:x) never fails {
+    v.items[v.count] = move(x);
+    v.count = v.count + 1i64;
+    pass NIL;
+};
+
+// THE BLOCKED SHAPE. `probe06_generic_vec.npk`'s `free_names` is this function
+// with `T` replaced by `string` throughout, and THAT one compiles, links and
+// runs -- which is the whole of the finding. The local is `dying` and not
+// `old`, because `old` is a reserved `VerificationKeyword` (TM-130, B-18).
+func:vec_clear<T> = NIL(Vec<T>->:v) never fails {
+    int64:i = 0i64;
+    while (i < v.count) decreases v.count - i {
+        // Test-only crossing (2026-12-17): Addendum E binds the library's crossings in src/; a probe's fixture ships nothing (cf. nitpick-regex S-26, "in `src/`", and RX-259's test-held `Mirror` crossing).
+        T:dying = move(<-(#ptr_add<T>(v.items, i))) =>! T;
+        discard(dying);
+        i = i + 1i64;
+    }
+    v.count = 0i64;
+    pass NIL;
+};
+
+func:vec_free<T> = NIL(Vec<T>->:v) never fails {
+    dalloc(v.items =>! wild int8->);
+    v.count = 0i64;
+    v.cap = 0i64;
+    pass NIL;
+};
+
+func:main = int32(cstring[]:_~argv) {
+    Vec<string>:a = raw vec_init::<string>(2i64);
+    drop vec_push(@a, string_concat("Europe/", "Kyiv"));
+    drop vec_clear(@a);
+    drop vec_free(@a);
+    exit 0i32;
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (HeapBadRequest) { exit 91i32; },
+        (HeapOom)        { exit 92i32; },
+        (IntOverflow)    { exit 93i32; },
+        (OutOfBounds)    { exit 94i32; },
+        (Unreachable)    { exit 95i32; },
+        (WildLeak)       { exit 96i32; },
+        (StackExhausted) { exit 106i32; },
+        (MachineFault)   { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (*)              { exit 99i32; }
+    }
+    exit 9i32;
+};

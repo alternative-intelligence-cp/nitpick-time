@@ -379,4 +379,17 @@ THE TWO ROWS NOT KEPT. `case1b` and `case5b` were written first with `expect-exi
 TYPE-107 spelling (`case1b` in two paren forms, the second the reference's own; `case5b` once), refused
 `NITPICK-TYPE-046` at the crossing's operator every time, and removed from the tree; the programs are kept in the cycle's scratch (`.internal/`, untracked). No other spelling was tried.
 
+2026-12-17, cycle 0.4.0b step 4b -- the two rows written at last, by ADDENDUM I's spelling (live rules
+`fc2ad07d3bd1362f`, management_172 10:42:52, rulings l.71951 item 3: l.209's line was false as worded).
+The step-4 lines above stay as history. Compiles by absolute path (the shell does not enter the folder);
+runs at -O0 and under `opt -O2` by the harness's own build chain, 2026-12-17 14:5x by `date`.
+
+$ $WB/.internal/toolchain/84f79d41/npkc case1b_generic_move_out_crossed.npk -o /dev/null    # `pass move(<-(#ptr_add<T>(v.items, v.count))) =>! T;`
+  exit=0
+  run -O0: exit 0     run -O2: exit 0
+
+$ $WB/.internal/toolchain/84f79d41/npkc case5b_generic_drop_loop_crossed.npk -o /dev/null    # `T:dying = move(<-(#ptr_add<T>(v.items, i))) =>! T;`
+  exit=0
+  run -O0: exit 0     run -O2: exit 0
+
 END OF PART E

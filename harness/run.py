@@ -645,8 +645,8 @@ def run_parse(rep, root, bld):
     """Every `.npk` in the tree in front of the real parser, each exactly once.
 
     THE DENOMINATOR IS THE WHOLE TREE AND THAT IS WHY THE STAGE IS WORTH ITS
-    COST. Re-measured at cycle 0.4.0a: of the 169 `.npk` files
-    here [[sweep: npk_total=169]] the library build roots 7
+    COST. Re-measured at cycle 0.4.0a: of the 171 `.npk` files
+    here [[sweep: npk_total=171]] (169 until cycle 0.4.0b's step 4b wrote `case1b` and `case5b`) the library build roots 7
     [[sweep: lib_reach=7]], the suite roots 115 [[sweep: suite_roots=115]]
     (166 and 114 until cycle 0.4.0b's step 4 added `tests/probe/probe03b_timespec_uncrossed_refused.npk`
     and two crossed defect rows; 165 and 113 until cycle 0.4.0b added `tests/unit/bytes_range_traps.npk`;
@@ -675,7 +675,7 @@ def run_parse(rep, root, bld):
     placeholders, the layer note `src/core/core.npk` among them (four until
     cycle 0.3.0 gave `host/` a body, five until cycle 0.2.0 gave `span/`
     one); 38 are the reproductions under
-    `tests/probe/defect/` [[sweep: defect_total=38]] (36 until cycle 0.4.0b's step 4 added two crossed rows) -- the directory whose
+    `tests/probe/defect/` [[sweep: defect_total=40]] (38 until cycle 0.4.0b's step 4b wrote `case1b` and `case5b`; 36 until cycle 0.4.0b's step 4 added two crossed rows) -- the directory whose
     files went two days with no expectation at all (TM-115), and whose markers
     then went three cycles asserted by nothing (TM-141), for exactly this
     reason; and since cycle 0.2.0 one is the self-check's relay specimen,

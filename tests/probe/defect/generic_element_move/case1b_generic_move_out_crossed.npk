@@ -1,0 +1,58 @@
+// expect-exit: 0
+//
+// CASE 1b -- WHAT THE REFERENCE NOW SAYS ABOUT `case1`'s SHAPE (cycle 0.4.0b,
+// 2026-12-17, compiler `84f79d41`; rule 177 as Addendum D amends it, PD-207).
+//
+// `case1_generic_move_out.npk` keeps its program and now asserts the refusal
+// `NITPICK-TYPE-107` (a generic whose body moves a `wild`-provenance value into
+// a plain slot, at an instance whose type argument owns). THIS file is the row
+// the reference's own spelling writes: TYPE-107's "Spelling" line read
+// "one crossing in the body, `pass ((<-(#ptr_add<T>(...))) =>! T);`" -- the line
+// as the live rules `4cfa9d2c` worded it. This file was WRITTEN FIRST with that
+// spelling (l.209's) and REFUSED `NITPICK-TYPE-046` at its operator (cycle
+// 0.4.0b step 4, 2026-12-17; not kept then). The spelling below is ADDENDUM I's
+// (live rules `fc2ad07d3bd1362f`, Addendum I, management_172 10:42:52, rulings
+// l.71951 item 3: l.209's line was false as worded):
+// `pass move(<-(#ptr_add<T>(...))) =>! T;`, and `vec_pop<T>` below is that
+// spelling over `case1`'s `Vec<T>`. Its expectation, `expect-exit: 0`, was
+// written BEFORE its first run (cycle 0.4.0b step 4b, 2026-12-17).
+//
+// The program otherwise is `case1`'s, line for line: the same `main`, the same
+// `Vec<string>`, the same eleven-byte string read back through `owned`.
+mod:case1b_generic_move_out_crossed;
+
+struct:Vec<T> = { wild T->:items; int64:count; int64:cap; };
+
+// The one function under test, spelled as Addendum I spells TYPE-107's line: ONE
+// crossing in the body, the move written. Nothing else in this file is load-bearing.
+func:vec_pop<T> = T(Vec<T>->:v) never fails {
+    v.count = v.count - 1i64;
+    // Test-only crossing (2026-12-17): Addendum E binds the library's crossings in src/; a probe's fixture ships nothing (cf. nitpick-regex S-26, "in `src/`", and RX-259's test-held `Mirror` crossing).
+    pass move(<-(#ptr_add<T>(v.items, v.count))) =>! T;
+};
+
+func:main = int32(cstring[]:_~argv) {
+    wild int8->:mem = alloc(2i64 * #size_of<string>());
+    Vec<string>:b = Vec{ items: mem =>! wild string->, count: 0i64, cap: 2i64 };
+    b.items[0i64] = string_concat("Europe/", "Kyiv");
+    b.count = 1i64;
+    string:owned = raw vec_pop(@b);
+    if (string_byte_length(owned) != 11i64) { exit 12i32; }
+    dalloc(b.items =>! wild int8->);
+    exit 0i32;
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (HeapBadRequest) { exit 91i32; },
+        (HeapOom)        { exit 92i32; },
+        (IntOverflow)    { exit 93i32; },
+        (OutOfBounds)    { exit 94i32; },
+        (Unreachable)    { exit 95i32; },
+        (WildLeak)       { exit 96i32; },
+        (StackExhausted) { exit 106i32; },
+        (MachineFault)   { exit 107i32; },
+        (*)              { exit 99i32; }
+    }
+    exit 9i32;
+};

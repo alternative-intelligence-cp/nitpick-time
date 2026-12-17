@@ -38,6 +38,17 @@
 // the same `pass` of a view, rooted at a local `string` instead, refused
 // `NITPICK-BORROW-001`. The two files differ in the ROOT and in nothing else,
 // which is what makes either of them evidence.
+//
+// CYCLE 0.4.0b STEP 4b, 2026-12-17 (compiler `84f79d41`): at that pin the
+// old `drop_view(v)` -- `dalloc(v.ptr =>! wild int8->)` of a by-value
+// `string` -- was NITPICK-TYPE-085 (DEF-916; Q-B3). The block now comes back
+// through a `wild int8->->` out-parameter (`make_view`'s `blk_out`) that the
+// pairing `drop_view(vblk)` frees (Q-B3 (a), `top_15`), with management_172's
+// (a') crossings (rulings l.71951): `(@vblk) =>! wild int8->->` at the call,
+// and `tail_view(vblk, ...)` over the block itself. The new check
+// `(v.ptr =>! wild int8->) != vblk` (exit 18) keeps the old claim that the
+// view's `.ptr` IS the block. Both crossings are test-only (Addendum E binds
+// `src/`). Every other line, check and exit code is as it was.
 mod:probe10_view_edges;
 
 // ---------------------------------------------------------------------------
@@ -49,21 +60,27 @@ mod:probe10_view_edges;
 // says so -- `wild` memory lives until `dalloc`, and D-151 makes forgetting it
 // a trap rather than a leak. That is precisely the lifetime the pointer-shaped
 // carve-out rests on.
-func:make_view = string(int64:n) never fails {
+// (2026-12-17, cycle 0.4.0b step 4b: the block is also handed back through
+// `blk_out`, for the pairing to free -- see the header.)
+func:make_view = string(int64:n, wild int8->->:blk_out) never fails {
     wild int8->:blk = alloc(n);
     int64:i = 0i64;
     while (i < n) decreases n - i {
         <-(#ptr_add<int8>(blk, i)) = (65i64 + i) =>! int8;   // 'A', 'B', ...
         i = i + 1i64;
     }
+    <-blk_out = blk;
     pass string_from_bytes(blk, n);
 };
 
 // The pairing half, so `exit 0` means something under D-151. The view is
 // handed back its own storage to release -- `.ptr` of a view string IS the
 // block, which is the whole reason the view was safe to return.
-func:drop_view = NIL(string:v) never fails {
-    dalloc(v.ptr =>! wild int8->);
+// (2026-12-17, cycle 0.4.0b step 4b: it is handed the block itself, `vblk`,
+// no longer the view -- `drop_view(v)` was TYPE-085 at 84f79d41; main checks
+// `v.ptr` against `vblk` instead.)
+func:drop_view = NIL(wild int8->:blk) never fails {
+    dalloc(blk);
     pass NIL;
 };
 
@@ -137,8 +154,12 @@ func:sum_bytes = int64(fixed uint8[]:src) never fails {
 
 func:main = int32(cstring[]:_~argv) {
     // ---- 1. the discriminator ---------------------------------------------
-    string:v = raw make_view(6i64);
+    wild int8->:vblk = NULL;
+    // Test-only crossing (2026-12-17): Addendum E binds the library's crossings in src/; a probe's fixture ships nothing (cf. nitpick-regex S-26, "in `src/`", and RX-259's test-held `Mirror` crossing).
+    string:v = raw make_view(6i64, (@vblk) =>! wild int8->->);
     if (string_byte_length(v) != 6i64)                  { exit 10i32; }
+    // Test-only crossing (2026-12-17): Addendum E binds the library's crossings in src/; a probe's fixture ships nothing (cf. nitpick-regex S-26, "in `src/`", and RX-259's test-held `Mirror` crossing).
+    if ((v.ptr =>! wild int8->) != vblk)                { exit 18i32; }
     fixed uint8[]:vb = string_bytes(v);
     // The bytes are the ones written, NOT the runtime's 0xAA free-poison --
     // which is what a dangling view would read (D-183, and case 5's exit 170).
@@ -148,7 +169,7 @@ func:main = int32(cstring[]:_~argv) {
     if (raw count_upper(vb) != 6i64)                    { exit 14i32; }
 
     // ---- 4. the `#ptr_add` view, over the same live block -----------------
-    string:t = raw tail_view(v.ptr =>! wild int8->, 6i64, 4i64);
+    string:t = raw tail_view(vblk, 6i64, 4i64);
     if (string_byte_length(t) != 2i64)                  { exit 15i32; }
     fixed uint8[]:tb = string_bytes(t);
     if (tb[0i64] != 69u8)                               { exit 16i32; }   // 'E'
@@ -157,7 +178,7 @@ func:main = int32(cstring[]:_~argv) {
     // Pair the block. D-151: without this, `exit 0` traps `WildLeak` -- and
     // that trap is what makes this probe's exit 0 an assertion rather than a
     // formality.
-    drop drop_view(v);
+    drop drop_view(vblk);
 
     // ---- 2. the parameter-rooted view -------------------------------------
     string:s = string_concat("2026-", "09-04");

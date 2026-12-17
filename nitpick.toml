@@ -140,7 +140,7 @@ path  = "tests/probe"
 #   `parse`   HAS NO ENTRY BY DESIGN, not by omission (TM-123). It is a
 #             WHOLE-TREE stage: `BUILD.md` §3's Directory column for it reads
 #             "every `.npk` in the tree", and that is where its value is — of
-#             the 169 files here [[sweep: npk_total=169]] (166 until cycle 0.4.0b's step 4
+#             the 171 files here [[sweep: npk_total=171]] (169 until cycle 0.4.0b's step 4b wrote `case1b` and `case5b`; 166 until cycle 0.4.0b's step 4
 #             added `probe03b` and two crossed defect rows, 165 until cycle
 #             0.4.0b's one unit, 163 until cycle
 #             0.4.0a's two probes, 159 until cycle

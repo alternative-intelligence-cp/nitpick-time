@@ -11,7 +11,7 @@
 # ============================================================================
 # THE TWO CONDITIONS THIS FILE EXISTS TO WRITE DOWN
 # ============================================================================
-# A green run here may be read as "ntime builds against compiler 2e1cb4a" only
+# A green run here may be read as "ntime builds against compiler 84f79d41" only
 # because BOTH of the following are stated AND enforced below. Either one
 # missing and the claim is weaker than it sounds.
 #
@@ -289,7 +289,7 @@ permissions:
   contents: read
 
 env:
-  # ../BOARD.md's pinned toolchain, by FULL sha. `2e1cb4a` is the short form
+  # ../BOARD.md's pinned toolchain, by FULL sha. `84f79d41` is the short form
   # used in the roadmap and in the transcripts.
   #
   # THIS PIN WAS `0dfddac` UNTIL CYCLE 0.0.6 AND THE COMMENT ABOVE WAS FALSE
@@ -343,6 +343,12 @@ env:
   # together, so CI runs once, on the adopted tree
   # (`meta/roadmap/0.4/0.4.0a.md` §3).
   #
+  # BUMPED 2026-12-17 FROM `2e1cb4a` TO `84f79d41`, landing 177d2v -- landings
+  # 141 ... 177d2v (cycle 0.4.0b, `meta/roadmap/0.4/0.4.0b.md` step 5), IN A
+  # COMMIT OF ITS OWN after the adoption's steps and before its prose. LLVM
+  # stays 20.1.8 (the compiler's nitpick.toml at the pin, line 46), so the
+  # asset, its digest and the install step's check are unchanged.
+  #
   # EVERY HEX VALUE IN THIS BLOCK IS QUOTED. GitHub's YAML reads a bare scalar
   # of digits, one `e` and digits as a NUMBER: unquoted, `7e91730` is the
   # float 7 x 10^91730, and the first run at that pin, 38022131137, held
@@ -351,8 +357,8 @@ env:
   # this file at the plan's rehearsal, takes the same text as a string. A
   # quoted value is its text, whatever its characters, so the commit and the
   # three digests are quoted too (cycle 0.3.2a's record).
-  NITPICK_COMMIT: "2e1cb4adef795488c0530be297e441f923bbe090"
-  NITPICK_COMMIT_SHORT: "2e1cb4a"
+  NITPICK_COMMIT: "84f79d41956c7264b1c4d2f0c6a1a1941cf67d35"
+  NITPICK_COMMIT_SHORT: "84f79d41"
   # nitpick.toml [toolchain] llvm. Condition (1) above. 20.1.2 until cycle
   # 0.3.2a: the upstream release tarball of 20.1.8 is the asset the install step
   # below names, as it named 20.1.2's.
@@ -365,17 +371,21 @@ env:
   # step holds the download to it before unpacking, and the cache key names it.
   LLVM_TARBALL_SHA256: "1ead36b3dfcb774b57be530df42bec70ab2d239fbce9889447c7a29a4ddc1ae6"
   # The digests of the artefacts the workbench pins, from
-  # ../.internal/toolchain/2e1cb4a/SHA256SUMS. Reported against CI's own, never
+  # ../.internal/toolchain/84f79d41/SHA256SUMS. Reported against CI's own, never
   # asserted -- see the step that uses them for why.
-  NPKC_SHA256_WORKBENCH: "1a42e012c0e7f93827db30e9eb64003d05c936e3556df2937304ae489f5b4f2c"
-  NPKRT_SHA256_WORKBENCH: "c8e5033ad17c70f838d567157738a6cc046af0ca3140ad92259fa71f0e747b4e"
-  # THE EMISSION AT THAT COMMIT, as the compiler's own build recorded it -- notice
-  # 140's `npkc.ll` row, in ../.internal/toolchain/2e1cb4a/PIN.md (notice 103's,
-  # `b79f89c5...` / 31 527 001 B, from cycle 0.3.2a until cycle 0.4.0a, and
-  # notice 82's, `5630c2b4...` / 30 232 291 B, before). ASSERTED by the
-  # step below since cycle 0.2.0a (TM-212), and moved with every pin.
-  NPKC_LL_SHA256: "0073060250f0e56329ab77a01de45b0f499c0441db66215b7b762c9fe911b27c"
-  NPKC_LL_BYTES: 32569732
+  NPKC_SHA256_WORKBENCH: "2916cd90f81eec7ddd0025514a29435e4ff1afbb91137e0958030bc19a9dcca3"
+  NPKRT_SHA256_WORKBENCH: "9720172130fe5f21658a1e835e14b9dfa24f710fb876ffce76e91e43ea97ff13"
+  # THE EMISSION AT THAT COMMIT: DERIVED, NOT FROM `PIN.md` (the pin's PIN.md
+  # states no `npkc.ll` row). Since cycle 0.4.0b (2026-12-17) the row is the one
+  # `nitpick-regex` derived from the same pinned `npkc` over the compiler's
+  # `src/npkc.npk` and committed at its `a23533d` (its ci.yml, `NPKC_LL_SHA256`
+  # and `NPKC_LL_BYTES`; the same compiler commit, `84f79d41`). Before it:
+  # notice 140's row at `2e1cb4a`, `0073060250...` / 32 569 732 B; notice 103's,
+  # `b79f89c5...` / 31 527 001 B, from cycle 0.3.2a until cycle 0.4.0a; and
+  # notice 82's, `5630c2b4...` / 30 232 291 B, before. ASSERTED by the step
+  # below since cycle 0.2.0a (TM-212), and moved with every pin.
+  NPKC_LL_SHA256: "f31c741f0768e5b5c75c129eab321107b2ec817a958b273d3d3972423e2d0ddf"
+  NPKC_LL_BYTES: 40468808
 
 jobs:
   build:

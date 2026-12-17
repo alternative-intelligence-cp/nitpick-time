@@ -38,6 +38,13 @@ same name, and the pin is the digest, not the name.
   `.github/workflows/release-tasks.yml` at `refs/tags/llvmorg-20.1.8` (the
   project's run 16159480195), and logged at Rekor index 268489885.
 
+**2026-12-17, cycle 0.4.0b step 5 — still held, at the new pin.** The compiler's
+`nitpick.toml` at `84f79d41` (line 46) pins `llvm = "20.1.8"`, and `nitpick-regex`'s
+committed workflow at `a23533d` holds the same asset to the same digest
+(`LLVM_TARBALL_SHA256`, `1ead36b3…1ae6`): a second reading of the asset by
+another repository. The digest, the install step and the cache key are unchanged
+by the bump from `2e1cb4a`; no fetch was made.
+
 ## What would change this
 
 A digest that differed between the readings, or an asset record updated after

@@ -254,7 +254,10 @@ func:zone_from_localtime = SystemZone() never fails {
     int64:n = sys(SYS_READLINK, path.ptr, b.ptr, NTIME_PATH_MAX) ?| -1i64;
     if (n <= 0i64) { pass raw zone_none(); }
     if (n >= NTIME_PATH_MAX) { pass raw zone_none(); }                  // truncated
-    string:target = string_from_bytes(b.ptr, n);
+    // (cycle 0.4.0b, 2026-12-17) the answer's bytes are the buffer's own checked
+    // range, read through the view's own `.ptr` and `.len` (`n` is in 1 ..< `NTIME_PATH_MAX` above).
+    fixed uint8[]:rv = b[0i64...n];
+    string:target = string_from_bytes(rv.ptr, rv.len);
     fixed uint8[]:tb = string_bytes(target);
     string:mark = "zoneinfo/";
     fixed uint8[]:mb = string_bytes(mark);
@@ -292,10 +295,14 @@ func:zone_from_timezone = SystemZone() never fails {
     if (o.is_error) { pass raw zone_none(); }
     OwnedFd:d = own_fd(o.value);
     buffer:b = buffer_new(NTIME_PATH_MAX);
-    int64:n = read(d.value, b.ptr, NTIME_PATH_MAX) ?| -1i64;
+    // (cycle 0.4.0b, 2026-12-17) the count is the header's own `.len`, `NTIME_PATH_MAX` by `buffer_new`.
+    int64:n = read(d.value, b.ptr, b.len) ?| -1i64;
     if (n <= 0i64) { pass raw zone_none(); }
     if (n >= NTIME_PATH_MAX) { pass raw zone_none(); }                  // longer than a name
-    string:text = string_from_bytes(b.ptr, n);
+    // (cycle 0.4.0b, 2026-12-17) the answer's bytes are the buffer's own checked
+    // range, read through the view's own `.ptr` and `.len`.
+    fixed uint8[]:rv = b[0i64...n];
+    string:text = string_from_bytes(rv.ptr, rv.len);
     fixed uint8[]:fb = string_bytes(text);
     int64:e = fb.len;
     for (int64:i in 0i64..(fb.len - 1i64)) {

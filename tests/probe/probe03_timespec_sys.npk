@@ -18,6 +18,14 @@
 // A NEGATIVE VERDICT COSTS `src/host/`'s whole implementation strategy, and
 // HOST.md §2 would be rewritten against whatever does work.
 //
+// (cycle 0.4.0b, 2026-12-17: since compiler `84f79d41` the `wild` door refuses
+// `#ptr_add<int64>` on a header's `.ptr` handed uncast -- `NITPICK-BORROW-011`,
+// `type_expr.npk`'s `door_header_admits` takes a header's `.ptr` only at a
+// builtin with a count slot, counted by the header's own `.len` -- so the slots
+// are reached through ONE crossing per buffer, `.ptr =>! wild int64->`, which
+// both pins accept; the layout, the field order and the errno forwarding this
+// probe asks are unchanged. Step 4's `probe03b` asserts the uncast refusal.)
+//
 // HOW THE FIELD ORDER IS PROVEN, rather than assumed. Reading two int64s back
 // and finding both "sane" proves nothing: if the layout were nanoseconds-first
 // the probe would still see two numbers. So the discriminator is their RANGES,
@@ -61,12 +69,17 @@ func:main = int32(cstring[]:_~argv) {
     if (ts.ptr[0i64] != 0u8)                            { exit 13i32; }
     if (ts.ptr[15i64] != 0u8)                           { exit 14i32; }
 
+    // (cycle 0.4.0b, 2026-12-17) The one crossing: the 16 bytes read as two
+    // `int64` slots. `ts.len` is 16, checked at exit 11 above.
+    // Test-only crossing (2026-12-17): Addendum E binds the library's crossings in src/; a probe's fixture ships nothing (cf. nitpick-regex S-26, "in `src/`", and RX-259's test-held `Mirror` crossing).
+    wild int64->:tsp = ts.ptr =>! wild int64->;
+
     // The two int64 slots are at byte 0 and byte 8, and they do not overlap:
     // a sentinel in one is invisible in the other.
-    <-(#ptr_add<int64>(ts.ptr, 0i64)) = 111i64;
-    <-(#ptr_add<int64>(ts.ptr, 1i64)) = 222i64;
-    if ((<-(#ptr_add<int64>(ts.ptr, 0i64))) != 111i64)  { exit 15i32; }
-    if ((<-(#ptr_add<int64>(ts.ptr, 1i64))) != 222i64)  { exit 16i32; }
+    <-(#ptr_add<int64>(tsp, 0i64)) = 111i64;
+    <-(#ptr_add<int64>(tsp, 1i64)) = 222i64;
+    if ((<-(#ptr_add<int64>(tsp, 0i64))) != 111i64)     { exit 15i32; }
+    if ((<-(#ptr_add<int64>(tsp, 1i64))) != 222i64)     { exit 16i32; }
 
     // ...and slot 1 really is at byte 8, read a byte at a time. 222 is
     // 0xDE, and little-endian puts it in the lowest byte of the slot.
@@ -79,8 +92,8 @@ func:main = int32(cstring[]:_~argv) {
     int64:rc = sys(SYS_CLOCK_GETTIME, CLOCK_REALTIME, ts.ptr) ?! EClock;
     if (rc != 0i64)                                     { exit 20i32; }
 
-    int64:secs  = <-(#ptr_add<int64>(ts.ptr, 0i64));
-    int64:nanos = <-(#ptr_add<int64>(ts.ptr, 1i64));
+    int64:secs  = <-(#ptr_add<int64>(tsp, 0i64));
+    int64:nanos = <-(#ptr_add<int64>(tsp, 1i64));
 
     // The kernel wrote both slots -- neither sentinel survived.
     if (secs == 111i64)                                 { exit 21i32; }
@@ -102,10 +115,12 @@ func:main = int32(cstring[]:_~argv) {
     // ---- read it twice: the clock advances, and does not jump ---------
 
     buffer:ts2 = buffer_new(16i64);
+    // Test-only crossing (2026-12-17): Addendum E binds the library's crossings in src/; a probe's fixture ships nothing (cf. nitpick-regex S-26, "in `src/`", and RX-259's test-held `Mirror` crossing).
+    wild int64->:tsp2 = ts2.ptr =>! wild int64->;                  // (cycle 0.4.0b, 2026-12-17)
     int64:rc2 = sys(SYS_CLOCK_GETTIME, CLOCK_REALTIME, ts2.ptr) ?! EClock;
     if (rc2 != 0i64)                                    { exit 32i32; }
-    int64:secs2 = <-(#ptr_add<int64>(ts2.ptr, 0i64));
-    int64:nanos2 = <-(#ptr_add<int64>(ts2.ptr, 1i64));
+    int64:secs2 = <-(#ptr_add<int64>(tsp2, 0i64));
+    int64:nanos2 = <-(#ptr_add<int64>(tsp2, 1i64));
     if (nanos2 < 0i64)                                  { exit 33i32; }
     if (nanos2 >= NS_PER_SEC)                           { exit 34i32; }
     // Two readings microseconds apart: the same second, or the next one.
@@ -118,10 +133,12 @@ func:main = int32(cstring[]:_~argv) {
     // so it is small where REALTIME is large. H-6 makes them different types
     // in the library for this reason, and here it is as a number.
     buffer:bt = buffer_new(16i64);
+    // Test-only crossing (2026-12-17): Addendum E binds the library's crossings in src/; a probe's fixture ships nothing (cf. nitpick-regex S-26, "in `src/`", and RX-259's test-held `Mirror` crossing).
+    wild int64->:btp = bt.ptr =>! wild int64->;                    // (cycle 0.4.0b, 2026-12-17)
     int64:rc3 = sys(SYS_CLOCK_GETTIME, CLOCK_BOOTTIME, bt.ptr) ?! EClock;
     if (rc3 != 0i64)                                    { exit 40i32; }
-    int64:bsecs = <-(#ptr_add<int64>(bt.ptr, 0i64));
-    int64:bnanos = <-(#ptr_add<int64>(bt.ptr, 1i64));
+    int64:bsecs = <-(#ptr_add<int64>(btp, 0i64));
+    int64:bnanos = <-(#ptr_add<int64>(btp, 1i64));
     if (bsecs < 0i64)                                   { exit 41i32; }
     if (bnanos < 0i64)                                  { exit 42i32; }
     if (bnanos >= NS_PER_SEC)                           { exit 43i32; }

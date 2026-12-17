@@ -84,11 +84,19 @@ func:enter = int32() {
 };
 
 // Does `path`'s link read back exactly `want`?
-func:reads_back = bool(cstring:path, string:want) {
+//
+// (cycle 0.4.0b, 2026-12-17) `path` is taken by pointer and its `.ptr` read as
+// `(<-path).ptr`: the `.ptr` of a by-value `cstring` handed to a `wild` slot is
+// `NITPICK-TYPE-085` since compiler `84f79d41`. The answer's bytes are read
+// through the buffer's own checked range, `b[0i64...r.value]`, and the view's
+// own `.ptr` and `.len` -- the uncast `b.ptr` there is `NITPICK-BORROW-011`.
+// A `r.value` outside the buffer traps in the range, which fails closed.
+func:reads_back = bool(cstring->:path, string:want) {
     buffer:b = buffer_new(PATH_MAX);
-    Result<int64>:r = sys(SYS_READLINK, path.ptr, b.ptr, PATH_MAX);
+    Result<int64>:r = sys(SYS_READLINK, (<-path).ptr, b.ptr, PATH_MAX);
     if (r.is_error) { pass false; }
-    string:got = string_from_bytes(b.ptr, r.value);
+    fixed uint8[]:v = b[0i64...r.value];
+    string:got = string_from_bytes(v.ptr, v.len);
     pass string_equals(got, want);
 };
 
@@ -110,7 +118,7 @@ func:main = int32(cstring[]:_~argv) {
     cstring:tc = to_cstring(target) ?! EProbe;
     Result<int64>:s = sys(SYS_SYMLINK, tc.ptr, lt.ptr);
     if (s.is_error) { exit 32i32; }
-    if (!(reads_back(lt, target) ?! EProbe)) { exit 32i32; }
+    if (!(reads_back(@lt, target) ?! EProbe)) { exit 32i32; }
 
     // ---- a file, and its bytes read back -----------------------------------
     Result<NIL>:w = put("/etc/timezone", "Asia/Tokyo\n");
@@ -130,7 +138,7 @@ func:main = int32(cstring[]:_~argv) {
     cstring:lc = to_cstring(long) ?! EProbe;
     Result<int64>:s4095 = sys(SYS_SYMLINK, lc.ptr, lt.ptr);
     if (s4095.is_error) { exit 35i32; }
-    if (!(reads_back(lt, long) ?! EProbe)) { exit 35i32; }
+    if (!(reads_back(@lt, long) ?! EProbe)) { exit 35i32; }
 
     // ---- and removed --------------------------------------------------------
     Result<int64>:un = sys(SYS_UNLINK, lt.ptr);

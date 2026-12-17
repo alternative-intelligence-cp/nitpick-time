@@ -131,6 +131,8 @@ pub func:bytes_init = Bytes(int64:cap) never fails {
 // compiler refuses, `NITPICK-BORROW-015` twice. Neither view is read past the
 // copy, so the block is a spelling and not a fix: the old compiler emits the
 // same code for it but for the site table's line numbers, measured.
+//
+// (cycle 0.4.0b, 2026-12-17, the adoption of compiler `84f79d41`) the view is the buffer's own checked range, because the `wild` door refuses a header's `.ptr` counted by anything but its own `.len`.
 pub func:bytes_reserve = NIL(Bytes->:b, int64:need) never fails {
     int64:want = b.len + need;
     if (b.body.cap >= want) { pass NIL; }
@@ -138,8 +140,8 @@ pub func:bytes_reserve = NIL(Bytes->:b, int64:need) never fails {
     if (n < want) { n = want; }
     buffer:fresh = buffer_new(n);
     {
-        fixed uint8[]:from = #wild_slice<uint8>(b.body.ptr, b.len);
-        uint8[]:into = #wild_slice<uint8>(fresh.ptr, b.len);
+        fixed uint8[]:from = b.body[0i64...b.len];
+        uint8[]:into = fresh[0i64...b.len];
         int64:i = 0i64;
         // `live` IS HOISTED SO THE MEASURE IS OVER TWO LOCALS (cycle 0.1.0b,
         // TM-151). `b.len` is read through a pointer, and a measure over it
@@ -158,12 +160,13 @@ pub func:bytes_reserve = NIL(Bytes->:b, int64:need) never fails {
 };
 
 // `ensures b.len == old(b.len) + 1`
+//
+// (cycle 0.4.0b, 2026-12-17, the adoption of compiler `84f79d41`) the view is the buffer's own checked range, because the `wild` door refuses a header's `.ptr` counted by anything but its own `.len`.
 pub func:bytes_push = NIL(Bytes->:b, uint8:x) never fails {
     drop bytes_reserve(b, 1i64);
     // OVER `cap`, because the target index is `len` itself -- the same
     // distinction `vec_push` makes, and for the same reason.
-    uint8[]:room = #wild_slice<uint8>(b.body.ptr, b.body.cap);
-    room[b.len] = x;
+    b.body[b.len] = x;
     b.len = b.len + 1i64;
     pass NIL;
 };
@@ -172,12 +175,13 @@ pub func:bytes_push = NIL(Bytes->:b, uint8:x) never fails {
 //
 // ONE RESERVE FOR THE WHOLE RUN, not one per byte: appending an n-byte slice
 // must not be n doublings.
+//
+// (cycle 0.4.0b, 2026-12-17, the adoption of compiler `84f79d41`) the view is the buffer's own checked range, because the `wild` door refuses a header's `.ptr` counted by anything but its own `.len`.
 pub func:bytes_extend = NIL(Bytes->:b, fixed uint8[]:src) never fails {
     drop bytes_reserve(b, src.len);
-    uint8[]:room = #wild_slice<uint8>(b.body.ptr, b.body.cap);
     int64:i = 0i64;
     while (i < src.len) decreases src.len - i {
-        room[b.len + i] = src[i];
+        b.body[b.len + i] = src[i];
         i = i + 1i64;
     }
     b.len = b.len + src.len;
@@ -407,8 +411,10 @@ pub func:bytes_capacity = int64(Bytes->:b) never fails {
 // written, and a plain `uint8[]` slot refuses the answer (`NITPICK-TYPE-007`):
 // a caller binds it `fixed uint8[]:v = raw bytes_view(@b);`. No caller here
 // writes through it, and `bytes_extend`'s source takes it as it is.
+//
+// (cycle 0.4.0b, 2026-12-17, the adoption of compiler `84f79d41`) the view is the buffer's own checked range, because the `wild` door refuses a header's `.ptr` counted by anything but its own `.len`.
 pub func:bytes_view = fixed uint8[](Bytes->:b) never fails {
-    pass #wild_slice<uint8>(b.body.ptr, b.len);
+    pass b.body[0i64...b.len];
 };
 
 // AN OWNED `string` OF THE LIVE PREFIX. This is the one operation here that
@@ -445,10 +451,13 @@ pub func:bytes_view = fixed uint8[](Bytes->:b) never fails {
 // (`NITPICK-BORROW-001`, D-004 rule 2) -- measured at `c3bdae2` with the copy
 // in place. That is `FORMAT_MODEL.md` F-10's thin wrapper, and cycle 0.4's to
 // shape (`meta/roadmap/0.4/README.md`, "Watch for").
+//
+// (cycle 0.4.0b, 2026-12-17, the adoption of compiler `84f79d41`) the view is the buffer's own checked range, because the `wild` door refuses a header's `.ptr` counted by anything but its own `.len`.
 pub func:bytes_take = string(Bytes->:b) never fails {
     // THE VIEW, bound so the copy below reads a named local rather than a
     // temporary. It owns nothing, so nothing drops at the end of this body.
-    string:view = string_from_bytes(b.body.ptr, b.len);
+    fixed uint8[]:v = b.body[0i64...b.len];
+    string:view = string_from_bytes(v.ptr, v.len);
     pass string_concat(view, "");
 };
 

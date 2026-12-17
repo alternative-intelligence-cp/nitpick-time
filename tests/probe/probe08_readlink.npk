@@ -41,7 +41,10 @@ fixed uint8:SENTINEL       = 170u8;      // 0xAA, a byte no path contains
 func:paint = NIL(buffer->:b) never fails {
     int64:i = 0i64;
     while (i < b.len) decreases b.len - i {
-        <-(#ptr_add<uint8>(b.ptr, i)) = SENTINEL;
+        // (cycle 0.4.0b, 2026-12-17) The checked write TYPE-082's own message
+        // gives, through the `buffer->` parameter: `(<-b)[i]`. The uncast
+        // `#ptr_add<uint8>(b.ptr, i)` is `NITPICK-BORROW-011` since `84f79d41`.
+        (<-b)[i] = SENTINEL;
         i = i + 1i64;
     }
     pass NIL;

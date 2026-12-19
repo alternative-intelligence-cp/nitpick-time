@@ -717,6 +717,11 @@ def limits_names(tree):
 # 135, and read every other spelling as before. This reader still drops such
 # a `_`, so it reads a numeral only a refused file can hold; part E's third
 # half asks both about every spelling the compiler accepts.)
+# (AND AGAIN AT `934cb5c2`, 2026-12-19, the re-pin from `84f79d41`: `lexer.npk`, `numeric.npk`,
+# `num_width.npk` and `LEXICAL_REFERENCE.md` are unchanged between `84f79d41` and `934cb5c2`:
+# `git --no-optional-locks -C <compiler> diff --stat 84f79d41 934cb5c2 -- src/frontend/lexer.npk
+# src/frontend/numeric.npk src/frontend/num_width.npk meta/specs/LEXICAL_REFERENCE.md` prints
+# nothing, so this reader reads what it read.)
 #
 # WHY, MEASURED AT CYCLE 0.2.3a's PLANNING. The pattern below the line read a
 # literal as four or more DECIMAL digits not after a letter, a digit, `_` or
@@ -1364,6 +1369,12 @@ def check_raw_index(tree, **_):
 # views, D-341's belt, and the prelude did not move at all) --
 # generated from `BUILTIN_REFERENCE.md`'s marked rows -- and every SYNCHRONOUS
 # public function of its prelude, that reaches past the program's own memory.
+# (AND AGAIN AT `934cb5c2`, 2026-12-19, the re-pin from `84f79d41`: `src/frontend/builtins.npk`,
+# `BUILTIN_REFERENCE.md`, `src/prelude/` and `src/frontend/prelude_names.npk` and
+# `prelude_source.npk` are unchanged between `84f79d41` and `934cb5c2`:
+# `git --no-optional-locks -C <compiler> diff --stat 84f79d41 934cb5c2 -- src/frontend/builtins.npk
+# meta/specs/BUILTIN_REFERENCE.md src/prelude src/frontend/prelude_names.npk
+# src/frontend/prelude_source.npk` prints nothing, so the list is as it was.)
 # The asynchronous prelude names that do and are not on it are named in
 # `check_purity`'s docstring below, with where each is read: a call of one is
 # legal only in an `async func`, which `check_call_edges` refuses in `src/`

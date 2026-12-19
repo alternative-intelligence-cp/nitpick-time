@@ -68,6 +68,11 @@ imports (DEF-234 (b), landing 125), a path this module never enters, and a
 keyword declared as a name is refused at the name (DEF-235, DEF-258,
 DEF-259, landings 113 and 136); `escapes.npk` and `num_width.npk` did not
 move. No span this module finds moved, so nothing below moved.
+AND AGAIN AT `934cb5c2` (2026-12-19, the re-pin from `84f79d41`): `lexer.npk`,
+`escapes.npk`, `parse_decl.npk` and `LEXICAL_REFERENCE.md` are unchanged between
+`84f79d41` and `934cb5c2`: `git --no-optional-locks -C <compiler> diff --stat 84f79d41
+934cb5c2 -- src/frontend/lexer.npk src/frontend/escapes.npk src/frontend/parse_decl.npk
+meta/specs/LEXICAL_REFERENCE.md` prints nothing, so nothing below moved.
 
   * THE TEXT IS BYTES. `read()` maps each byte to one character (latin-1), so
     every offset is the compiler's byte offset, `\\n` (byte 10) is the only

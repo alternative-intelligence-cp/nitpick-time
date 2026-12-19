@@ -1,5 +1,19 @@
 # ntime
 
+> **⚠ Experimental. Not for production use.** Nitpick is a work in progress and
+> will stay unstable for a while. The language, the compiler, what it emits and
+> every library built on it, this one included, can change at any time, with no
+> compatibility promise. Don't build anything on it that you need to keep
+> working, and don't use it anywhere a failure would matter.
+>
+> **The compiler this library is built with has known open faults,** some of
+> them memory-safety faults: a correct program miscompiled, or a wrong one
+> accepted. The open ones are listed in the compiler's
+> [Issues](https://github.com/alternative-intelligence-cp/nitpick/issues?q=is%3Aopen+label%3Afault)
+> and, in full, in its register
+> [`meta/roadmap/OPEN_DECISIONS.md`](https://github.com/alternative-intelligence-cp/nitpick/blob/main/meta/roadmap/OPEN_DECISIONS.md).
+> Safety is the design goal, not yet a guarantee.
+
 Dates, times and time zones for **[Nitpick](https://github.com/alternative-intelligence-cp/nitpick)** —
 the safety-critical systems language. No dependencies, no libc, no
 `/usr/share/zoneinfo`, no C anywhere in the artifact. The time-zone database is

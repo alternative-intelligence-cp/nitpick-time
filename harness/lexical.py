@@ -73,6 +73,9 @@ AND AGAIN AT `934cb5c2` (2026-12-19, the re-pin from `84f79d41`): `lexer.npk`,
 `84f79d41` and `934cb5c2`: `git --no-optional-locks -C <compiler> diff --stat 84f79d41
 934cb5c2 -- src/frontend/lexer.npk src/frontend/escapes.npk src/frontend/parse_decl.npk
 meta/specs/LEXICAL_REFERENCE.md` prints nothing, so nothing below moved.
+AND AGAIN AT `f3143f65` (2026-12-24, the re-pin from `934cb5c2`): the same four files are
+unchanged between `934cb5c2` and `f3143f65`: the same `diff --stat` over `934cb5c2
+f3143f65` prints nothing, so nothing below moved.
 
   * THE TEXT IS BYTES. `read()` maps each byte to one character (latin-1), so
     every offset is the compiler's byte offset, `\\n` (byte 10) is the only

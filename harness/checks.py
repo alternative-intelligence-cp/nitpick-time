@@ -722,6 +722,8 @@ def limits_names(tree):
 # `git --no-optional-locks -C <compiler> diff --stat 84f79d41 934cb5c2 -- src/frontend/lexer.npk
 # src/frontend/numeric.npk src/frontend/num_width.npk meta/specs/LEXICAL_REFERENCE.md` prints
 # nothing, so this reader reads what it read.)
+# (AND AGAIN AT `f3143f65`, 2026-12-24, the re-pin from `934cb5c2`: the same four files are unchanged
+# between `934cb5c2` and `f3143f65`: the same `diff --stat` over `934cb5c2 f3143f65` prints nothing.)
 #
 # WHY, MEASURED AT CYCLE 0.2.3a's PLANNING. The pattern below the line read a
 # literal as four or more DECIMAL digits not after a letter, a digit, `_` or
@@ -1375,6 +1377,11 @@ def check_raw_index(tree, **_):
 # `git --no-optional-locks -C <compiler> diff --stat 84f79d41 934cb5c2 -- src/frontend/builtins.npk
 # meta/specs/BUILTIN_REFERENCE.md src/prelude src/frontend/prelude_names.npk
 # src/frontend/prelude_source.npk` prints nothing, so the list is as it was.)
+# (AND AGAIN AT `f3143f65`, 2026-12-24, the re-pin from `934cb5c2`: `builtins.npk`, `src/prelude/`,
+# `prelude_names.npk` and `prelude_source.npk` are unchanged between `934cb5c2` and `f3143f65`, and
+# `BUILTIN_REFERENCE.md` moves in one cell only: `buffer_new`'s description (l.262, a correction at
+# landing 177d2v2's record); its name, signature and other cells, and the 76 rows, are as they were,
+# so the list is as it was.)
 # The asynchronous prelude names that do and are not on it are named in
 # `check_purity`'s docstring below, with where each is read: a call of one is
 # legal only in an `async func`, which `check_call_edges` refuses in `src/`

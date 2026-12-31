@@ -126,19 +126,25 @@ reintroduce everything F-1 removed.
 and `parse_with(text, layout)` read the same value, so a format and its parser
 cannot drift. This is the round-trip gate's foundation (`TESTING.md` §4).
 
-**Rule F-7 — a layout is checked once, when it is built.** `layout_validate`
+**Rule F-7 — a layout to parse with is checked when it is built, and the parser
+refuses one that fails.** `layout_validate`
 answers whether the parts can parse unambiguously. **No two variable-width numbers
 may stand with only digit-matching parts between them**, or with nothing between
 them: a fixed-width number matches digits, and so does a literal made only of
 digits. `UnixSecs`, `Month2`, `UnixSecs` over `1111111` is 1, 11, 1111 and is 11,
 11, 111. And `NanosAuto` cannot
-appear in a parsing layout. A layout that fails validation is refused at
-construction rather than at every use.
+appear in a parsing layout. The code that builds a layout to parse with asks once,
+when its last part is in. The answer stops nothing by itself: **the parser refuses
+a layout it is false for**, whether or not anybody asked. The formatter refuses
+a layout that refused a step (F-4); failing for its parts alone, as one holding
+`NanosAuto` does, is no reason for it to refuse.
 
 *(Amended at cycle 0.4.0, TM-275. Until then this rule named only two **adjacent**
-variable-width parts "with no literal between them". `layout_validate =
-bool(Layout->:l) never fails`, and its false is the refusal, asked once by the code
-that builds the layout. The variable-width numbers are `YearExpanded` and
+variable-width parts "with no literal between them". It ended "refused at
+construction rather than at every use" until 2026-12-31. Building a layout never fails (TM-274), so
+the refusal is the parser's; whether it asks again at every use or keeps the answer
+is cycle 0.4.2's to settle. `layout_validate = bool(Layout->:l) never fails`. The
+variable-width numbers are `YearExpanded` and
 `UnixSecs`; `NanosAuto` is a third, refused wherever it stands. A literal with any
 byte that is no digit separates two of them, and so does a part that is no number.
 **One** such number may have digits on either side of it: its width is what they

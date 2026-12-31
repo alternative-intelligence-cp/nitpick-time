@@ -91,7 +91,7 @@ drop layout_push(@l, FmtPart.Month2);
 ```
 
 Asked once whether it can parse, `raw layout_validate(@l)` (F-7), and released
-once when it is done with, `drop layout_free(@l);`.
+once when it is done with, `drop layout_free(move(l));`.
 
 - **The three fields are `hidden`** (TM-272). A consumer reads, writes and builds
   none of them, and moves or lends a layout, never copies one.
@@ -105,11 +105,9 @@ once when it is done with, `drop layout_free(@l);`.
   `NTIME_PARSE_MAX` bytes. **A layout that refused a step is refused by whoever
   reads it**: the formatter refuses one whose `refused` is set, and the parser one
   for which `layout_validate` answers false, each with a test of that branch.
-- **A layout is released by `layout_free`, once** (TM-276). One never released exits
-  96, `WildLeak`. The type does not stop a second free, or a push after one. The
-  runtime stops either, exit 95, while the block is still free, and has nothing to
-  trap on once the block has been handed out again: a layout is not used after its
-  release.
+- **A layout is released by `layout_free`, once** (TM-276). It takes the layout by
+  `move`, so a second free, or any use after one, does not compile,
+  `NITPICK-MOVE-001`. One never released exits 96, `WildLeak`.
 
 *(Amended at cycle 0.4.0. Until then the fields carried no qualifier and there was
 no `refused`, the comment on `Literal` said "index into the layout's own text

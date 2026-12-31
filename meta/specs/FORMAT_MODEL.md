@@ -90,7 +90,7 @@ drop layout_lit(@l, "-");
 drop layout_push(@l, FmtPart.Month2);
 ```
 
-Asked once whether it can parse, `raw layout_validate(l)` (F-7), and released
+Asked once whether it can parse, `raw layout_validate(@l)` (F-7), and released
 once when it is done with, `drop layout_free(@l);`.
 
 - **The three fields are `hidden`** (TM-272). A consumer reads, writes and builds
@@ -129,19 +129,25 @@ and `parse_with(text, layout)` read the same value, so a format and its parser
 cannot drift. This is the round-trip gate's foundation (`TESTING.md` §4).
 
 **Rule F-7 — a layout is checked once, when it is built.** `layout_validate`
-answers whether the parts can parse unambiguously — two adjacent variable-width
-numeric parts with no literal between them cannot, and `NanosAuto` cannot
+answers whether the parts can parse unambiguously. **No two variable-width numbers
+may stand with only digit-matching parts between them**, or with nothing between
+them: a fixed-width number matches digits, and so does a literal made only of
+digits. `UnixSecs`, `Month2`, `UnixSecs` over `1111111` is 1, 11, 1111 and is 11,
+11, 111. And `NanosAuto` cannot
 appear in a parsing layout. A layout that fails validation is refused at
 construction rather than at every use.
 
-*(Read at cycle 0.4.0, TM-275: `layout_validate = bool(Layout:l) never fails`, and
-its false is the refusal, asked once by the code that builds the layout. The
-variable-width numeric parts are three, `YearExpanded`, `NanosAuto` and
-`UnixSecs`. It answers false for a layout that refused a step too, F-4's `refused`.
-**It asks about neighbours only**: a fixed-width numeric part between two of them,
-or a literal that is itself a digit, is let through, and such a text can be read
-two ways, `1111111` by `UnixSecs`, `Month2`, `UnixSecs` for one. Whether those are
-refused is settled before cycle 0.4.2 parses with a layout.)*
+*(Amended at cycle 0.4.0, TM-275. Until then this rule named only two **adjacent**
+variable-width parts "with no literal between them". `layout_validate =
+bool(Layout->:l) never fails`, and its false is the refusal, asked once by the code
+that builds the layout. The variable-width numbers are `YearExpanded` and
+`UnixSecs`; `NanosAuto` is a third, refused wherever it stands. A literal with any
+byte that is no digit separates two of them, and so does a part that is no number.
+**One** such number may have digits on either side of it: its width is what they
+leave. It answers false for a layout that refused a step too, F-4's `refused`. What
+it does not cover is a part that is no number and has no fixed width: a zone's
+abbreviation or name can itself end in digits, `-03`, and a number right after one
+is cycle 0.4.2's to settle.)*
 
 ---
 

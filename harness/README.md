@@ -616,6 +616,18 @@ invocation about 243 s. In a shell that refuses a user namespace the run reads
 pin's leg reads `RED -- 146 unit(s) of 148` of the same tree before the pin
 moved, the same two.
 
+**At cycle 0.4.0, compiler `374cc0bb`, 160 units** (its record, 2026-12-31): the
+layout type's three units, `layout_build`, `layout_free_twice` and
+`layout_push_after_free`, and its three refusal probes, `probe23`, `probe23b` and
+`probe23c`, TM-272 … TM-276. The self-check plants 12 of V-14's 13 cases and
+**128** tree-check violations, nine more (TM-271); parse over 177 files,
+`122 + 53 + 2`; the defect corpus at 40 still; **118** functions of `src/`'s
+modules in the emissions, 100 of them outside `src/host/`, reach the same 17
+runtime symbols; and the library's IR is **373 187 B**, the instances' 46 666 B
+still. Library + repro + suite at **121** (**65 probe**, **46 unit**, **8
+sweep**, **1 golden**, and the conformance member). `160 = 39 + 121`. A full
+invocation about 220 s, on a machine that allows a user namespace.
+
 The floor under all of it is still TM-117's: every root re-emits the prelude,
 so a `npkc` invocation on anything that compiles costs a fixed amount and the
 run makes about 200 of them. One that does *not* compile costs ~0.03 s.

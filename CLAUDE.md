@@ -19,7 +19,11 @@ compiler `2e1cb4a`, DONE (2026-10-22), and 0.4.0, the layout type, next — its
 `84f79d41`, DONE (2026-12-17) in between: its §1 is re-measured at that pin
 first, over this tree)* *(and 0.4.0c, the adoption of compiler `374cc0bb`, DONE
 (2026-12-31): no code moved, 154 units green at both pins, CI pinned; 0.4.0's §1
-is re-measured there.)*.
+is re-measured there.)* *(and 0.4.0, the layout type, DONE (2026-12-31):
+`check_no_format_string` live (TM-271), then `FmtPart`, `Layout` and its five
+functions (TM-272 … TM-276), 160 units green at `374cc0bb`. Nothing formats or
+parses with a layout yet: 0.4.1, the printer, is next, and its formatter must
+refuse a layout whose `refused` is set, TM-274.)*.
 Cycle 0.2 CLOSED (2026-10-02), archived at `meta/roadmap/done/0.2/` — instants and timestamps:
 `Instant` and its two clocks, `Timestamp` and its one constructor, the
 conversions to and from the civil scale in UTC with their exhaustive gate on

@@ -902,8 +902,8 @@ here; "eight faults" was printed on every run for three cycles and only the
 cycle Gate had it right — C3.)*
 Before it, three of the harness's checks had been commissioned by hand and that
 was three checks, not a runner. Then: the `parse`, `check`, `golden` and `sweep`
-stages; `--quick`; and nine live tree checks — **nineteen today**
-<!-- [[sweep: family_live=19]] -->: plus
+stages; `--quick`; and nine live tree checks — **twenty today**
+<!-- [[sweep: family_live=20]] -->: plus
 `check_exemptions_live` (0.0.5, TM-137), `check_denominators` and
 `run_defect_corpus` (0.0.6, TM-141/TM-142), `check_expect_headers`, which
 existed all along and **was never in the count** — the row `TESTING.md` V-14c's
@@ -911,12 +911,14 @@ existed all along and **was never in the count** — the row `TESTING.md` V-14c'
 not closing — `check_literal_divisors` (0.1.1, TM-163), and
 `check_check_registry`, `check_no_view_returns` and `check_int128_sites` (0.2.3a,
 TM-227, TM-228, TM-230), and `check_call_edges` and `check_wide_types`, which
-read the library's emission (0.3.1, TM-250, TM-251). *(It was FOURTEEN
+read the library's emission (0.3.1, TM-250, TM-251), and
+`check_no_format_string` (0.4.0, TM-271). *(It was FOURTEEN
 from cycle 0.1.0 to 0.1.0b — `check_civil_literal` joined — while this sentence
 said thirteen; it was thirteen again after 0.1.0c retired that check (TM-158);
-and it was fourteen from 0.1.1 to 0.2.3a, and seventeen from 0.2.3a to 0.3.1.
-Re-derived from the run rather than carried: the `[5/9]` line reads `14 live`
-— `checks.LIVE`'s thirteen and `check_failsafe_arms` — and `run.py` drives
+it was fourteen from 0.1.1 to 0.2.3a, seventeen from 0.2.3a to 0.3.1, and
+nineteen from 0.3.1 to 0.4.0.
+Re-derived from the run rather than carried: the `[5/9]` line reads `15 live`
+— `checks.LIVE`'s fourteen and `check_failsafe_arms` — and `run.py` drives
 the other five outside step 5, two of them over the library's emission at
 step 7.)*
 
@@ -971,10 +973,10 @@ what to do when a cross-stream gate is not ready yet.
   to and from.
 - **There is no format string** (TM-009, TM-023). No `strftime`, no
   `layout_from_pattern`. A layout is a typed value, and
-  `check_no_format_string` makes adding one a red run **from cycle 0.4, when it
-  goes live** — until then it is a `PENDING` name, and a format-string function
-  added today would leave the run green (`TESTING.md` V-1a; the cycle audit's
-  C8, at 0.1.5's second half).
+  `check_no_format_string` makes adding one a red run **since cycle 0.4.0**: a
+  function of `src/` outside `src/host/` copies a text parameter or measures
+  it, and does nothing else with it (TM-271). *(It was a `PENDING` name until
+  then, and nothing enforced the rule: the cycle audit's C8.)*
 - **No dependencies** (TM-027). Not the compiler's `src/`, not its `lib/`, not
   `nitpick-parse`, not `/usr/share/zoneinfo`.
 - **Never work around a compiler defect.** Record the reproduction, stop, and

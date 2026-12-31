@@ -838,6 +838,60 @@ def literals(text):
     return sorted(out)
 
 
+# THE LAYOUT POOL'S BOUND IS HELD HERE (cycle 0.4.0). `src/fmt/fmt.npk`'s
+# `layout_lit` makes two narrowings, a literal's length to `uint8` and its
+# entry's offset in the pool to `uint16`, and `=>!` truncates in silence
+# (TM-105). Both are safe only through `NTIME_PARSE_MAX`: a layout holds at
+# most that many parts, and an entry is at most that many bytes and one more,
+# so the pool ends at or before N * (N + 1). Both limits are written, because
+# each names the narrowing it protects; for a whole number N of at least 1
+# they are one bound, 255.
+POOL_BOUND = "NTIME_PARSE_MAX"
+POOL_LENGTH_MAX = 255           # a literal's length is stored as `uint8`
+POOL_OFFSET_MAX = 65535         # a `Literal`'s offset is a `uint16`
+
+
+def limits_value(tree, name):
+    """The value `src/core/limits.npk` declares for `name`, or None when it
+    declares none or one `_evaluate` cannot read."""
+    path = os.path.join(tree, "src", "core", "limits.npk")
+    if not os.path.isfile(path):
+        return None
+    text = lexical.read(path)
+    code = blank_code(text)
+    for m in _NAMED_DECL.finditer(code):
+        if m.group(1) == name:
+            init = _BOUND_INIT.match(code, m.end())
+            return (None if init is None
+                    else _evaluate(text[init.start(1):init.end(1)]))
+    return None
+
+
+def _pool_problems(tree, limits_rel):
+    """`(problems, note)`: the pool's bound held to its two narrowings, and
+    the headline's words for it."""
+    value = limits_value(tree, POOL_BOUND)
+    if value is None:
+        # An initializer the check cannot read is the caller's finding.
+        return [], "no `%s` value to hold the layout pool to" % POOL_BOUND
+    problems, ends = [], value * (value + 1)
+    if value > POOL_LENGTH_MAX:
+        problems.append(
+            "%s declares `%s` as %d, and `layout_lit` stores a literal's "
+            "length as one `uint8`: past %d the length is truncated in "
+            "silence (TM-105). Lower the bound, or widen the pool's length "
+            "byte by a decision." % (limits_rel, POOL_BOUND, value,
+                                     POOL_LENGTH_MAX))
+    if ends > POOL_OFFSET_MAX:
+        problems.append(
+            "%s declares `%s` as %d, so a layout's pool can end at %d, and a "
+            "`Literal`'s offset is a `uint16`: past %d it is truncated in "
+            "silence (TM-105). Lower the bound, or widen the offset by a "
+            "decision." % (limits_rel, POOL_BOUND, value, ends,
+                           POOL_OFFSET_MAX))
+    return problems, "the layout pool ends by %d of %d" % (ends, POOL_OFFSET_MAX)
+
+
 def check_constants_named(tree, **_):
     """No bound outside `src/core/limits.npk` -- declared there, and spelled
     nowhere else by its value; no magic number outside its owner's place.
@@ -848,7 +902,8 @@ def check_constants_named(tree, **_):
     the one that decides whether a nanosecond field is `uint32`. Each belongs to
     exactly one module, and a second copy is how two modules come to disagree.
     A copy is a literal whose VALUE is one of them, in whatever spelling the
-    compiler reads (TM-231), negated or not.
+    compiler reads (TM-231), negated or not. And `NTIME_PARSE_MAX` is held to
+    the two narrowings a layout's pool rests on (`_pool_problems`).
     """
     files = src_files(tree)
     problems, hits, bounds, read = [], 0, 0, 0
@@ -924,12 +979,14 @@ def check_constants_named(tree, **_):
                 "modules come to disagree about a constant neither of them "
                 "owns." % (rel, _line(text, at), abs(value), spelled, owner,
                            place, fix))
+    pool, pool_note = _pool_problems(tree, limits_rel)
+    problems += pool
     headline = ("%d bound declaration(s), %d bound value(s) held to %s "
                 "(%d small, read by review%s), and %d owned-constant "
-                "occurrence(s) over %d file(s) in src/, %d literal(s) read"
+                "occurrence(s) over %d file(s) in src/, %d literal(s) read; %s"
                 % (bounds, len(held), limits_rel, len(small),
                    ": " + ", ".join(small) if small else "", hits,
-                   len(files), read))
+                   len(files), read, pool_note))
     return Result("check_constants_named", headline, problems)
 
 
@@ -2785,6 +2842,140 @@ def check_no_view_returns(tree, exempt=None, **_):
 
 
 # ---------------------------------------------------------------------------
+# check_no_format_string -- FORMAT_MODEL.md F-5 (TM-009, TM-023)
+# ---------------------------------------------------------------------------
+
+# A FORMAT STRING IS A TEXT PARAMETER WHOSE BYTES SOMETHING DECIDES ON. So the
+# rule reads a text parameter's USES, not the function's signature or its name:
+# a copy moves the bytes and decides on none, a length reads none, and anything
+# else -- an index, a slice, a comparison, a `pick`, a pass to another function
+# -- can. A signature cannot tell `bytes_extend_str`, which copies, from a
+# `layout_from_pattern`; a banned name (`strftime`) misses a renamed one.
+#
+# `src/host/` is not read: its texts are the machine's (a zone's name, a path),
+# and no format goes near it (`check_host_isolation`).
+_TEXT_TYPE = re.compile(r"(?:fixed)?(?:string|cstring|u?int8\[\])(?:->)*\??\Z")
+
+# THE ONE EXCUSED FUNCTION, BY NAME, ITS REASON RE-DERIVED ON EVERY RUN
+# (TM-137): the copier every other function's copy ends in, so it alone reads
+# its source by index. `name -> (file, result, first parameter's type)`.
+FORMAT_STRING_EXEMPT = {
+    "bytes_extend": ("src/core/bytes.npk", "NIL", "Bytes->"),
+}
+
+
+def _text_uses(name):
+    """The five uses of a text parameter that decide on none of its bytes."""
+    n, w = re.escape(name), _W + "*"
+    sink = w + r"[^,()]+" + w
+    return [re.compile(p) for p in (
+        r"(?<![A-Za-z0-9_.])bytes_extend_str\(" + sink + "," + w + n + w + r"\)",
+        r"(?<![A-Za-z0-9_.])bytes_extend\(" + sink + "," + w + n + w + r"\)",
+        r"(?<![A-Za-z0-9_.])bytes_extend\(" + sink + "," + w + r"string_bytes\("
+        + w + n + w + r"\)" + w + r"\)",
+        r"(?<![A-Za-z0-9_.])string_bytes\(" + w + n + w + r"\)" + w + r"\." + w
+        + r"len(?![A-Za-z0-9_])",
+        r"(?<![A-Za-z0-9_.])" + n + w + r"\." + w + r"len(?![A-Za-z0-9_])")]
+
+
+def _parameters(params):
+    """`(type, name)` for each parameter of a list's text, split at depth 0,
+    the type without a leading `move` and with each run of whitespace one
+    space."""
+    out, depth, cur = [], 0, ""
+    for i, c in enumerate(params + ","):
+        if c == "," and depth == 0:
+            if ":" in cur:
+                ty, name = cur.rsplit(":", 1)
+                ty = re.sub(r"\A%s*move%s" % (_W, _W), "", ty)
+                out.append((" ".join(ty.split()), name.strip()))
+            cur = ""
+            continue
+        if c in "<([":
+            depth += 1
+        elif c in ")]" or (c == ">" and params[i - 1:i] != "-"):
+            depth -= 1
+        cur += c
+    return out
+
+
+def check_no_format_string(tree, exempt=None, **_):
+    """No function of `src/` interprets a text it is given (F-5).
+
+    Every use of a text parameter -- a `string`, a `cstring`, a byte slice,
+    `fixed` or not, a pointer to one or an optional of one -- is an argument of
+    a copy or a length. A text read through a second binding is a finding too,
+    since binding it is a use outside the five. What this cannot see: a pattern
+    that is no parameter, held in a `fixed` table -- F-1's tables are review's.
+
+    `exempt` is a parameter for the reason `check_no_view_returns`' is.
+    """
+    if exempt is None:
+        exempt = FORMAT_STRING_EXEMPT if os.path.abspath(tree) == REPO else {}
+    files = [f for f in src_files(tree) if not f.startswith(HOST_DIR)]
+    funcs = functions(tree, files)
+    code = {rel: blank_code(lexical.read(os.path.join(tree, rel)))
+            for rel in files}
+    problems, texts, takers, excused, read = [], 0, set(), 0, set()
+    for rel, _lineno, name, _result, params, start, end in funcs:
+        for ty, param in _parameters(params):
+            if not _TEXT_TYPE.match("".join(ty.split())):
+                continue
+            texts += 1
+            takers.add((rel, name))
+            if name in exempt and exempt[name][0] == rel:
+                excused += 1
+                continue
+            at = code[rel].find("{", start + 1, end)
+            body = "" if at < 0 else code[rel][at:end]
+            fine = [m.span() for rx in _text_uses(param)
+                    for m in rx.finditer(body)]
+            for m in re.finditer(r"(?<![A-Za-z0-9_.])%s(?![A-Za-z0-9_])"
+                                 % re.escape(param), body):
+                if any(a <= m.start() < b for a, b in fine):
+                    continue
+                read.add((rel, start, param))
+                problems.append(
+                    "%s:%d `%s` uses its text parameter `%s` (`%s`) as "
+                    "neither a copy nor a length. A function that decides on "
+                    "a text's bytes interprets it, and there is no format "
+                    "string here (FORMAT_MODEL.md F-5, TM-009, TM-023): a "
+                    "layout is a typed value. Copy it with "
+                    "`bytes_extend_str(<sink>, %s)` or read "
+                    "`string_bytes(%s).len`; a parser's text is a decision of "
+                    "its own." % (rel, _line(code[rel], at + m.start()), name,
+                                  param, ty, param, param))
+    for name in sorted(exempt):
+        rel, result, first = exempt[name]
+        mine = [f for f in funcs if f[2] == name and f[0] == rel]
+        if not mine:
+            problems.append(
+                "stale exemption: `%s` is excused as the copier, and %s "
+                "declares no function of that name. An exemption that outlives "
+                "its function excuses the next one given its name (TM-137)."
+                % (name, rel))
+            continue
+        _r, lineno, _n, got, params, _s, _e = mine[0]
+        if got != result:
+            problems.append(
+                "stale exemption: `%s` (%s:%d) returns `%s`, not `%s`. The "
+                "copier hands back no answer about the bytes it moved, which "
+                "is why it is excused (TM-137)."
+                % (name, rel, lineno, got, result))
+        if [ty for ty, _p in _parameters(params)][:1] != [first]:
+            problems.append(
+                "stale exemption: `%s` (%s:%d) does not take a `%s` first, so "
+                "it is no longer a copy into a sink (TM-137)."
+                % (name, rel, lineno, first))
+    headline = ("%d text parameter(s) in %d function(s) of %d over %d file(s) "
+                "in src/ outside src/host/: %d copied or measured, %d excused "
+                "by name (the copier, re-derived)"
+                % (texts, len(takers), len(funcs), len(files),
+                   texts - excused - len(read), excused))
+    return Result("check_no_format_string", headline, problems)
+
+
+# ---------------------------------------------------------------------------
 # check_int128_sites -- SPAN_MODEL.md N-20 (TESTING.md V-1)
 # ---------------------------------------------------------------------------
 
@@ -3214,6 +3405,7 @@ LIVE = (
     check_literal_divisors,
     check_no_owning_fields,
     check_no_view_returns,
+    check_no_format_string,
     check_int128_sites,
     check_raw_index,
     check_purity,
@@ -3228,16 +3420,6 @@ LIVE = (
 # count -- until cycle 0.2.3a, when `check_check_registry` began to hold the
 # family's statements to each other, and this one's count was long stale.)
 PENDING = (
-    ("check_no_format_string", "0.4",
-     "F-5's rule is that no function takes a pattern `string` and interprets "
-     "it, and the functions it governs are `src/fmt/`'s, which cycle 0.4 "
-     "writes. `src/` has held functions since cycle 0.0.4 -- `bytes_extend_str` "
-     "takes a `string` and copies it -- so a check that read signatures alone "
-     "would fire on those; what it needs is the layout interpreter F-5 is "
-     "written against, to tell interpreting from copying. Until 0.4 nothing "
-     "enforces F-5, and a format-string function added now would leave the run "
-     "green. (This said \"There is no function in `src/` at all yet\" until "
-     "cycle 0.1.5's second half -- false since 0.0.4, the audit's C8.)"),
     ("check_tables_regenerate", "0.5",
      "the mechanism EXISTS -- `repro.py --between` runs a generator between "
      "two builds and requires the IR unchanged, and it has been seen red "

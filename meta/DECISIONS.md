@@ -9437,3 +9437,47 @@ at one site, `probe03b`'s, and none in `src/`. **Q-B5 and Q-B6 were not raised**
 the self-check was GREEN at `84f79d41` (step 0: 12 of V-14's 13 cases, 119 planted
 violations) and every touched file greps 0 for a lock, a spawn, a thread or an
 `await` at every step.
+
+### TM-271 — `check_no_format_string` is live, and reads what a function does with a text it is given: a copy, or its length, and nothing else
+
+**2026-12-31, cycle 0.4.0 (the plan's PD-149; step 1).**
+
+**The decision.** *Every function of `src/` outside `src/host/` that takes a text
+parameter uses it only as an argument of a copy — `bytes_extend_str(<sink>, p)`,
+`bytes_extend(<sink>, p)`, `bytes_extend(<sink>, string_bytes(p))` — or as its
+length, `string_bytes(p).len` or `p.len`. A text is a `string`, a `cstring` or a
+byte slice, `fixed` or not, a pointer to one or an optional of one. Any other use
+is a finding that names the function, the parameter and the line: an index, a
+slice, a comparison, a `pick`, a second binding, a pass to another function.
+`bytes_extend`, the copier itself, is excused by name, and why is re-derived on
+every run (TM-137): declared in `src/core/bytes.npk`, returning `NIL`, a
+`Bytes->` its first parameter.*
+
+It is `FORMAT_MODEL.md` F-5's guard, a `PENDING` name until now because a rule
+over signatures cannot tell `bytes_extend_str` from a `layout_from_pattern`.
+The uses can: a copy decides on no byte and a length reads none, while
+interpreting a pattern needs its bytes' values. So it needs no interpreter to be
+written against, and it is live one step before the first `fmt` function that
+takes text.
+
+**Seen red before it was trusted** (V-14): four plants and three for the
+exemption, all seven uncaught with the rule absent and caught with it, each
+control silent. Over the tree it reads two text parameters, `bytes_extend`'s,
+excused, and `bytes_extend_str`'s, a copy.
+
+**What it does not see**: a pattern that is no parameter, held in a `fixed`
+table. F-1's tables are review's. **And its widening for the parsers**, whose text
+is their input, is a decision of its own, taken before 0.4.2 is worked.
+
+*Alternatives declined:* **live at 0.4.1 with `format_with`** — `layout_lit`, the
+first `fmt` function that takes text, would stand unread for a subcycle.
+**Signatures alone, with an exemption per function that takes text** — it fires on
+every copy, and a list that grows with every function is TM-137's shape. **A ban on
+names** (`strftime`, `pattern`) — the name is not the property, and a renamed
+interpreter passes.
+
+**Beside it, in the same step**, `check_constants_named` holds `NTIME_PARSE_MAX` to
+the two narrowings a layout's pool rests on, 255 and 65 535. The decision that
+owes it is the pool's encoding, recorded with the layout type; the check is here
+because an instrument goes first. Two plants at 256, one for each finding, beside
+255.

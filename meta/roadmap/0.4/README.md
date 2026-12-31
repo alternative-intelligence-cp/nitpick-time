@@ -27,7 +27,9 @@ close by reading this README against the documents it names
    against, to tell a function that interprets a pattern `string` from one
    that copies it — and at 0.4.0 one copy is `layout_lit`'s own, which F-4's
    example hands `"-"`, beside `bytes_extend_str`'s since cycle 0.0.4.
-   0.4.0's plan decides, by a decision with its alternatives.
+   0.4.0's plan decides, by a decision with its alternatives. *(Decided
+   2026-12-31, TM-271: at 0.4.0, by reading a text parameter's uses, which
+   tell a copy from an interpretation with no interpreter to read against.)*
 2. **Whose the ISO 8601 duration is.** 0.4.1's item below names it among the
    emitters, and `FORMAT_MODEL.md` F-2 lists `period_to_iso` and
    `period_parse_iso`; but `Period` is cycle 0.7's (`../ROADMAP.md`), and
@@ -93,7 +95,7 @@ means writing a parser with nothing to feed it.
 
 ### 0.4.0 — the layout type
 *(Restated 2026-10-15, at cycle 0.3's close, to `0.4.0.md`'s drafted decisions, PD-149 … PD-154. The instrument's item moves first, in a commit of its own, and says where and what it reads — the first question above, which PD-149 answers; `Layout`'s fields, its pool and its release are named; construction never fails, as F-4's `drop` requires; and `layout_validate` is F-7's answer, a predicate. The rest keep their words.)*
-- [ ] **FIRST, `check_no_format_string` goes live, in a commit of its own** — no function anywhere takes a pattern `string` and interprets it (TM-023's guard): every text parameter of a function in `src/` outside `src/host/` is copied or measured and nothing else, `bytes_extend`, the copier, excused by name and its reason re-derived; four plants seen red first (PD-149) *(where it goes live was the first question above, from cycle 0.3's close)*
+- [ ] **FIRST, `check_no_format_string` goes live, in a commit of its own** — no function anywhere takes a pattern `string` and interprets it (TM-023's guard): every text parameter of a function in `src/` outside `src/host/` is copied or measured and nothing else, `bytes_extend`, the copier, excused by name and its reason re-derived; four plants seen red first (PD-149) *(nine in the end: three for the copier's exemption, and two for the pool's bound, which goes live beside it — `0.4.0.md` §2.1)* *(where it goes live was the first question above, from cycle 0.3's close)*
 - [ ] `FmtPart` with every variant in `FORMAT_MODEL.md` §3 — thirty, `Literal(uint16)` the one payload, claiming `Copy` beside its declaration — and `Layout` holding a `Vec<FmtPart>` and its own text pool, every field `hidden`, and a third, `refused` (PD-150); a `Literal` holds the byte offset of a length-prefixed entry of the pool, and `NTIME_PARSE_MAX` bounds both the parts and a literal's bytes (PD-151)
 - [ ] `layout_new`, `layout_push`, `layout_lit` — each `never fails`, as F-4's `drop` requires, a step a layout cannot take recorded in `refused` (PD-152) — and `layout_free`, which releases the parts (PD-154)
 - [ ] `layout_validate` (F-7): two adjacent variable-width numeric parts with no literal between them is refused **at construction**, and `NanosAuto` is refused in a parsing layout — *as PD-153 reads F-7: `bool(Layout:l) never fails`, its false the refusal, and `YearExpanded`, `NanosAuto` and `UnixSecs` the variable-width numeric parts*

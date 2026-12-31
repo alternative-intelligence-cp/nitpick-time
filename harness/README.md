@@ -70,13 +70,19 @@ running unlisted since cycle 0.0.6)*:
   a code named once for two sites and three times for two (TM-210). Case 6
   (a generator differing by one line) is **pending until 0.5** and prints as
   pending rather than passing.
-- **One hundred and nineteen planted violations across the tree checks since
-  cycle 0.3.3** (one hundred and sixteen from cycle 0.3.2, one hundred and
+- **One hundred and twenty-eight planted violations across the tree checks since
+  cycle 0.4.0** (one hundred and nineteen from cycle 0.3.3, one hundred and
+  sixteen from cycle 0.3.2, one hundred and
   twelve from cycle 0.3.1, one hundred and six after its first step,
   ninety-five from
   cycle 0.3.0, ninety-two from cycle 0.2.4a, eighty-two from cycle 0.2.3a,
   forty-four from cycle 0.1.5's second half, forty after its first half,
-  twenty-three before it; 0.3.3's three are `check_layering`'s reading of the
+  twenty-three before it; 0.4.0's nine are `check_no_format_string`'s four — a
+  byte read out of a text parameter, a copy and a read in one body, the text
+  handed to another function, and a view indexed — the three parts of its
+  copier's exemption, each falsified alone, and `check_constants_named`'s two,
+  one for each narrowing that a layout pool's bound protects (TM-271); 0.3.3's
+  three are `check_layering`'s reading of the
   double — `tests/double/` importing `fmt`, the umbrella and a unit, each
   beside a control: `zone`, which B-17 draws for `host`, `host` itself, and
   another file of the double (TM-260); 0.3.2's four are `check_call_edges`' three — a
@@ -219,10 +225,10 @@ against the summary line rather than left to review.
   at the call, which `probe10d` asserts, and `bytes_view`'s answer is
   read-only — cycle 0.4.0a, TM-263 … TM-265 — so a green run says that much;
   a gate of this harness's own still says nothing of it.)*
-- **Not that the tree checks have anything to check.** Nineteen
-  <!-- [[sweep: family_live=19]] --> are live and several report `0` over a
+- **Not that the tree checks have anything to check.** Twenty
+  <!-- [[sweep: family_live=20]] --> are live and several report `0` over a
   small denominator, which is the right answer and is why the denominator is
-  always printed (V-1b). Three <!-- [[sweep: family_pending=3]] --> print as
+  always printed (V-1b). Two <!-- [[sweep: family_pending=2]] --> print as
   `PEND` with the cycle that turns them on. *(Fourteen were live from cycle
   0.1.0 to 0.1.0b — `check_civil_literal` — and this said thirteen; thirteen
   was true again after 0.1.0c retired that check, TM-158; cycle 0.1.1's
@@ -230,7 +236,9 @@ against the summary line rather than left to review.
   `check_check_registry`, `check_no_view_returns` and `check_int128_sites`,
   TM-227, TM-228 and TM-230, made seventeen, and the four pending three; and
   cycle 0.3.1's `check_call_edges` and `check_wide_types`, TM-250 and TM-251,
-  which `run.py` drives over the library's emission, nineteen.)*
+  which `run.py` drives over the library's emission, nineteen; and cycle
+  0.4.0's `check_no_format_string`, TM-271, twenty, and the three pending
+  two.)*
 - **Not that CI is green.** Until cycle 0.0.6 this repository had never pushed,
   so the workflow had never run; the 0.0 close is its first.
 

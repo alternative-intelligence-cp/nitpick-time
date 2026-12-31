@@ -647,11 +647,11 @@ def run_parse(rep, root, bld):
     """Every `.npk` in the tree in front of the real parser, each exactly once.
 
     THE DENOMINATOR IS THE WHOLE TREE AND THAT IS WHY THE STAGE IS WORTH ITS
-    COST. Re-measured at cycle 0.4.0 (`[6/9] parse -- 177 .npk`): of the 177 `.npk`
-    files here [[sweep: npk_total=177]] the library build roots 8
-    [[sweep: lib_reach=8]], the suite roots 121 [[sweep: suite_roots=121]]
+    COST. Re-measured at cycle 0.4.0 (`[6/9] parse -- 178 .npk`): of the 178 `.npk`
+    files here [[sweep: npk_total=178]] the library build roots 8
+    [[sweep: lib_reach=8]], the suite roots 122 [[sweep: suite_roots=122]]
     (171, 7 and 115 until cycle 0.4.0 gave `fmt` a body the library reaches and
-    added its three units and three probes; 169 until cycle 0.4.0b's step 4b wrote `case1b` and `case5b`; 166 and 114 until cycle 0.4.0b's step 4 added `tests/probe/probe03b_timespec_uncrossed_refused.npk`
+    added its four units and three probes; 169 until cycle 0.4.0b's step 4b wrote `case1b` and `case5b`; 166 and 114 until cycle 0.4.0b's step 4 added `tests/probe/probe03b_timespec_uncrossed_refused.npk`
     and two crossed defect rows; 165 and 113 until cycle 0.4.0b added `tests/unit/bytes_range_traps.npk`;
     163 and 111 from cycle 0.3.3 until cycle 0.4.0a added two refusal
     probes, TM-265;
@@ -675,7 +675,7 @@ def run_parse(rep, root, bld):
     corpus, which only its member imports, and since cycle 0.3.3 the double,
     `tests/double/host_double.npk`, which its three tests import (TM-261) --
     so 43 are put in front of the compiler by NOTHING ELSE (cycle 0.4.0, by this
-    docstring's own formula: 177 - 8 - 121 - 3 - 1 - 1 = 43, which is 2
+    docstring's own formula: 178 - 8 - 122 - 3 - 1 - 1 = 43, which is 2
     placeholders + 40 reproductions + the relay specimen; 44 with three
     placeholders at cycle 0.4.0b; it read 40 until cycle 0.4.0b added two crossed defect rows at step 4 and
     two more at step 4b). Two of those are the remaining `src/`
@@ -690,7 +690,7 @@ def run_parse(rep, root, bld):
     a support module no suite root imports, which only its part C compiles
     (TM-217).
 
-        177 = 8 (library) + 121 (suite roots) + 3 + 1 + 1 (reached by `use`) + 43
+        178 = 8 (library) + 122 (suite roots) + 3 + 1 + 1 (reached by `use`) + 43
 
     (`171 = 7 + 115 + 3 + 1 + 1 + 44` from cycle 0.4.0b until cycle 0.4.0; `165 = 7 + 113 + 3 + 1 + 1 + 40` from cycle 0.4.0a until cycle 0.4.0b; step 7's
     parse stage reads 171, the library 7, the suite 62 + 43 + 8 + 1 + 1 = 115.)

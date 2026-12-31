@@ -1,0 +1,142 @@
+// expect-exit: 0
+//
+// A LAYOUT WHOSE TEXT COULD BE READ TWO WAYS IS REFUSED (cycle 0.4.0;
+// `FORMAT_MODEL.md` F-7, TM-275).
+//
+// `1111111` by `UnixSecs`, `Month2`, `UnixSecs` is 1, 11, 1111 and is 11, 11,
+// 111. Two numbers of no fixed width may not stand with only digits between
+// them, whatever writes those digits.
+//
+// EACH EXIT NAMES WHAT WENT WRONG:
+//
+//     10  a number of a fixed width was let through between the two
+//     11  a literal made only of digits was let through between the two
+//     12  the two together were let through: digits, a number, digits
+//     13  the control: a literal with no digit between them was refused
+//     14  a literal with a digit and something else was refused
+//     15  a part that is no number was refused between them
+//     16  ONE such number, with digits before it and after it, was refused: its
+//         width is what the others leave, so it reads one way
+//     17  a number in an earlier run was counted against a later one, or two in
+//         a later run were let through
+//     96  a layout was not released (`WildLeak`)
+//
+// 10 AND 15 ASK EVERY PART BUT FOUR: the sixteen numbers of a fixed width and
+// the ten parts that are no number. The four are `Literal`, 11 to 14 here, and
+// `YearExpanded`, `UnixSecs` and `NanosAuto`, `layout_build.npk`'s 17 to 19.
+mod:layout_two_ways;
+
+use "../../src/lib.npk".*;
+
+// May `p` stand between two numbers of no fixed width?
+func:between = bool(FmtPart:p) never fails {
+    Layout:l = raw layout_new();
+    drop layout_push(@l, FmtPart.UnixSecs);
+    drop layout_push(@l, p);
+    drop layout_push(@l, FmtPart.UnixSecs);
+    bool:answer = raw layout_validate(@l);
+    drop layout_free(@l);
+    pass answer;
+};
+
+// May the literal `s`?
+func:lit_between = bool(string:s) never fails {
+    Layout:l = raw layout_new();
+    drop layout_push(@l, FmtPart.UnixSecs);
+    drop layout_lit(@l, s);
+    drop layout_push(@l, FmtPart.YearExpanded);
+    bool:answer = raw layout_validate(@l);
+    drop layout_free(@l);
+    pass answer;
+};
+
+func:main = int32(cstring[]:_~argv) {
+    if (raw between(FmtPart.Year4))          { exit 10i32; }
+    if (raw between(FmtPart.YearShort2))     { exit 10i32; }
+    if (raw between(FmtPart.Month2))         { exit 10i32; }
+    if (raw between(FmtPart.Day2))           { exit 10i32; }
+    if (raw between(FmtPart.DaySpace2))      { exit 10i32; }
+    if (raw between(FmtPart.Hour24_2))       { exit 10i32; }
+    if (raw between(FmtPart.Hour12_2))       { exit 10i32; }
+    if (raw between(FmtPart.Minute2))        { exit 10i32; }
+    if (raw between(FmtPart.Second2))        { exit 10i32; }
+    if (raw between(FmtPart.Nanos3))         { exit 10i32; }
+    if (raw between(FmtPart.Nanos6))         { exit 10i32; }
+    if (raw between(FmtPart.Nanos9))         { exit 10i32; }
+    if (raw between(FmtPart.WeekdayIsoNum))  { exit 10i32; }
+    if (raw between(FmtPart.DayOfYear3))     { exit 10i32; }
+    if (raw between(FmtPart.IsoWeekYear4))   { exit 10i32; }
+    if (raw between(FmtPart.IsoWeek2))       { exit 10i32; }
+
+    if (raw lit_between("0"))       { exit 11i32; }
+    if (raw lit_between("9"))       { exit 11i32; }
+    if (raw lit_between("2026"))    { exit 11i32; }
+
+    Layout:a = raw layout_new();
+    drop layout_push(@a, FmtPart.YearExpanded);
+    drop layout_lit(@a, "0");
+    drop layout_push(@a, FmtPart.Month2);
+    drop layout_lit(@a, "00");
+    drop layout_push(@a, FmtPart.UnixSecs);
+    if (raw layout_validate(@a))    { exit 12i32; }
+    drop layout_free(@a);
+
+    if (!(raw lit_between(" ")))    { exit 13i32; }
+    if (!(raw lit_between("/")))    { exit 13i32; }
+    if (!(raw lit_between(":")))    { exit 13i32; }
+    if (!(raw lit_between("1-")))   { exit 14i32; }
+    if (!(raw lit_between("-1")))   { exit 14i32; }
+
+    if (!(raw between(FmtPart.MonthName)))     { exit 15i32; }
+    if (!(raw between(FmtPart.MonthAbbr)))     { exit 15i32; }
+    if (!(raw between(FmtPart.AmPm)))          { exit 15i32; }
+    if (!(raw between(FmtPart.WeekdayName)))   { exit 15i32; }
+    if (!(raw between(FmtPart.WeekdayAbbr)))   { exit 15i32; }
+    if (!(raw between(FmtPart.OffsetColon)))   { exit 15i32; }
+    if (!(raw between(FmtPart.OffsetCompact))) { exit 15i32; }
+    if (!(raw between(FmtPart.OffsetOrZ)))     { exit 15i32; }
+    if (!(raw between(FmtPart.ZoneAbbr)))      { exit 15i32; }
+    if (!(raw between(FmtPart.ZoneName)))      { exit 15i32; }
+
+    Layout:b = raw layout_new();
+    drop layout_push(@b, FmtPart.Day2);
+    drop layout_lit(@b, "0");
+    drop layout_push(@b, FmtPart.UnixSecs);
+    drop layout_lit(@b, "0");
+    drop layout_push(@b, FmtPart.Month2);
+    drop layout_lit(@b, "0");
+    if (!(raw layout_validate(@b))) { exit 16i32; }
+    drop layout_free(@b);
+
+    Layout:c = raw layout_new();
+    drop layout_push(@c, FmtPart.UnixSecs);
+    drop layout_lit(@c, "-");
+    drop layout_push(@c, FmtPart.Month2);
+    drop layout_push(@c, FmtPart.UnixSecs);
+    if (!(raw layout_validate(@c))) { exit 17i32; }
+    drop layout_push(@c, FmtPart.Month2);
+    drop layout_push(@c, FmtPart.UnixSecs);
+    if (raw layout_validate(@c))    { exit 17i32; }
+    drop layout_free(@c);
+    exit 0i32;
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)        { exit 87i32; },
+        (HeapBadRequest)    { exit 91i32; },
+        (HeapOom)           { exit 92i32; },
+        (IntOverflow)       { exit 93i32; },
+        (OutOfBounds)       { exit 94i32; },
+        (Unreachable)       { exit 95i32; },
+        (WildLeak)          { exit 96i32; },
+        (DivByZero)         { exit 97i32; },
+        (DivOverflow)       { exit 98i32; },
+        (StackExhausted)    { exit 106i32; },
+        (MachineFault)      { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (LimitViolated)     { exit 109i32; },
+        (*)                 { exit 99i32; }
+    }
+    exit 9i32;
+};

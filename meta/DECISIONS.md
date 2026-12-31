@@ -9570,25 +9570,52 @@ arrive a subcycle before any parser. **A trap** — for a consumer's ordinary
 mistake. **Truncating the literal** — a layout that prints other text than it was
 given, in silence.
 
-### TM-275 — `layout_validate` answers, as F-7 says: a predicate, false for a refused layout, for `NanosAuto`, and for two variable-width numeric parts side by side
+### TM-275 — `layout_validate` answers, as F-7 says: a predicate, false for a refused layout, for `NanosAuto`, and for two variable-width numbers with only digits between them
 
-**2026-12-31, cycle 0.4.0 (the plan's PD-153; step 2).** Dates `FORMAT_MODEL.md`
-F-7.
+**2026-12-31, cycle 0.4.0 (the plan's PD-153, step 2; its rule widened at the
+review, the same day).** Amends `FORMAT_MODEL.md` F-7.
 
-**The decision.** *`layout_validate = bool(Layout:l) never fails`. It answers false
-when a step was refused, when `NanosAuto` is among the parts, and when two of the
-variable-width numeric parts stand adjacent with no literal or other part between
-them. Those are `YearExpanded`, `NanosAuto` and `UnixSecs`; every other numeric
-part has one width. F-7's "refused at construction" is this answer, asked once by
-the code that builds the layout, and TM-274's term is what a reader does with it.*
+**The decision.** *`layout_validate = bool(Layout->:l) never fails`. It answers false
+when a step was refused, when `NanosAuto` is among the parts, and when two
+variable-width numbers, `YearExpanded` or `UnixSecs`, stand with only
+digit-matching parts between them, or with nothing. A number of a fixed width
+matches digits, `DaySpace2` with them, and so does a literal made only of digits.
+A literal with any other byte ends such a run, and so do the ten parts that are no
+number. A part the code does not name is taken to match digits. F-7's "refused at
+construction" is this answer, asked once by the code that builds the layout, and
+TM-274's term is what a reader does with it.*
 
-**It asks about neighbours, and that is less than F-7's word "unambiguously".** A
-fixed-width numeric part between two variable-width ones makes them no neighbours,
-so `UnixSecs`, `Month2`, `UnixSecs` answers true, and `1111111` reads both as 1,
-11, 1111 and as 11, 11, 111. A literal that is itself a digit does the same.
-Nothing parses a layout yet, so nothing misreads one. *Whether the predicate
-refuses these too is open, to be settled before 0.4.2's parser reads a layout*;
-no test asserts today's answer.
+**Why.** `UnixSecs`, `Month2`, `UnixSecs` over `1111111` is 1, 11, 1111 and is 11,
+11, 111. In general, if the parts between the two take a fixed text `a`, then `1a`
+followed by `a1` reads as 1, `a`, `a1` and as `1a`, `a`, 1. A layout that reads two
+ways would hand its parser a wrong value with no error. PD-153 as first accepted
+asked about neighbours alone and let these through; nothing parses yet, so refusing
+them now takes nothing from anybody.
+
+**One such number in a run reads one way, whatever digits stand before or after
+it**, so `UnixSecs` followed by the literal `0`, or with one at the layout's end,
+is not refused: every other width in the run is known, and the number's is what
+they leave. Enumerated besides, outside the library: all 5 425 layouts of one to
+five parts that hold such a number, drawn from it, a one-digit and a two-digit
+number, the literals `1`, `12` and `-`. The rule refused each one for which a text
+with two readings was found, and none was found for any other. **That is a whole
+text's reading.** A `_prefix` parser (F-18) has no end to measure from, for a
+layout that ends in `UnixSecs` with or without a digit after it: how far it reads
+is cycle 0.4.2's.
+
+**What it does not cover**: a part that is no number and has no fixed width.
+`ZoneAbbr` can print `-03`, and `ZoneName` `Etc/GMT+1`, so a number right after one
+can read two ways. Those parts are 0.4.2's to settle, handed on in `0.4.0.md` §7.
+
+**The layout is lent by pointer, where PD-153 lent it by value.** Which bytes a
+literal holds is read from the pool, by `bytes_view(@l.pool)`, and the compiler
+refuses that address of a layout lent by value, `NITPICK-TYPE-085`. Nothing is
+written through it.
+
+*Alternatives declined at the review:* **a mark kept in the layout as each literal
+is added** — a fourth field, held in step with the pool, for what the pool already
+says. **The parts that match digits named, and every other let through** — a part
+added later would be let through until somebody noticed.
 
 *Alternatives declined:* **fallible, raising `ETimeParse`** — an arm in every
 consumer of the umbrella for a check the builder can ask. **Two predicates, one to

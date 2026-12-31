@@ -16,21 +16,20 @@
 //     16  one part more was kept by `layout_push`
 //     17  `NanosAuto` was let into a layout that parses
 //     18  two variable-width numeric parts side by side were let through
-//     19  two with a literal between them were refused
+//     19  two with a space between them were refused
 //     20  one part more was kept by `layout_lit`
 //     21  a layout just freed did not read as an empty one -- the one place
 //         that reads a released layout, on purpose, to hold TM-276's reading
 //     96  a layout was not released (`WildLeak`)
 //
-// WHAT NO UNIT OF CYCLE 0.4.0 CAN SEE, because nothing reads the pool yet: a
-// literal's bytes not copied, its offset one late, and its length byte wrong.
-// The formatter's goldens are where each shows (cycle 0.4.1). And the check of
-// the offset's own range is not reachable while `NTIME_PARSE_MAX` is 128: it
-// was seen in a scratch copy with the constant at 300 (`0.4.0.md` §2.2).
+// A POOL WRITTEN WRONG SHOWS HERE TOO, since `layout_validate` reads each
+// literal's bytes: they not copied, or the offset one late, trap 94, and a length
+// byte of 0 is 19. WHAT NO UNIT OF CYCLE 0.4.0 CAN SEE is the check of the
+// offset's own range, not reachable while `NTIME_PARSE_MAX` is 128: it was seen
+// in a scratch copy with the constant at 300 (`0.4.0.md` §2.2).
 //
-// WHAT NO UNIT ASSERTS, ON PURPOSE: a fixed-width part, not a literal, between
-// two variable-width ones. `layout_validate` answers true for it today, and
-// whether it should is open until a parser reads one (TM-275).
+// WHICH PARTS LET TWO SUCH NUMBERS STAND, and which do not, is
+// `layout_two_ways.npk`'s: 18 and 19 are the shortest case of each.
 mod:layout_build;
 
 use "../../src/lib.npk".*;
@@ -40,18 +39,18 @@ func:main = int32(cstring[]:_~argv) {
     drop layout_push(@a, FmtPart.Year4);
     drop layout_lit(@a, "-");
     drop layout_push(@a, FmtPart.Month2);
-    if (!(raw layout_validate(a)))   { exit 10i32; }
+    if (!(raw layout_validate(@a)))   { exit 10i32; }
     drop layout_free(@a);
-    if (!(raw layout_validate(a)))   { exit 21i32; }
+    if (!(raw layout_validate(@a)))   { exit 21i32; }
 
     Layout:b = raw layout_new();
     drop layout_push(@b, FmtPart.Literal(0u16));
-    if (raw layout_validate(b))      { exit 11i32; }
+    if (raw layout_validate(@b))      { exit 11i32; }
     drop layout_free(@b);
 
     Layout:c = raw layout_new();
     drop layout_lit(@c, "");
-    if (raw layout_validate(c))      { exit 12i32; }
+    if (raw layout_validate(@c))      { exit 12i32; }
     drop layout_free(@c);
 
     string:full = "";
@@ -62,9 +61,9 @@ func:main = int32(cstring[]:_~argv) {
     }
     Layout:d = raw layout_new();
     drop layout_lit(@d, full);
-    if (!(raw layout_validate(d)))   { exit 13i32; }
+    if (!(raw layout_validate(@d)))   { exit 13i32; }
     drop layout_lit(@d, string_concat(full, "y"));
-    if (raw layout_validate(d))      { exit 14i32; }
+    if (raw layout_validate(@d))      { exit 14i32; }
     drop layout_free(@d);
 
     Layout:e = raw layout_new();
@@ -75,12 +74,12 @@ func:main = int32(cstring[]:_~argv) {
         drop layout_push(@f, FmtPart.Day2);
         j = j + 1i64;
     }
-    if (!(raw layout_validate(e)))   { exit 15i32; }
-    if (!(raw layout_validate(f)))   { exit 15i32; }
+    if (!(raw layout_validate(@e)))   { exit 15i32; }
+    if (!(raw layout_validate(@f)))   { exit 15i32; }
     drop layout_push(@e, FmtPart.Day2);
     drop layout_lit(@f, "-");
-    if (raw layout_validate(e))      { exit 16i32; }
-    if (raw layout_validate(f))      { exit 20i32; }
+    if (raw layout_validate(@e))      { exit 16i32; }
+    if (raw layout_validate(@f))      { exit 20i32; }
     drop layout_free(@e);
     drop layout_free(@f);
 
@@ -88,13 +87,13 @@ func:main = int32(cstring[]:_~argv) {
     drop layout_push(@g, FmtPart.Second2);
     drop layout_lit(@g, ".");
     drop layout_push(@g, FmtPart.NanosAuto);
-    if (raw layout_validate(g))      { exit 17i32; }
+    if (raw layout_validate(@g))      { exit 17i32; }
     drop layout_free(@g);
 
     Layout:h = raw layout_new();
     drop layout_push(@h, FmtPart.UnixSecs);
     drop layout_push(@h, FmtPart.YearExpanded);
-    if (raw layout_validate(h))      { exit 18i32; }
+    if (raw layout_validate(@h))      { exit 18i32; }
     drop layout_free(@h);
 
     Layout:m = raw layout_new();
@@ -103,7 +102,7 @@ func:main = int32(cstring[]:_~argv) {
     drop layout_push(@m, FmtPart.YearExpanded);
     drop layout_lit(@m, " ");
     drop layout_push(@m, FmtPart.UnixSecs);
-    if (!(raw layout_validate(m)))   { exit 19i32; }
+    if (!(raw layout_validate(@m)))   { exit 19i32; }
     drop layout_free(@m);
     exit 0i32;
 };

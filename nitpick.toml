@@ -142,14 +142,14 @@ path  = "tests/probe"
 #   `parse`   HAS NO ENTRY BY DESIGN, not by omission (TM-123). It is a
 #             WHOLE-TREE stage: `BUILD.md` §3's Directory column for it reads
 #             "every `.npk` in the tree", and that is where its value is — of
-#             the 177 files here [[sweep: npk_total=177]] (171 until cycle 0.4.0's
-#             layout type added three units and three probes; 169 until cycle 0.4.0b's step 4b wrote `case1b` and `case5b`; 166 until cycle 0.4.0b's step 4
+#             the 178 files here [[sweep: npk_total=178]] (171 until cycle 0.4.0's
+#             layout type added four units and three probes; 169 until cycle 0.4.0b's step 4b wrote `case1b` and `case5b`; 166 until cycle 0.4.0b's step 4
 #             added `probe03b` and two crossed defect rows, 165 until cycle
 #             0.4.0b's one unit, 163 until cycle
 #             0.4.0a's two probes, 159 until cycle
 #             0.3.3's double and its three tests, 152, 151 and 150
 #             until cycle 0.3.2's three steps, 149 until 0.3.0, 147 until 0.2.4b), 43 are put in front of the compiler
-#             by nothing else (cycle 0.4.0: 177 - 8 - 121 - 3 - 1 - 1 = 43, one
+#             by nothing else (cycle 0.4.0: 178 - 8 - 122 - 3 - 1 - 1 = 43, one
 #             fewer since the library build reaches `src/fmt/fmt.npk`; cycle 0.4.0b, step 6b, 2026-12-17, from step 7's parse
 #             stage by `harness/run.py`'s formula: 171 - 7 - 115 - 3 - 1 - 1 = 44; 40 until
 #             cycle 0.4.0b's steps 4 and 4b wrote four crossed defect rows; 41 until cycle 0.3.0, when the library build

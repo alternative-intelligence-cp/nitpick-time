@@ -49,6 +49,7 @@ use "../core/bytes.npk".bytes_init;
 use "../core/bytes.npk".bytes_push;
 use "../core/bytes.npk".bytes_extend_str;
 use "../core/bytes.npk".bytes_len;
+use "../core/bytes.npk".bytes_view;
 use "../core/limits.npk".NTIME_PARSE_MAX;
 
 pub enum:FmtPart = {
@@ -106,23 +107,66 @@ pub func:layout_lit = NIL(Layout->:l, string:src) never fails {
     pass NIL;
 };
 
-pub func:layout_validate = bool(Layout:l) never fails {
+// Is the literal whose entry starts at `off` made only of the digits 0 to 9? An
+// entry is one length byte and then that many bytes, and `layout_lit` alone
+// writes one, so `off` names an entry and the entry ends inside the pool. An
+// index past the pool's end would trap (exit 94), never read on.
+func:lit_all_digits = bool(Layout->:l, int64:off) never fails {
+    fixed uint8[]:v = raw bytes_view(@l.pool);
+    int64:n = v[off] => int64;
+    int64:i = 0i64;
+    while (i < n) decreases n - i {
+        uint8:c = v[off + 1i64 + i];
+        if (c < 48u8 || c > 57u8) { pass false; }
+        i = i + 1i64;
+    }
+    pass true;
+};
+
+// CAN THE PARTS BE READ ONE WAY ONLY? (F-7, TM-275.) A RUN is a stretch of parts
+// that match only digits: numbers of a fixed width, literals made only of
+// digits, and the numbers of no fixed width, `YearExpanded` and `UnixSecs`. A
+// run reads one way while it holds at most one number of no fixed width, since
+// every other width in it is known. With two it reads two ways: by `UnixSecs`,
+// `Month2`, `UnixSecs`, 1111111 is 1, 11, 1111 and is 11, 11, 111.
+//
+// THE PARTS THAT END A RUN ARE NAMED, AND EVERY OTHER PART IS TAKEN TO MATCH
+// DIGITS, so a part added later is refused between two such numbers until
+// somebody names it here. `DaySpace2` is one of the others: it can be two digits.
+//
+// THE LAYOUT IS LENT BY POINTER because a literal's bytes are read through
+// `bytes_view(@l.pool)`, and the compiler refuses that address of a layout lent
+// by value (`NITPICK-TYPE-085`). Nothing is written through it.
+pub func:layout_validate = bool(Layout->:l) never fails {
     if (l.refused) { pass false; }
-    bool:after_wide = false;
+    bool:var_in_run = false;
     int64:i = 0i64;
     while (i < l.parts.count) decreases l.parts.count - i {
         FmtPart:p = raw vec_at(l.parts, i);
         bool:wide = false;
         bool:auto = false;
+        bool:ends_run = false;
         pick (p) {
-            (FmtPart.NanosAuto)    { auto = true; },
-            (FmtPart.YearExpanded) { wide = true; },
-            (FmtPart.UnixSecs)     { wide = true; },
-            (*)                    { }
+            (FmtPart.NanosAuto)     { auto = true; },
+            (FmtPart.YearExpanded)  { wide = true; },
+            (FmtPart.UnixSecs)      { wide = true; },
+            (FmtPart.Literal(off))  { ends_run = !(raw lit_all_digits(l, off => int64)); },
+            (FmtPart.MonthName)     { ends_run = true; },
+            (FmtPart.MonthAbbr)     { ends_run = true; },
+            (FmtPart.AmPm)          { ends_run = true; },
+            (FmtPart.WeekdayName)   { ends_run = true; },
+            (FmtPart.WeekdayAbbr)   { ends_run = true; },
+            (FmtPart.OffsetColon)   { ends_run = true; },
+            (FmtPart.OffsetCompact) { ends_run = true; },
+            (FmtPart.OffsetOrZ)     { ends_run = true; },
+            (FmtPart.ZoneAbbr)      { ends_run = true; },
+            (FmtPart.ZoneName)      { ends_run = true; },
+            (*)                     { }
         }
         if (auto) { pass false; }
-        if (wide && after_wide) { pass false; }
-        after_wide = wide;
+        if (wide && var_in_run) { pass false; }
+        if (wide) { var_in_run = true; }
+        if (ends_run) { var_in_run = false; }
         i = i + 1i64;
     }
     pass true;

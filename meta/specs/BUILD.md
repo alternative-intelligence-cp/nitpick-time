@@ -212,7 +212,7 @@ what kind of test it is. This is a deliberate divergence from `npkg`'s `kind`.**
 A `[[test]]` selects by **directory** and `kind` is per entry, so one entry over
 `tests/probe/` cannot be true about both the 30 files carrying `expect-exit:`
 <!-- [[sweep: probe_exit=30]] --> (29 until cycle 0.3.2, 28 until cycle 0.2.4b)
-and the 31 carrying `expect-error:` (O-X7; 8 until cycle 0.1.0c, 13 until 0.1.3b, 15 until 0.1.3c, 21 until 0.2.0, 23 until 0.2.1, 29 until 0.4.0a). The runner therefore dispatches per
+and the 35 carrying `expect-error:` <!-- [[sweep: probe_error=35]] --> (O-X7; 32 until cycle 0.4.0, 31 until cycle 0.4.0b's step 4 — this said 31 until cycle 0.4.0, untagged; 8 until cycle 0.1.0c, 13 until 0.1.3b, 15 until 0.1.3c, 21 until 0.2.0, 23 until 0.2.1, 29 until 0.4.0a). The runner therefore dispatches per
 file: `expect-error:` present makes it a **refusal** member — `npkc` must fail
 and the *set* of codes must equal the set named (B-7), each code named once
 per site it is reported at (B-7c, since cycle 0.2.0a) — and `expect-exit:`
@@ -314,8 +314,8 @@ and names the sites when the count differs; self-check cases 12 and 13
 `NITPICK-LEX-*` comes from the compiler's `src/frontend/diag_codes.npk` and
 `NITPICK-PARSE-*` from `parse_codes.npk`; every other family belongs to a later
 phase, so a file reported with one of those **necessarily parsed**. That is what
-lets the stage cover the 52 files here that must not compile
-<!-- [[sweep: tests_error=52]] --> (47 until cycle 0.4.0b's step 4 re-baselined four defect files to refusals and added `probe03b`; 45 until cycle 0.4.0a, TM-265) — they are
+lets the stage cover the 55 files here that must not compile
+<!-- [[sweep: tests_error=55]] --> (52 until cycle 0.4.0 added `probe23`, `probe23b` and `probe23c`; 47 until cycle 0.4.0b's step 4 re-baselined four defect files to refusals and added `probe03b`; 45 until cycle 0.4.0a, TM-265) — they are
 refused at `PARSE-001`, `LEX-004`, `PARSE-002`, `TYPE-007` and `TYPE-032`
 (since cycle 0.2.1, `probe20c` … `probe20f`), `TYPE-009`, `TYPE-017`,
 `TYPE-046`, `TYPE-079`, `TYPE-080`, `TYPE-084`, `TYPE-087` *(and, since cycle 0.4.0b, 2026-12-17, TM-269: `TYPE-097`, `TYPE-104`, `TYPE-107` and `BORROW-011` -- 23 codes in the 52 files' `expect-error` headers, `PARSE-002` named by none)* (`TYPE-047` until
@@ -326,7 +326,7 @@ cycle 0.4.0a, `probe19b` and `probe10d`), `BORROW-001`, `BORROW-012`,
 `REACH-002` and `REACH-003`, and every family
 after the first three runs only on something that parsed. Re-measured at pin
 `2e1cb4a`, cycle 0.4.0a: **165 files = 118 parse cleanly + 45
-parse and are refused later + 2 do not parse** (171 files since cycle 0.4.0b's step 4b wrote `case1b` and `case5b`, 169 since its step 4 added `probe03b` and two crossed defect rows <!-- [[sweep: npk_total=171]] -->, 166 after its one unit; the composition above is the pin's, not re-measured) (re-measured at step 7 of cycle 0.4.0b, 2026-12-17, at `84f79d41`: **171 files = 119 parse cleanly + 50 parse and are refused later + 2 do not parse**, the parse stage's own line, the 52 refused being 50 + 2; `165 = 118 + 45 + 2` was 0.4.0a's, at `2e1cb4a`; `163 = 118 + 43 + 2` at pin `7e91730`
+parse and are refused later + 2 do not parse** (177 files since cycle 0.4.0's layout type added three units and three probes, measured at `374cc0bb`: **177 = 122 parse cleanly + 53 parse and are refused later + 2 do not parse** <!-- [[sweep: npk_total=177]] -->; 171 files since cycle 0.4.0b's step 4b wrote `case1b` and `case5b`, 169 since its step 4 added `probe03b` and two crossed defect rows, 166 after its one unit; the composition above is the pin's, not re-measured) (re-measured at step 7 of cycle 0.4.0b, 2026-12-17, at `84f79d41`: **171 files = 119 parse cleanly + 50 parse and are refused later + 2 do not parse**, the parse stage's own line, the 52 refused being 50 + 2; `165 = 118 + 45 + 2` was 0.4.0a's, at `2e1cb4a`; `163 = 118 + 43 + 2` at pin `7e91730`
 from cycle 0.3.3 until cycle 0.4.0a added two refusal probes, TM-265;
 `159 = 114 + 43 + 2` from cycle 0.3.2's
 third step until cycle 0.3.3 added the double and its three tests, TM-261,

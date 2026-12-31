@@ -64,7 +64,7 @@ function name is where that agreement is recorded.
 
 ```nitpick
 pub enum:FmtPart = {
-    Literal(uint16);        // index into the layout's own text pool
+    Literal(uint16);        // the byte offset of its entry in the layout's own text pool
     Year4; YearExpanded; YearShort2;
     Month2; MonthName; MonthAbbr;
     Day2; DaySpace2;
@@ -78,17 +78,42 @@ pub enum:FmtPart = {
     UnixSecs;
 };
 
-pub struct:Layout = { Vec<FmtPart>:parts; Bytes:pool; };
+pub struct:Layout = { hidden Vec<FmtPart>:parts; hidden Bytes:pool; hidden bool:refused; };
 ```
 
 Built in code:
 
 ```nitpick
-Layout:l = layout_new();
+Layout:l = raw layout_new();
 drop layout_push(@l, FmtPart.Year4);
 drop layout_lit(@l, "-");
 drop layout_push(@l, FmtPart.Month2);
 ```
+
+Asked once whether it can parse, `raw layout_validate(l)` (F-7), and released
+once when it is done with, `drop layout_free(@l);`.
+
+- **The three fields are `hidden`** (TM-272). A consumer reads, writes and builds
+  none of them, and moves or lends a layout, never copies one.
+- **A `Literal` holds a byte offset** (TM-273): of an entry of `pool`, one length
+  byte, 1 to `NTIME_PARSE_MAX`, and then the literal's bytes. A layout holds at
+  most `NTIME_PARSE_MAX` parts, so the pool ends by 16 512 bytes, and every offset
+  fits its `uint16`.
+- **Building a layout never fails** (TM-274). A step it cannot take appends
+  nothing and is kept in `refused`: a `Literal` pushed by hand, a part or a literal
+  past the bound on parts, an empty literal, and one longer than
+  `NTIME_PARSE_MAX` bytes. **A layout that refused a step is refused by whoever
+  reads it**: the formatter refuses one whose `refused` is set, and the parser one
+  for which `layout_validate` answers false, each with a test of that branch.
+- **A layout is released by `layout_free`, once** (TM-276). One never released exits
+  96, `WildLeak`. The type does not stop a second free, or a push after one; the
+  runtime does, exit 95.
+
+*(Amended at cycle 0.4.0. Until then the fields carried no qualifier and there was
+no `refused`, the comment on `Literal` said "index into the layout's own text
+pool" and not which index, and nothing here named a release. The example read
+`Layout:l = layout_new();`, which the compiler refuses: the call's result is
+unwrapped by `raw`.)*
 
 **Rule F-5 (TM-023) — this is not a mini-language, and the distinction is
 exact.**
@@ -106,6 +131,12 @@ answers whether the parts can parse unambiguously — two adjacent variable-widt
 numeric parts with no literal between them cannot, and `NanosAuto` cannot
 appear in a parsing layout. A layout that fails validation is refused at
 construction rather than at every use.
+
+*(Read at cycle 0.4.0, TM-275: `layout_validate = bool(Layout:l) never fails`, and
+its false is the refusal, asked once by the code that builds the layout. The
+variable-width numeric parts are three, `YearExpanded`, `NanosAuto` and
+`UnixSecs`; any other part between two of them separates them, a literal or not.
+And it answers false for a layout that refused a step, F-4's `refused`.)*
 
 ---
 

@@ -9624,42 +9624,40 @@ alone. **A `parsing` flag** — F-14's rule: two functions, never a flag. **A se
 type that a validated layout becomes** — it amends F-4 and F-6 further than any
 measurement asks.
 
-### TM-276 — `layout_free` releases a layout, once; a second free, or a push after one, is not stopped by the type, and the runtime stops it while the block is still free
+### TM-276 — `layout_free` takes its layout by `move` and releases it; a second free, or any use after one, does not compile
 
-**2026-12-31, cycle 0.4.0 (the plan's PD-154, accepted with a term; step 2).**
-Dates `FORMAT_MODEL.md` F-4, which names no release.
+**2026-12-31, cycle 0.4.0 (the plan's PD-154, step 2; its parameter changed at the
+review, the same day).** Dates `FORMAT_MODEL.md` F-4, which names no release.
 
-**The decision.** *`layout_free = NIL(Layout->:l) never fails` frees the parts'
-block by `vec_free`; the pool is reclaimed by its own drop. A layout never freed
-exits 96, `WildLeak`, and with `parts` hidden only `fmt` can free it.* Seven public
-names in all — `FmtPart`, `Layout` and the five functions — one line of
-`src/lib.npk` each, each a MAJOR version to take away (TM-013).
+**The decision.** *`layout_free = NIL(move Layout:l) never fails` frees the parts'
+block by `vec_free`; the pool is reclaimed by its own drop. The caller writes
+`layout_free(move(l))`, and the name is spent. A layout never freed exits 96,
+`WildLeak`, and with `parts` hidden only `fmt` can free it.* Seven public names in
+all — `FmtPart`, `Layout` and the five functions — one line of `src/lib.npk` each,
+each a MAJOR version to take away (TM-013).
 
-**The term, measured at compiler `374cc0bb`, `-O0` and after `opt -O2`:**
+**Measured at compiler `374cc0bb`:**
 
-| The program | Exit |
+| The program | The answer |
 |---|---|
-| a layout freed twice (`layout_free_twice.npk`) | 95 / 95, `Unreachable` |
-| a part pushed after a free (`layout_push_after_free.npk`) | 95 / 95, `Unreachable` |
-| the control, each layout freed once (`layout_build.npk`) | 0 / 0 |
+| a layout freed twice (`probe23d`) | `NITPICK-MOVE-001`, at the second free |
+| a part pushed, and `layout_validate` asked, after a free (`probe23e`) | `NITPICK-MOVE-001`, at each |
+| the control, both before one free (`layout_free_once.npk`) | exits 0 on both legs |
+| the control over a `layout_free` that frees nothing | exits 96 on both legs, `WildLeak` |
 
-**What that does not measure.** Both programs allocate nothing between the two
-calls. The runtime's trap is a mark on a free block, so once the block has been
-handed out again, to another layout say, it is live and there is nothing to trap
-on; the runtime's own note on its quarantine says that detection otherwise depends
-on reuse timing. That is by reading, and no program was written for it.
+**Why not by pointer, as PD-154 had it.** Then the type allowed both misuses and the
+runtime was what stopped them: each exited 95 at both legs, measured with nothing
+allocated in between. The runtime's trap is a mark on a free block, so once the
+block has been handed out again it is live and there is nothing to trap on; the
+runtime's own note on its quarantine says that detection otherwise depends on reuse
+timing. (By reading; no program was written for it.) A refusal where the misuse is
+written does not depend on that. `func:f = R(move T:p)` is a parameter form of the
+compiler's own, and the name was not public yet.
 
-`layout_validate` after a free reads no freed byte: `vec_free` sets the count to 0,
-so its loop does not start, and it answers as for a layout with no parts
-(`layout_build.npk`'s 21), or false still if a step had been refused.
-That no byte is read is by reading the two functions; the unit shows the answer.
-
-**A form not weighed in the plan**: `layout_free = NIL(move Layout:l)`, after which
-the compiler refuses any use of the layout. In a scratch copy it compiles, and
-`layout_build.npk` exits 0 on both legs with every release written
-`layout_free(move(a))` and its exit-21 line gone, which reads a released layout and
-is `NITPICK-MOVE-001` there. It would close both misuses where they are written. It changes an
-accepted signature, so it is asked and not made.
+**No other function of `src/` takes ownership of a `Layout` or a `Bytes`**: by a
+search for `move` parameters over its 68 functions, `vec_push` and `vec_set` alone
+have one, an element. `vec_free` releases a `Vec` through a pointer, as `layout_free`
+did; it is `core`'s, and unchanged.
 
 *Alternatives declined:* **a release in the language** — there is none for `wild`
 storage. **`parts` left reachable for `vec_free`** — TM-272. **A layout with no

@@ -35,7 +35,7 @@ func:between = bool(FmtPart:p) never fails {
     drop layout_push(@l, p);
     drop layout_push(@l, FmtPart.UnixSecs);
     bool:answer = raw layout_validate(@l);
-    drop layout_free(@l);
+    drop layout_free(move(l));
     pass answer;
 };
 
@@ -46,7 +46,7 @@ func:lit_between = bool(string:s) never fails {
     drop layout_lit(@l, s);
     drop layout_push(@l, FmtPart.YearExpanded);
     bool:answer = raw layout_validate(@l);
-    drop layout_free(@l);
+    drop layout_free(move(l));
     pass answer;
 };
 
@@ -79,7 +79,7 @@ func:main = int32(cstring[]:_~argv) {
     drop layout_lit(@a, "00");
     drop layout_push(@a, FmtPart.UnixSecs);
     if (raw layout_validate(@a))    { exit 12i32; }
-    drop layout_free(@a);
+    drop layout_free(move(a));
 
     if (!(raw lit_between(" ")))    { exit 13i32; }
     if (!(raw lit_between("/")))    { exit 13i32; }
@@ -106,7 +106,7 @@ func:main = int32(cstring[]:_~argv) {
     drop layout_push(@b, FmtPart.Month2);
     drop layout_lit(@b, "0");
     if (!(raw layout_validate(@b))) { exit 16i32; }
-    drop layout_free(@b);
+    drop layout_free(move(b));
 
     Layout:c = raw layout_new();
     drop layout_push(@c, FmtPart.UnixSecs);
@@ -117,7 +117,7 @@ func:main = int32(cstring[]:_~argv) {
     drop layout_push(@c, FmtPart.Month2);
     drop layout_push(@c, FmtPart.UnixSecs);
     if (raw layout_validate(@c))    { exit 17i32; }
-    drop layout_free(@c);
+    drop layout_free(move(c));
     exit 0i32;
 };
 

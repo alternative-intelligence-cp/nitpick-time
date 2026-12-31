@@ -1,27 +1,27 @@
-// expect-exit: 95
+// expect-exit: 0
 //
-// A LAYOUT FREED TWICE STOPS THE PROGRAM (cycle 0.4.0). The type does not
-// forbid it: `layout_free` lends the layout, and the pointer inside is not
-// nulled. What contains it is the runtime, which knows the block is no longer
-// live and traps `Unreachable` -- 95 here. `layout_build.npk` frees each of its
-// layouts once and exits 0, which is the control.
+// ONE FREE RELEASES A LAYOUT (cycle 0.4.0, TM-276). `layout_free` takes the
+// layout by `move`; after it the name is spent, and nothing here uses it again.
 //
-// WHAT IT DOES NOT SAY: that every second free is stopped. Nothing is allocated
-// between the two here. Once the block has been handed out again it is live, and
-// the runtime has nothing to trap on (TM-276).
+//     10  the layout was refused before its free
+//     96  the free released nothing (`WildLeak`): the runtime counts the block as
+//         live at the exit. Seen, both legs, on a `layout_free` with its one
+//         `vec_free` removed.
 //
-// 11 IS THE LINE AFTER THE SECOND FREE. Reached, the misuse went by in
-// silence. The failsafe names 95 and no other exit of this file does.
-mod:layout_free_twice;
+// IT IS THE CONTROL for `../probe/probe23d_layout_freed_twice_refused.npk` and
+// `../probe/probe23e_layout_used_after_free_refused.npk`: the same calls in an
+// order the compiler takes.
+mod:layout_free_once;
 
 use "../../src/lib.npk".*;
 
 func:main = int32(cstring[]:_~argv) {
     Layout:a = raw layout_new();
     drop layout_push(@a, FmtPart.Year4);
-    drop layout_free(@a);
-    drop layout_free(@a);
-    exit 11i32;
+    drop layout_push(@a, FmtPart.Month2);
+    if (!(raw layout_validate(@a))) { exit 10i32; }
+    drop layout_free(move(a));
+    exit 0i32;
 };
 
 func:failsafe = int32(Error:e) {

@@ -1,25 +1,32 @@
-// expect-exit: 95
+// expect-error: NITPICK-MOVE-001
+// expect-error: NITPICK-MOVE-001
 //
-// A PART PUSHED INTO A FREED LAYOUT STOPS THE PROGRAM (cycle 0.4.0). The
-// release sets the parts' capacity to 0, so the push asks to grow a block that
-// is no longer live, and the runtime traps `Unreachable` -- 95 here -- before
-// anything is written. `layout_build.npk` pushes only into live layouts and
-// exits 0, which is the control. As in `layout_free_twice.npk`, nothing is
-// allocated in between, and the trap is claimed for that case only (TM-276).
+// PROBE 23e -- A LAYOUT IS NOT USED AFTER ITS FREE (cycle 0.4.0, TM-276).
 //
-// 11 IS THE LINE AFTER THE PUSH. Reached, the misuse went by in silence.
-mod:layout_push_after_free;
+// ASKS: may a consumer add a part to a layout it has freed, or ask that layout
+// whether it can parse?
+//
+// MATTERS BECAUSE the parts' block is gone. Each use is refused where it is
+// written, one code a site, as `probe23d`'s second free is. THE REFUSAL IS THE
+// ASSERTION (B-7), and no such program runs.
+//
+// THE CONTROL is `../unit/layout_free_once.npk`, which does both before its one
+// free, compiles, and exits 0.
+mod:probe23e_layout_used_after_free_refused;
 
 use "../../src/lib.npk".*;
 
 func:main = int32(cstring[]:_~argv) {
     Layout:a = raw layout_new();
     drop layout_push(@a, FmtPart.Year4);
-    drop layout_free(@a);
+    drop layout_free(move(a));
     drop layout_push(@a, FmtPart.Month2);
-    exit 11i32;
+    bool:answer = raw layout_validate(@a);
+    exit 0i32;
 };
 
+// The umbrella's whole bill, so no stray `NITPICK-REACH-002` can join the
+// refusal (`SAFETY.md` S-6b, constraint 3).
 func:failsafe = int32(Error:e) {
     pick (e) {
         (ETimeValue)        { exit 87i32; },

@@ -18,7 +18,7 @@ use "../../src/lib.npk".*;
 
 func:main = int32(cstring[]:_~argv) {
     Layout:a = layout_from_pattern("%Y-%m-%d");
-    drop layout_free(@a);
+    drop layout_free(move(a));
     exit 0i32;
 };
 

@@ -4,7 +4,7 @@
 // 0.4.0; `FORMAT_MODEL.md` F-4 and F-7).
 //
 // EACH EXIT NAMES WHAT WENT WRONG, and each was seen on a module changed in
-// that one place, both legs, but 10, 15 and 21, which say a good layout was
+// that one place, both legs, but 10 and 15, which say a good layout was
 // refused:
 //
 //     10  a year, a dash and a month cannot parse
@@ -18,8 +18,6 @@
 //     18  two variable-width numeric parts side by side were let through
 //     19  two with a space between them were refused
 //     20  one part more was kept by `layout_lit`
-//     21  a layout just freed did not read as an empty one -- the one place
-//         that reads a released layout, on purpose, to hold TM-276's reading
 //     96  a layout was not released (`WildLeak`)
 //
 // A POOL WRITTEN WRONG SHOWS HERE TOO, since `layout_validate` reads each
@@ -40,18 +38,17 @@ func:main = int32(cstring[]:_~argv) {
     drop layout_lit(@a, "-");
     drop layout_push(@a, FmtPart.Month2);
     if (!(raw layout_validate(@a)))   { exit 10i32; }
-    drop layout_free(@a);
-    if (!(raw layout_validate(@a)))   { exit 21i32; }
+    drop layout_free(move(a));
 
     Layout:b = raw layout_new();
     drop layout_push(@b, FmtPart.Literal(0u16));
     if (raw layout_validate(@b))      { exit 11i32; }
-    drop layout_free(@b);
+    drop layout_free(move(b));
 
     Layout:c = raw layout_new();
     drop layout_lit(@c, "");
     if (raw layout_validate(@c))      { exit 12i32; }
-    drop layout_free(@c);
+    drop layout_free(move(c));
 
     string:full = "";
     int64:k = 0i64;
@@ -64,7 +61,7 @@ func:main = int32(cstring[]:_~argv) {
     if (!(raw layout_validate(@d)))   { exit 13i32; }
     drop layout_lit(@d, string_concat(full, "y"));
     if (raw layout_validate(@d))      { exit 14i32; }
-    drop layout_free(@d);
+    drop layout_free(move(d));
 
     Layout:e = raw layout_new();
     Layout:f = raw layout_new();
@@ -80,21 +77,21 @@ func:main = int32(cstring[]:_~argv) {
     drop layout_lit(@f, "-");
     if (raw layout_validate(@e))      { exit 16i32; }
     if (raw layout_validate(@f))      { exit 20i32; }
-    drop layout_free(@e);
-    drop layout_free(@f);
+    drop layout_free(move(e));
+    drop layout_free(move(f));
 
     Layout:g = raw layout_new();
     drop layout_push(@g, FmtPart.Second2);
     drop layout_lit(@g, ".");
     drop layout_push(@g, FmtPart.NanosAuto);
     if (raw layout_validate(@g))      { exit 17i32; }
-    drop layout_free(@g);
+    drop layout_free(move(g));
 
     Layout:h = raw layout_new();
     drop layout_push(@h, FmtPart.UnixSecs);
     drop layout_push(@h, FmtPart.YearExpanded);
     if (raw layout_validate(@h))      { exit 18i32; }
-    drop layout_free(@h);
+    drop layout_free(move(h));
 
     Layout:m = raw layout_new();
     drop layout_push(@m, FmtPart.UnixSecs);
@@ -103,7 +100,7 @@ func:main = int32(cstring[]:_~argv) {
     drop layout_lit(@m, " ");
     drop layout_push(@m, FmtPart.UnixSecs);
     if (!(raw layout_validate(@m)))   { exit 19i32; }
-    drop layout_free(@m);
+    drop layout_free(move(m));
     exit 0i32;
 };
 

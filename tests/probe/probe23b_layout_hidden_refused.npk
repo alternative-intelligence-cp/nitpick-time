@@ -16,7 +16,7 @@ use "../../src/lib.npk".*;
 func:main = int32(cstring[]:_~argv) {
     Layout:a = raw layout_new();
     int64:n = a.parts.count;
-    drop layout_free(@a);
+    drop layout_free(move(a));
     exit 0i32;
 };
 

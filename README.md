@@ -25,7 +25,7 @@ answer on every machine.
 > the purity boundary's instruments, the system zone, the adoption of
 > compiler `7e91730` and the double — and cycle 0.4, formatting and parsing,
 > is in progress: three adoptions of newer compilers are done, the last of
-> compiler `374cc0bb` on 2026-12-31, and the layout type is next**, as cycle
+> compiler `374cc0bb`, and so is the layout type, both on 2026-12-31**, as cycle
 > 0.2, instants and timestamps, CLOSED on 2026-10-02
 > ([`meta/roadmap/done/0.2/`](meta/roadmap/done/0.2/README.md)), and cycle
 > 0.1, the civil calendar, on 2026-09-26 ([`meta/roadmap/done/0.1/`](meta/roadmap/done/0.1/README.md))
@@ -58,8 +58,11 @@ answer on every machine.
 > none does, never UTC. Since cycle 0.3.3 it has a double, in `tests/`: a
 > clock-dependent function written against the seam the double plugs into
 > runs against the machine in a program and against readings a test sets.
-> Zones and formats are still
-> placeholders, each replaced by the cycle
+> Since cycle 0.4.0 `src/fmt/` holds the layout type: a date's written form as
+> a value built part by part in code, never read from a pattern string, which
+> answers whether it could be parsed. **Nothing formats or parses with one
+> yet**: those are the next steps of this cycle. Zones are still a
+> placeholder, replaced by the cycle
 > [`meta/roadmap/ROADMAP.md`](meta/roadmap/ROADMAP.md) names. The specification
 > set is in [`meta/specs/`](meta/specs/) and the plan in
 > [`meta/roadmap/`](meta/roadmap/), written the way the compiler's are — specs
@@ -85,7 +88,8 @@ answer on every machine.
 > early ecosystem audit's E2-10; and until cycle 0.3.4, the close, that
 > cycle 0.3 was in progress, its first five subcycles done; and until cycle
 > 0.4.0a, that cycle 0.4 was next; and until 2026-12-31, that the pin was
-> `2e1cb4a`, which three later moves had left behind.)*
+> `2e1cb4a`, which three later moves had left behind; and until cycle 0.4.0,
+> that the layout type was next and formats a placeholder.)*
 
 ---
 

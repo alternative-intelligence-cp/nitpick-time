@@ -76,7 +76,8 @@ had asserted — which is why they are here rather than in a specification only.
    checks. The temptation to add the convenience is obvious, which is why
    `check_no_format_string` is on the harness's list, live since cycle 0.4.0: a
    function in `src/` that is given a text copies it or reads its length, and
-   anything else it does with that text fails the build
+   anything else it does with that text fails the build. It does not see a copy
+   read back, or a text inside a `Bytes` or a struct, so review still looks
    (`meta/specs/TESTING.md` §2).
 
 4. **Calendar arithmetic is not associative and not invertible**, on purpose.

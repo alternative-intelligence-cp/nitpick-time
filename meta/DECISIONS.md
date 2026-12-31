@@ -9465,8 +9465,13 @@ exemption, all seven uncaught with the rule absent and caught with it, each
 control silent. Over the tree it reads two text parameters, `bytes_extend`'s,
 excused, and `bytes_extend_str`'s, a copy.
 
-**What it does not see**: a pattern that is no parameter, held in a `fixed`
-table. F-1's tables are review's. **And its widening for the parsers**, whose text
+**What it does not see**, each run over a planted function and silent, with a byte
+read of the parameter itself the control, caught: the text copied by
+`bytes_extend_str` and the copy then read through `bytes_view`; a `Bytes`
+parameter that is read; a `char8` slice that is indexed; a struct parameter that
+carries the text. And a pattern that is no parameter, held in a `fixed` table. So
+it stops the direct way to write an interpreter and not every way, and the rest is
+review's, as F-1's tables are. **And its widening for the parsers**, whose text
 is their input, is a decision of its own, taken before 0.4.2 is worked.
 
 *Alternatives declined:* **live at 0.4.1 with `format_with`** — `layout_lit`, the
@@ -9577,6 +9582,14 @@ them. Those are `YearExpanded`, `NanosAuto` and `UnixSecs`; every other numeric
 part has one width. F-7's "refused at construction" is this answer, asked once by
 the code that builds the layout, and TM-274's term is what a reader does with it.*
 
+**It asks about neighbours, and that is less than F-7's word "unambiguously".** A
+fixed-width numeric part between two variable-width ones makes them no neighbours,
+so `UnixSecs`, `Month2`, `UnixSecs` answers true, and `1111111` reads both as 1,
+11, 1111 and as 11, 11, 111. A literal that is itself a digit does the same.
+Nothing parses a layout yet, so nothing misreads one. *Whether the predicate
+refuses these too is open, to be settled before 0.4.2's parser reads a layout*;
+no test asserts today's answer.
+
 *Alternatives declined:* **fallible, raising `ETimeParse`** — an arm in every
 consumer of the umbrella for a check the builder can ask. **Two predicates, one to
 format and one to parse** — F-7 names one, and the second would be `refused`
@@ -9584,7 +9597,7 @@ alone. **A `parsing` flag** — F-14's rule: two functions, never a flag. **A se
 type that a validated layout becomes** — it amends F-4 and F-6 further than any
 measurement asks.
 
-### TM-276 — `layout_free` releases a layout, once; a second free, or a push after one, is stopped by the runtime and not by the type
+### TM-276 — `layout_free` releases a layout, once; a second free, or a push after one, is not stopped by the type, and the runtime stops it while the block is still free
 
 **2026-12-31, cycle 0.4.0 (the plan's PD-154, accepted with a term; step 2).**
 Dates `FORMAT_MODEL.md` F-4, which names no release.
@@ -9603,10 +9616,22 @@ names in all — `FmtPart`, `Layout` and the five functions — one line of
 | a part pushed after a free (`layout_push_after_free.npk`) | 95 / 95, `Unreachable` |
 | the control, each layout freed once (`layout_build.npk`) | 0 / 0 |
 
+**What that does not measure.** Both programs allocate nothing between the two
+calls. The runtime's trap is a mark on a free block, so once the block has been
+handed out again, to another layout say, it is live and there is nothing to trap
+on; the runtime's own note on its quarantine says that detection otherwise depends
+on reuse timing. That is by reading, and no program was written for it.
+
 `layout_validate` after a free reads no freed byte: `vec_free` sets the count to 0,
-so its loop does not start, and it answers as for an empty layout
-(`layout_build.npk`'s 21). That no byte is read is by reading the two functions;
+so its loop does not start, and it answers as for a layout with no parts
+(`layout_build.npk`'s 21), or false still if a step had been refused. That no byte is read is by reading the two functions;
 the unit shows the answer.
+
+**A form not weighed in the plan**: `layout_free = NIL(move Layout:l)`, after which
+the compiler refuses any use of the layout. In a scratch copy it compiles, and
+`layout_build.npk` with every release written `layout_free(move(a))` exits 0 on
+both legs. It would close both misuses where they are written. It changes an
+accepted signature, so it is asked and not made.
 
 *Alternatives declined:* **a release in the language** — there is none for `wild`
 storage. **`parts` left reachable for `vec_free`** — TM-272. **A layout with no

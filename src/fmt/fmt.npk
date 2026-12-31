@@ -24,16 +24,19 @@
 // two narrowings' range check (`SAFETY.md` S-15b). `check_constants_named`
 // holds the constant to it, and `layout_lit` checks the offset itself too.
 //
-// THE RELEASE: `layout_free` frees the parts' block, once. The type does not
-// stop a second free or a push after one; the runtime does. Measured at
-// compiler `374cc0bb`, both legs: each traps `Unreachable`, exit 95
-// (`tests/unit/layout_free_twice.npk`, `layout_push_after_free.npk`), and
-// `layout_validate` after a free reads no freed byte: the count is 0.
+// THE RELEASE: `layout_free` frees the parts' block, once, and the layout is
+// not used again. The type does not stop a second free or a push after one.
+// Measured at compiler `374cc0bb`, both legs, with nothing allocated in
+// between: each traps `Unreachable`, exit 95
+// (`tests/unit/layout_free_twice.npk`, `layout_push_after_free.npk`). THAT IS
+// NOT A GUARANTEE: the runtime knows a free block, so once the block has been
+// handed out again it has nothing to trap on. `layout_validate` after a free
+// reads no freed byte: the count is 0.
 //
 // WHAT WILL NEVER EXIST HERE: a format string. No `strftime`, no
 // `layout_from_pattern` (TM-009, TM-023) -- a layout is a TYPED VALUE.
-// `check_no_format_string` holds every text parameter in `src/` to a copy or
-// its length.
+// `check_no_format_string` holds every text parameter in `src/` outside
+// `src/host/` to a copy or its length; what it does not see is TM-271's list.
 mod:fmt;
 
 use "../core/vec.npk".Vec;

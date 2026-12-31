@@ -4,7 +4,8 @@
 // release sets the parts' capacity to 0, so the push asks to grow a block that
 // is no longer live, and the runtime traps `Unreachable` -- 95 here -- before
 // anything is written. `layout_build.npk` pushes only into live layouts and
-// exits 0, which is the control.
+// exits 0, which is the control. As in `layout_free_twice.npk`, nothing is
+// allocated in between, and the trap is claimed for that case only (TM-276).
 //
 // 11 IS THE LINE AFTER THE PUSH. Reached, the misuse went by in silence.
 mod:layout_push_after_free;

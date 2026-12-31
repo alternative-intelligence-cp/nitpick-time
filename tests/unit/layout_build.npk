@@ -16,7 +16,7 @@
 //     16  one part more was kept by `layout_push`
 //     17  `NanosAuto` was let into a layout that parses
 //     18  two variable-width numeric parts side by side were let through
-//     19  two with something between them were refused
+//     19  two with a literal between them were refused
 //     20  one part more was kept by `layout_lit`
 //     21  a layout just freed did not read as an empty one
 //     96  a layout was not released (`WildLeak`)
@@ -26,6 +26,10 @@
 // The formatter's goldens are where each shows (cycle 0.4.1). And the check of
 // the offset's own range is not reachable while `NTIME_PARSE_MAX` is 128: it
 // was seen in a scratch copy with the constant at 300 (`0.4.0.md` §2.2).
+//
+// WHAT NO UNIT ASSERTS, ON PURPOSE: a fixed-width part, not a literal, between
+// two variable-width ones. `layout_validate` answers true for it today, and
+// whether it should is open until a parser reads one (TM-275).
 mod:layout_build;
 
 use "../../src/lib.npk".*;
@@ -96,7 +100,7 @@ func:main = int32(cstring[]:_~argv) {
     drop layout_push(@m, FmtPart.UnixSecs);
     drop layout_lit(@m, " ");
     drop layout_push(@m, FmtPart.YearExpanded);
-    drop layout_push(@m, FmtPart.Month2);
+    drop layout_lit(@m, " ");
     drop layout_push(@m, FmtPart.UnixSecs);
     if (!(raw layout_validate(m)))   { exit 19i32; }
     drop layout_free(@m);

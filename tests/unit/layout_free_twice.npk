@@ -6,6 +6,10 @@
 // live and traps `Unreachable` -- 95 here. `layout_build.npk` frees each of its
 // layouts once and exits 0, which is the control.
 //
+// WHAT IT DOES NOT SAY: that every second free is stopped. Nothing is allocated
+// between the two here. Once the block has been handed out again it is live, and
+// the runtime has nothing to trap on (TM-276).
+//
 // 11 IS THE LINE AFTER THE SECOND FREE. Reached, the misuse went by in
 // silence. The failsafe names 95 and no other exit of this file does.
 mod:layout_free_twice;

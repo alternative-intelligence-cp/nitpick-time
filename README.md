@@ -59,10 +59,9 @@ answer on every machine.
 > clock-dependent function written against the seam the double plugs into
 > runs against the machine in a program and against readings a test sets.
 > Since cycle 0.4.0 `src/fmt/` holds the layout type: a date's written form as
-> a value built part by part in code, never read from a pattern string, which
-> says so when it could not be parsed. **Nothing formats or parses with one
-> yet**: those are the next steps of this cycle. Zones are still a
-> placeholder, replaced by the cycle
+> a value built part by part in code, never read from a pattern string.
+> **Nothing formats or parses with one yet**: those are the next steps of this
+> cycle. Zones are still a placeholder, replaced by the cycle
 > [`meta/roadmap/ROADMAP.md`](meta/roadmap/ROADMAP.md) names. The specification
 > set is in [`meta/specs/`](meta/specs/) and the plan in
 > [`meta/roadmap/`](meta/roadmap/), written the way the compiler's are — specs

@@ -9581,9 +9581,11 @@ variable-width numbers, `YearExpanded` or `UnixSecs`, stand with only
 digit-matching parts between them, or with nothing. A number of a fixed width
 matches digits, `DaySpace2` with them, and so does a literal made only of digits.
 A literal with any other byte ends such a run, and so do the ten parts that are no
-number. A part the code does not name is taken to match digits. F-7's "refused at
-construction" is this answer, asked once by the code that builds the layout, and
-TM-274's term is what a reader does with it.*
+number. A part the code does not name is taken to match digits. The code that
+builds a layout to parse with asks once, when it is built. The answer stops nothing
+by itself: the parser refuses a layout it is false for, asked or not, by TM-274's
+term.* F-7 said "refused at construction rather than at every use" until
+2026-12-31, and building never fails (TM-274).
 
 **Why.** `UnixSecs`, `Month2`, `UnixSecs` over `1111111` is 1, 11, 1111 and is 11,
 11, 111. A layout that reads two

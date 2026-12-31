@@ -129,8 +129,13 @@ func:lit_all_digits = bool(Layout->:l, int64:off) never fails {
 // `Month2`, `UnixSecs`, 1111111 is 1, 11, 1111 and is 11, 11, 111.
 //
 // THE PARTS THAT END A RUN ARE NAMED, AND EVERY OTHER PART IS TAKEN TO MATCH
-// DIGITS, so a part added later is refused between two such numbers until
-// somebody names it here. `DaySpace2` is one of the others: it can be two digits.
+// DIGITS, so a part added later makes the answer false between two such numbers
+// until somebody names it here. `DaySpace2` is one of the others: it can be two
+// digits.
+//
+// THE ANSWER STOPS NOTHING BY ITSELF. The code that builds a layout to parse
+// with asks once, and the parser refuses one it is false for, asked or not
+// (TM-274's term; no parser exists yet).
 //
 // THE LAYOUT IS LENT BY POINTER because a literal's bytes are read through
 // `bytes_view(@l.pool)`, and the compiler refuses that address of a layout lent

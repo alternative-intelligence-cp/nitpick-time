@@ -5,7 +5,8 @@
 //
 // `1111111` by `UnixSecs`, `Month2`, `UnixSecs` is 1, 11, 1111 and is 11, 11,
 // 111. Two numbers of no fixed width may not stand with only digits between
-// them, whatever writes those digits.
+// them, whatever writes those digits. REFUSED, here, is `layout_validate`
+// answering false; refusing to read such a layout is the parser's (F-7).
 //
 // EACH EXIT NAMES WHAT WENT WRONG:
 //

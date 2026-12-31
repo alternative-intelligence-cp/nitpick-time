@@ -9586,9 +9586,7 @@ construction" is this answer, asked once by the code that builds the layout, and
 TM-274's term is what a reader does with it.*
 
 **Why.** `UnixSecs`, `Month2`, `UnixSecs` over `1111111` is 1, 11, 1111 and is 11,
-11, 111. In general, for two numbers written in digits alone, if the parts between
-them take a fixed text `a`, then `1a` followed by `a1` reads as 1, `a`, `a1` and as
-`1a`, `a`, 1. A layout that reads two
+11, 111. A layout that reads two
 ways would hand its parser a wrong value with no error. PD-153 as first accepted
 asked about neighbours alone and let these through; nothing parses yet, so refusing
 them now takes nothing from anybody.
@@ -9600,7 +9598,7 @@ they leave. Enumerated besides, outside the library: all 5 425 layouts of one to
 five parts that hold such a number, drawn from it, a one-digit and a two-digit
 number, the literals `1`, `12` and `-`. The rule refused each one for which a text
 with two readings was found, and none was found for any other. Its numbers were
-digits alone. **So the rule refuses a little more than it must**: if `YearExpanded`
+digits alone. **So the rule can refuse more than it must.** For one, if `YearExpanded`
 always prints its sign, the sign separates it from the number before it, and
 `UnixSecs`, `YearExpanded` over `1+2026` reads one way. It is refused still, as
 PD-153 had it; whether the sign is always there is 0.4.1's. **And this is a whole

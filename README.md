@@ -24,8 +24,9 @@ answer on every machine.
 > [`meta/roadmap/done/0.3/`](meta/roadmap/done/0.3/README.md) — the clocks,
 > the purity boundary's instruments, the system zone, the adoption of
 > compiler `7e91730` and the double — and cycle 0.4, formatting and parsing,
-> is in progress: its first subcycle, the adoption of compiler `2e1cb4a`, is
-> done**, as cycle 0.2, instants and timestamps, CLOSED on 2026-10-02
+> is in progress: three adoptions of newer compilers are done, the last of
+> compiler `374cc0bb` on 2026-12-31, and the layout type is next**, as cycle
+> 0.2, instants and timestamps, CLOSED on 2026-10-02
 > ([`meta/roadmap/done/0.2/`](meta/roadmap/done/0.2/README.md)), and cycle
 > 0.1, the civil calendar, on 2026-09-26 ([`meta/roadmap/done/0.1/`](meta/roadmap/done/0.1/README.md))
 > — each with its code, its gate and its audit done.
@@ -64,9 +65,10 @@ answer on every machine.
 > [`meta/roadmap/`](meta/roadmap/), written the way the compiler's are — specs
 > first, then a cycle map, then execution-grade subcycles, then code — against
 > a compiler that is still moving, pinned by commit (`CLAUDE.md` names the pin:
-> `2e1cb4a` since cycle 0.4.0a, the libraries' one re-pin, the adoption that
-> opened cycle 0.4; `7e91730` from cycle 0.3.2a; `5fbaf4a` from cycle 0.2.0a,
-> the adoption that opened cycle 0.2).
+> `374cc0bb` since cycle 0.4.0c, 2026-12-31; `f3143f65` and `934cb5c2` earlier
+> that month; `84f79d41` from cycle 0.4.0b; `2e1cb4a` from cycle 0.4.0a, the
+> adoption that opened cycle 0.4; `7e91730` from cycle 0.3.2a; `5fbaf4a` from
+> cycle 0.2.0a, the adoption that opened cycle 0.2).
 >
 > *(Until cycle 0.1.5 this block read "Status: planning. No code yet" — false
 > since cycle 0.0.4 — and "the compiler itself is at cycle 1.5"; between the
@@ -82,7 +84,8 @@ answer on every machine.
 > block went on to report the next two — the documents audit's TA-1, and the
 > early ecosystem audit's E2-10; and until cycle 0.3.4, the close, that
 > cycle 0.3 was in progress, its first five subcycles done; and until cycle
-> 0.4.0a, that cycle 0.4 was next.)*
+> 0.4.0a, that cycle 0.4 was next; and until 2026-12-31, that the pin was
+> `2e1cb4a`, which three later moves had left behind.)*
 
 ---
 

@@ -125,7 +125,7 @@ func:lit_all_digits = bool(Layout->:l, int64:off) never fails {
 // that match only digits: numbers of a fixed width, literals made only of
 // digits, and the numbers of no fixed width, `YearExpanded` and `UnixSecs`. A
 // run reads one way while it holds at most one number of no fixed width, since
-// every other width in it is known. With two it reads two ways: by `UnixSecs`,
+// every other width in it is known. With two it can read two ways: by `UnixSecs`,
 // `Month2`, `UnixSecs`, 1111111 is 1, 11, 1111 and is 11, 11, 111.
 //
 // THE PARTS THAT END A RUN ARE NAMED, AND EVERY OTHER PART IS TAKEN TO MATCH

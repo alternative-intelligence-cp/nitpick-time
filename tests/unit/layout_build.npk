@@ -27,7 +27,7 @@
 // in a scratch copy with the constant at 300 (`0.4.0.md` §2.2).
 //
 // WHICH PARTS LET TWO SUCH NUMBERS STAND, and which do not, is
-// `layout_two_ways.npk`'s: 18 and 19 are the shortest case of each.
+// `layout_two_ways.npk`'s: 18 and 19 are one case of each.
 mod:layout_build;
 
 use "../../src/lib.npk".*;

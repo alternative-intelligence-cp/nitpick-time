@@ -1,0 +1,40 @@
+// expect-exit: 95
+//
+// A PART PUSHED INTO A FREED LAYOUT STOPS THE PROGRAM (cycle 0.4.0). The
+// release sets the parts' capacity to 0, so the push asks to grow a block that
+// is no longer live, and the runtime traps `Unreachable` -- 95 here -- before
+// anything is written. `layout_build.npk` pushes only into live layouts and
+// exits 0, which is the control.
+//
+// 11 IS THE LINE AFTER THE PUSH. Reached, the misuse went by in silence.
+mod:layout_push_after_free;
+
+use "../../src/lib.npk".*;
+
+func:main = int32(cstring[]:_~argv) {
+    Layout:a = raw layout_new();
+    drop layout_push(@a, FmtPart.Year4);
+    drop layout_free(@a);
+    drop layout_push(@a, FmtPart.Month2);
+    exit 11i32;
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)        { exit 87i32; },
+        (HeapBadRequest)    { exit 91i32; },
+        (HeapOom)           { exit 92i32; },
+        (IntOverflow)       { exit 93i32; },
+        (OutOfBounds)       { exit 94i32; },
+        (Unreachable)       { exit 95i32; },
+        (WildLeak)          { exit 96i32; },
+        (DivByZero)         { exit 97i32; },
+        (DivOverflow)       { exit 98i32; },
+        (StackExhausted)    { exit 106i32; },
+        (MachineFault)      { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (LimitViolated)     { exit 109i32; },
+        (*)                 { exit 99i32; }
+    }
+    exit 9i32;
+};

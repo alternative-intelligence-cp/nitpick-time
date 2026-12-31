@@ -1,19 +1,131 @@
-// Formatting and parsing — the PLACEHOLDER (0.0.1 P-7).
+// Formatting and parsing -- cycle 0.4.0: the layout type (`FORMAT_MODEL.md`
+// §3, F-4 and F-7).
 //
-// EMPTY ON PURPOSE: see `../core/core.npk` for why a placeholder exists at all.
-// It is REPLACED at the cycle below, never deleted.
+// WHAT IS HERE: `FmtPart`, the thirty parts of a layout; `Layout`, a value
+// holding them and its own text pool; `layout_new`, `layout_push`,
+// `layout_lit`, `layout_validate` and `layout_free`. The formatter and the
+// parser that read a layout are cycle 0.4.1's and 0.4.2's.
 //
-// WHAT FILLS IT: the named formats in both directions, `FmtPart` and `Layout`,
-// `format_with` and `parse_with`, the `Parsed` record with its two `folded_`
-// flags, and `ParseError`. Written PRINTER-FIRST, because for a parser the
-// printer is the oracle. Governed by `meta/specs/FORMAT_MODEL.md`.
-// WHEN: cycle 0.4 (`meta/roadmap/0.4/README.md`).
+// WHAT IT MAY IMPORT: `zone`, `span`, `cal` and `core` (`BUILD.md` B-17) --
+// `core` alone today.
 //
-// WHAT IT MAY IMPORT: `zone`, `span`, `cal` and `core` (`BUILD.md` B-17).
+// CONSTRUCTION NEVER FAILS, AND A STEP A LAYOUT CANNOT TAKE IS RECORDED: F-4's
+// own example calls `layout_push` and `layout_lit` by `drop`, which only a
+// `never fails` callee licenses (the compiler's D-163). A `Literal` pushed by
+// hand, a part past `NTIME_PARSE_MAX`, and an empty literal or one longer
+// than `NTIME_PARSE_MAX` bytes append nothing and set `refused`, and
+// `layout_validate` answers false for that layout ever after.
+//
+// THE POOL: `Literal(off)` holds the BYTE OFFSET of its entry in `pool` -- one
+// length byte, 1 ... `NTIME_PARSE_MAX`, then the literal's bytes. A layout
+// holds at most `NTIME_PARSE_MAX` parts and each literal at most
+// `NTIME_PARSE_MAX` bytes, so the pool never passes 128 x 129 = 16 512 bytes:
+// every offset fits `uint16` and every length `uint8`, and that bound is the
+// two narrowings' range check (`SAFETY.md` S-15b). `check_constants_named`
+// holds the constant to it, and `layout_lit` checks the offset itself too.
+//
+// THE RELEASE: `layout_free` frees the parts' block, once. The type does not
+// stop a second free or a push after one; the runtime does. Measured at
+// compiler `374cc0bb`, both legs: each traps `Unreachable`, exit 95
+// (`tests/unit/layout_free_twice.npk`, `layout_push_after_free.npk`), and
+// `layout_validate` after a free reads no freed byte: the count is 0.
 //
 // WHAT WILL NEVER EXIST HERE: a format string. No `strftime`, no
-// `layout_from_pattern` (TM-009, TM-023) — the language has no
-// format-specifier language and no closures (D-053, D-018), so a layout is a
-// TYPED VALUE the formatter interprets. `check_no_format_string` makes adding
-// one a red run, since cycle 0.4.0: a text parameter is copied or measured.
+// `layout_from_pattern` (TM-009, TM-023) -- a layout is a TYPED VALUE.
+// `check_no_format_string` holds every text parameter in `src/` to a copy or
+// its length.
 mod:fmt;
+
+use "../core/vec.npk".Vec;
+use "../core/vec.npk".vec_init;
+use "../core/vec.npk".vec_push;
+use "../core/vec.npk".vec_at;
+use "../core/vec.npk".vec_free;
+use "../core/bytes.npk".Bytes;
+use "../core/bytes.npk".bytes_init;
+use "../core/bytes.npk".bytes_push;
+use "../core/bytes.npk".bytes_extend_str;
+use "../core/bytes.npk".bytes_len;
+use "../core/limits.npk".NTIME_PARSE_MAX;
+
+pub enum:FmtPart = {
+    Literal(uint16);        // the byte offset of its entry in the layout's own text pool
+    Year4; YearExpanded; YearShort2;
+    Month2; MonthName; MonthAbbr;
+    Day2; DaySpace2;
+    Hour24_2; Hour12_2; AmPm;
+    Minute2; Second2;
+    Nanos3; Nanos6; Nanos9; NanosAuto;
+    WeekdayName; WeekdayAbbr; WeekdayIsoNum;
+    DayOfYear3; IsoWeekYear4; IsoWeek2;
+    OffsetColon; OffsetCompact; OffsetOrZ;
+    ZoneAbbr; ZoneName;
+    UnixSecs;
+};
+impl:FmtPart:Copy = { };
+
+pub struct:Layout = { hidden Vec<FmtPart>:parts; hidden Bytes:pool; hidden bool:refused; };
+
+pub func:layout_new = Layout() never fails {
+    Vec<FmtPart>:parts = raw vec_init::<FmtPart>(8i64);
+    Bytes:pool = raw bytes_init(16i64);
+    pass Layout{ parts: move(parts), pool: move(pool), refused: false };
+};
+
+pub func:layout_push = NIL(Layout->:l, FmtPart:p) never fails {
+    if (l.parts.count >= NTIME_PARSE_MAX) {
+        l.refused = true;
+        pass NIL;
+    }
+    bool:is_lit = false;
+    pick (p) {
+        (FmtPart.Literal(off)) { is_lit = true; },
+        (*)                    { }
+    }
+    if (is_lit) {
+        l.refused = true;
+        pass NIL;
+    }
+    drop vec_push(@l.parts, p);
+    pass NIL;
+};
+
+pub func:layout_lit = NIL(Layout->:l, string:src) never fails {
+    int64:n = string_bytes(src).len;
+    int64:off = raw bytes_len(@l.pool);
+    if (n < 1i64 || n > NTIME_PARSE_MAX || off > 65535i64 || l.parts.count >= NTIME_PARSE_MAX) {
+        l.refused = true;
+        pass NIL;
+    }
+    drop bytes_push(@l.pool, n =>! uint8);
+    drop bytes_extend_str(@l.pool, src);
+    drop vec_push(@l.parts, FmtPart.Literal(off =>! uint16));
+    pass NIL;
+};
+
+pub func:layout_validate = bool(Layout:l) never fails {
+    if (l.refused) { pass false; }
+    bool:after_wide = false;
+    int64:i = 0i64;
+    while (i < l.parts.count) decreases l.parts.count - i {
+        FmtPart:p = raw vec_at(l.parts, i);
+        bool:wide = false;
+        bool:auto = false;
+        pick (p) {
+            (FmtPart.NanosAuto)    { auto = true; },
+            (FmtPart.YearExpanded) { wide = true; },
+            (FmtPart.UnixSecs)     { wide = true; },
+            (*)                    { }
+        }
+        if (auto) { pass false; }
+        if (wide && after_wide) { pass false; }
+        after_wide = wide;
+        i = i + 1i64;
+    }
+    pass true;
+};
+
+pub func:layout_free = NIL(Layout->:l) never fails {
+    drop vec_free(@l.parts);
+    pass NIL;
+};

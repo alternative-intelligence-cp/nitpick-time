@@ -9481,3 +9481,134 @@ the two narrowings a layout's pool rests on, 255 and 65 535. The decision that
 owes it is the pool's encoding, recorded with the layout type; the check is here
 because an instrument goes first. Two plants at 256, one for each finding, beside
 255.
+
+### TM-272 — `Layout`'s fields are `hidden`, and it has a third, `refused`
+
+**2026-12-31, cycle 0.4.0 (the plan's PD-150; step 2).** Amends `FORMAT_MODEL.md` F-4.
+
+**The decision.** *`pub struct:Layout = { hidden Vec<FmtPart>:parts; hidden
+Bytes:pool; hidden bool:refused; };`. A consumer reads, writes and builds none of
+the three, and moves or lends a layout, never copies one.*
+
+The pool's offsets are an invariant between two fields, and a write to either from
+outside breaks it: every `Literal` would then read the wrong bytes. `refused` is
+where a step that a layout could not take is kept (TM-274). Measured at compiler
+`374cc0bb`: a consumer's read is `NITPICK-TYPE-080`, and its struct literal the
+same, once per field; a copy is `NITPICK-TYPE-046`. `probe23` and `probe23b` assert
+the copy and the read.
+
+*Alternatives declined:* **`sealed`, a consumer reading `parts`** — nothing asks to,
+and `hidden` widens to it later without a major version, where the reverse is one
+(TM-013). **F-4's plain fields** — a consumer's `l.pool = …` compiles. **The
+refusal kept outside the layout** — a builder that never fails has nowhere else to
+put it.
+
+### TM-273 — a `Literal` holds the byte offset of its entry in the pool, and an entry is its length, one byte, then its bytes; the bound that keeps both narrowings is checked by the harness, and the offset's by the code too
+
+**2026-12-31, cycle 0.4.0 (the plan's PD-151, accepted with a term; steps 1 and
+2).** Dates `FORMAT_MODEL.md` F-4's *"index into the layout's own text pool"*, which
+did not say which index.
+
+**The decision.** *`Literal(off)`'s `off` is the byte offset of its entry in
+`pool`. An entry is one length byte, 1 to `NTIME_PARSE_MAX`, and then that many
+bytes. A layout holds at most `NTIME_PARSE_MAX` parts, so the pool ends by
+128 × 129 = 16 512 bytes: every offset fits `uint16` and every length `uint8`.*
+No new bound: `NTIME_PARSE_MAX` is F-16's *"no time text is longer"*, and neither
+is a parsable layout's literal, or its count of parts.
+
+**The term, and how it is met.** `=>!` truncates in silence (TM-105), so the
+invariant is checked mechanically and not only stated. `check_constants_named`
+holds the constant to the two limits, `N <= 255` and `N * (N + 1) <= 65535`, seen
+red on a planted 256 with 255 its control (TM-271's step). The harness check was
+chosen over a guard alone because it covers the length as well as the offset, and
+because it can be seen red: at 128 a guard is a branch no unit reaches.
+
+**And the code checks the offset besides**, `off > 65535i64` among
+`layout_lit`'s refusals, because the rule for library code at this compiler is to
+check a plain integer's range before a `=>!` (the compiler's DEF-701). Seen in a
+scratch copy with the constant at 300 and 300 literals of 300 bytes: with the
+guard the layout answers false, without it true.
+
+*Alternatives declined:* **an entry number** — a walk of every entry before it on
+each read. **A side table of offsets and lengths** — a fourth field kept in step
+with two others. **A two-field payload** — it changes `FmtPart`'s shape, which F-4
+gives and `probe05` measured. **A terminator byte** — a literal may hold any byte.
+**A bound of the pool's own** — a constant to own for a limit the parts' bound
+already implies.
+
+### TM-274 — building a layout never fails: a step it cannot take is recorded, and whoever reads the layout must refuse it
+
+**2026-12-31, cycle 0.4.0 (the plan's PD-152, accepted with a term; step 2).**
+Dates `FORMAT_MODEL.md` F-4.
+
+**The decision.** *`layout_new`, `layout_push` and `layout_lit` never fail.
+`layout_push` appends nothing and sets `refused` for a `Literal` pushed by hand,
+which would name no entry, and for a part past `NTIME_PARSE_MAX`. `layout_lit`
+copies its text into the pool and appends its `Literal`, and appends nothing and
+sets `refused` for an empty text, one longer than `NTIME_PARSE_MAX` bytes, and
+one past the parts' bound. `refused` is never cleared. `fmt` raises nothing.*
+
+F-4's own example calls both by `drop`, and `drop` is licensed only by a callee
+that never fails (the compiler's D-163), so the example stands as written.
+
+**The term: a recorded refusal is only as safe as the code that reads it.** *Cycle
+0.4.1's formatter must refuse, failing closed, a layout whose `refused` is set;
+cycle 0.4.2's parser must refuse one for which `layout_validate` answers false.
+Each has a unit test of that failing branch, seen red on a mutant that ignores
+it.* Nothing formats or parses a layout at 0.4.0, so nothing reads `refused` yet
+but `layout_validate`. A layout holding `NanosAuto` is not refused by the first
+rule: it formats, and does not parse.
+
+*Alternatives declined:* **fallible builders, the example amended to `relay`** —
+every consumer's construction becomes error handling, for an identity that would
+arrive a subcycle before any parser. **A trap** — for a consumer's ordinary
+mistake. **Truncating the literal** — a layout that prints other text than it was
+given, in silence.
+
+### TM-275 — `layout_validate` answers, as F-7 says: a predicate, false for a refused layout, for `NanosAuto`, and for two variable-width numeric parts side by side
+
+**2026-12-31, cycle 0.4.0 (the plan's PD-153; step 2).** Dates `FORMAT_MODEL.md`
+F-7.
+
+**The decision.** *`layout_validate = bool(Layout:l) never fails`. It answers false
+when a step was refused, when `NanosAuto` is among the parts, and when two of the
+variable-width numeric parts stand adjacent with no literal or other part between
+them. Those are `YearExpanded`, `NanosAuto` and `UnixSecs`; every other numeric
+part has one width. F-7's "refused at construction" is this answer, asked once by
+the code that builds the layout, and TM-274's term is what a reader does with it.*
+
+*Alternatives declined:* **fallible, raising `ETimeParse`** — an arm in every
+consumer of the umbrella for a check the builder can ask. **Two predicates, one to
+format and one to parse** — F-7 names one, and the second would be `refused`
+alone. **A `parsing` flag** — F-14's rule: two functions, never a flag. **A second
+type that a validated layout becomes** — it amends F-4 and F-6 further than any
+measurement asks.
+
+### TM-276 — `layout_free` releases a layout, once; a second free, or a push after one, is stopped by the runtime and not by the type
+
+**2026-12-31, cycle 0.4.0 (the plan's PD-154, accepted with a term; step 2).**
+Dates `FORMAT_MODEL.md` F-4, which names no release.
+
+**The decision.** *`layout_free = NIL(Layout->:l) never fails` frees the parts'
+block by `vec_free`; the pool is reclaimed by its own drop. A layout never freed
+exits 96, `WildLeak`, and with `parts` hidden only `fmt` can free it.* Seven public
+names in all — `FmtPart`, `Layout` and the five functions — one line of
+`src/lib.npk` each, each a MAJOR version to take away (TM-013).
+
+**The term, measured at compiler `374cc0bb`, `-O0` and after `opt -O2`:**
+
+| The program | Exit |
+|---|---|
+| a layout freed twice (`layout_free_twice.npk`) | 95 / 95, `Unreachable` |
+| a part pushed after a free (`layout_push_after_free.npk`) | 95 / 95, `Unreachable` |
+| the control, each layout freed once (`layout_build.npk`) | 0 / 0 |
+
+`layout_validate` after a free reads no freed byte: `vec_free` sets the count to 0,
+so its loop does not start, and it answers as for an empty layout
+(`layout_build.npk`'s 21). That no byte is read is by reading the two functions;
+the unit shows the answer.
+
+*Alternatives declined:* **a release in the language** — there is none for `wild`
+storage. **`parts` left reachable for `vec_free`** — TM-272. **A layout with no
+`Vec`** — a fixed array would make the parts' bound a type's, and amend F-4's
+`Layout`.

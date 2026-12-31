@@ -348,11 +348,12 @@ def check_layering(tree, **_):
                        ", which is neither `src/` nor the double",
                        ", ".join(sorted(HOST_MAY_IMPORT)), DOUBLE_DIR))
 
-    # The umbrella's reach, reported rather than asserted. It is 7 since cycle
-    # 0.3.0 -- `src/lib.npk`, the three `src/core/` modules, `src/cal/cal.npk`,
-    # `src/span/span.npk` and `src/host/host.npk`; 6 from cycle 0.2.0 until
-    # `host` had a body, 5 from cycle 0.1.0 until `span` had one -- and the two
-    # remaining placeholders, with `core.npk`'s layer note, are
+    # The umbrella's reach, reported rather than asserted. It is 8 since cycle
+    # 0.4.0 -- `src/lib.npk`, the three `src/core/` modules, `src/cal/cal.npk`,
+    # `src/span/span.npk`, `src/fmt/fmt.npk` and `src/host/host.npk`; 7 from
+    # cycle 0.3.0 until `fmt` had a body, 6 from cycle 0.2.0 until
+    # `host` had a body, 5 from cycle 0.1.0 until `span` had one -- and the one
+    # remaining placeholder, `zone`'s, with `core.npk`'s layer note, is
     # reached by no root at all,
     # which is exactly why the `parse` stage roots every file in the tree rather
     # than trusting the module graph. (It said "4 today" and "five remaining"

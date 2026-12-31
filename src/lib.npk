@@ -19,8 +19,9 @@
 // deliberate. Adding a line here is the moment a name becomes public and, by
 // TM-013, a thing a MAJOR version is needed to take away.
 //
-// IT WAS EMPTY UNTIL CYCLE 0.0.4 AND THAT WAS THE POINT; it re-exports 84
-// names now [[sweep: lib_reexports=84]], below -- 81 until cycle 0.3.2 added
+// IT WAS EMPTY UNTIL CYCLE 0.0.4 AND THAT WAS THE POINT; it re-exports 91
+// names now [[sweep: lib_reexports=91]], below -- 84 until cycle 0.4.0 added
+// `fmt`'s seven, 81 until cycle 0.3.2 added
 // `host`'s system zone, its function and its two types, 76 until cycle 0.3.0
 // added `host`'s five, 68 until cycle 0.2.3 added
 // `Duration`'s two ends and `span`'s six for the `Duration` interop, 66 until
@@ -327,6 +328,21 @@ pub use "./span/span.npk".duration_days;
 pub use "./span/span.npk".duration_weeks;
 pub use "./span/span.npk".timestamp_add;
 pub use "./span/span.npk".timestamp_since;
+
+// ===========================================================================
+// fmt -- the layout type (cycle 0.4.0). A layout is a VALUE the checker sees
+// (`FORMAT_MODEL.md` F-4, F-7): built part by part and never failing, asked
+// once whether it can parse, and released by its own function. It raises
+// nothing, so the bill does not move: 13 here [[sweep: arms_lib=13]], and
+// `fmt` alone owes 12 [[sweep: arms_fmt=12]], measured. SEVEN NAMES, each a
+// MAJOR version to take away (TM-013).
+pub use "./fmt/fmt.npk".FmtPart;
+pub use "./fmt/fmt.npk".Layout;
+pub use "./fmt/fmt.npk".layout_new;
+pub use "./fmt/fmt.npk".layout_push;
+pub use "./fmt/fmt.npk".layout_lit;
+pub use "./fmt/fmt.npk".layout_validate;
+pub use "./fmt/fmt.npk".layout_free;
 
 // ===========================================================================
 // host -- the clocks (cycle 0.3.0). THE ONE IMPURE MODULE, AND NO NEW

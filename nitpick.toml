@@ -72,8 +72,9 @@ lld-flags     = ["-static"]
 # disagrees with the files under its path is worse than an empty one, because
 # it fails for a reason that is not the library's. `tests/probe/` holds 30
 # positive probes [[sweep: probe_exit=30]] (29 until cycle 0.3.2, 28 until
-# cycle 0.2.4b) and 32 that
-# MUST NOT COMPILE [[sweep: probe_error=32]] (31 until cycle 0.4.0b's step 4 added
+# cycle 0.2.4b) and 35 that
+# MUST NOT COMPILE [[sweep: probe_error=35]] (32 until cycle 0.4.0's layout type
+# added three, 31 until cycle 0.4.0b's step 4 added
 # `probe03b`, 29 until cycle 0.4.0a, 23 until
 # cycle 0.2.1, 21 until 0.2.0), and the
 # schema selects by
@@ -88,8 +89,9 @@ lld-flags     = ["-static"]
 # and again through `opt -O2`, the same exit required both times (B-3).
 #
 # NOT `recursive`, and the omission is the point: a plain glob is
-# `tests/probe/*.npk`, which is exactly the 62 probe programs
-# [[sweep: probe_dir=62]] (61 until cycle 0.4.0b's step 4 added `probe03b`, 59 until cycle 0.4.0a, 58 until cycle 0.3.2, 57
+# `tests/probe/*.npk`, which is exactly the 65 probe programs
+# [[sweep: probe_dir=65]] (62 until cycle 0.4.0 added `probe23`, `probe23b` and
+# `probe23c`, 61 until cycle 0.4.0b's step 4 added `probe03b`, 59 until cycle 0.4.0a, 58 until cycle 0.3.2, 57
 # until cycle 0.2.4b) and
 # EXCLUDES the two
 # subdirectories that must never
@@ -140,13 +142,15 @@ path  = "tests/probe"
 #   `parse`   HAS NO ENTRY BY DESIGN, not by omission (TM-123). It is a
 #             WHOLE-TREE stage: `BUILD.md` §3's Directory column for it reads
 #             "every `.npk` in the tree", and that is where its value is — of
-#             the 171 files here [[sweep: npk_total=171]] (169 until cycle 0.4.0b's step 4b wrote `case1b` and `case5b`; 166 until cycle 0.4.0b's step 4
+#             the 177 files here [[sweep: npk_total=177]] (171 until cycle 0.4.0's
+#             layout type added three units and three probes; 169 until cycle 0.4.0b's step 4b wrote `case1b` and `case5b`; 166 until cycle 0.4.0b's step 4
 #             added `probe03b` and two crossed defect rows, 165 until cycle
 #             0.4.0b's one unit, 163 until cycle
 #             0.4.0a's two probes, 159 until cycle
 #             0.3.3's double and its three tests, 152, 151 and 150
-#             until cycle 0.3.2's three steps, 149 until 0.3.0, 147 until 0.2.4b), 44 are put in front of the compiler
-#             by nothing else (cycle 0.4.0b, step 6b, 2026-12-17, from step 7's parse
+#             until cycle 0.3.2's three steps, 149 until 0.3.0, 147 until 0.2.4b), 43 are put in front of the compiler
+#             by nothing else (cycle 0.4.0: 177 - 8 - 121 - 3 - 1 - 1 = 43, one
+#             fewer since the library build reaches `src/fmt/fmt.npk`; cycle 0.4.0b, step 6b, 2026-12-17, from step 7's parse
 #             stage by `harness/run.py`'s formula: 171 - 7 - 115 - 3 - 1 - 1 = 44; 40 until
 #             cycle 0.4.0b's steps 4 and 4b wrote four crossed defect rows; 41 until cycle 0.3.0, when the library build
 #             began to reach `src/host/host.npk`). An entry would narrow it to one directory and silently

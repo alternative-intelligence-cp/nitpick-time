@@ -1,0 +1,43 @@
+// expect-error: NITPICK-TYPE-080
+//
+// PROBE 23b -- A CONSUMER DOES NOT TOUCH A LAYOUT'S FIELDS (cycle 0.4.0,
+// TM-272).
+//
+// ASKS: may a consumer read `a.parts.count`?
+//
+// MATTERS BECAUSE a `Literal` holds an offset into the pool, and the two agree
+// only while `fmt` alone writes them. `hidden` refuses a read, a write and a
+// struct literal alike, by one code; the read is the one asserted, being the
+// one somebody will want first. THE REFUSAL IS THE ASSERTION (B-7).
+mod:probe23b_layout_hidden_refused;
+
+use "../../src/lib.npk".*;
+
+func:main = int32(cstring[]:_~argv) {
+    Layout:a = raw layout_new();
+    int64:n = a.parts.count;
+    drop layout_free(@a);
+    exit 0i32;
+};
+
+// The umbrella's whole bill, so no stray `NITPICK-REACH-002` can join the
+// refusal (`SAFETY.md` S-6b, constraint 3).
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)        { exit 87i32; },
+        (HeapBadRequest)    { exit 91i32; },
+        (HeapOom)           { exit 92i32; },
+        (IntOverflow)       { exit 93i32; },
+        (OutOfBounds)       { exit 94i32; },
+        (Unreachable)       { exit 95i32; },
+        (WildLeak)          { exit 96i32; },
+        (DivByZero)         { exit 97i32; },
+        (DivOverflow)       { exit 98i32; },
+        (StackExhausted)    { exit 106i32; },
+        (MachineFault)      { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (LimitViolated)     { exit 109i32; },
+        (*)                 { exit 99i32; }
+    }
+    exit 9i32;
+};

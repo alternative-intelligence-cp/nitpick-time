@@ -195,9 +195,11 @@ against the summary line rather than left to review.
   evidence about both — and about `src/span/`'s `Instant` since cycle 0.2.0,
   its `Timestamp` since 0.2.1, the conversions between a `Timestamp` and its
   civil reading since 0.2.2, and the `Duration` interop since 0.2.3 — and
-  about `src/host/`'s clocks since 0.3.0; the other two `src/` directories
-  are still placeholders, so nothing here converts a time to a zone, or
-  between a time and text. *(It said three placeholders until cycle 0.3.0,
+  about `src/host/`'s clocks since 0.3.0, and `src/fmt/`'s layout type since
+  0.4.0, which nothing formats or parses with yet; the other `src/` directory,
+  `src/zone/`, is
+  still a placeholder, so nothing here converts a time to a zone, or
+  between a time and text. *(It said two placeholders until cycle 0.4.0, three until cycle 0.3.0,
   "a timestamp to a date" too until cycle 0.2.2, and four placeholders until
   cycle 0.2.0. This read "there is none yet; `src/` is
   placeholders" for two subcycles after `src/core/` landed — C6. And until

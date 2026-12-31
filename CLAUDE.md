@@ -211,8 +211,8 @@ descriptor an `OwnedFd` closed by its drop on every path — or `NotFound`,
 0.5's and 0.6's, so the lookup is the caller's, `zone_by_name` at 0.6, which
 refuses a rule string and the empty `TZ` as names no table holds; `host`
 imports nothing from `zone` and raises nothing, and still owes **11** arms,
-the umbrella **13**, re-exporting 84 <!-- [[sweep: lib_reexports=84]] -->
-names (TM-256). **Its tests make their own machine** (TM-255, `TESTING.md`
+the umbrella **13**, re-exporting 91 <!-- [[sweep: lib_reexports=91]] -->
+names since cycle 0.4.0's seven for the layout type, 84 until then (TM-256). **Its tests make their own machine** (TM-255, `TESTING.md`
 V-1m): `tests/unit/system_zone_etc.npk` enters a user and a mount namespace of
 its own and mounts an empty `tmpfs` over `/etc`, by its own syscalls, and asks
 thirty machines in one run — none of the three, a dangling link, a regular

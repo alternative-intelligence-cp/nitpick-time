@@ -60,7 +60,7 @@ answer on every machine.
 > runs against the machine in a program and against readings a test sets.
 > Since cycle 0.4.0 `src/fmt/` holds the layout type: a date's written form as
 > a value built part by part in code, never read from a pattern string, which
-> answers whether it could be parsed. **Nothing formats or parses with one
+> says so when it could not be parsed. **Nothing formats or parses with one
 > yet**: those are the next steps of this cycle. Zones are still a
 > placeholder, replaced by the cycle
 > [`meta/roadmap/ROADMAP.md`](meta/roadmap/ROADMAP.md) names. The specification

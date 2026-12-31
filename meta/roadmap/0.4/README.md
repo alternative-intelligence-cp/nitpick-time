@@ -54,7 +54,7 @@ means writing a parser with nothing to feed it.
 |---|---|---|
 | 0.4.0a | **The adoption of compiler `2e1cb4a`** — landing 140, the libraries' one re-pin, by the author's word of 2026-10-22, two pins on from cycle 0.3's `7e91730` (landings 104 … 140): each view landing 128 ties to its owner in a block of its own, `probe19` asking the `Copy` judgement of `Bytes`, and `bytes_view`'s answer the read-only view — at the old pin first, which sees no difference; then the pin's own moves — part E's refused numeral, a held view and an orphan impl each a refusal asserted, TM-171's `fixed Weekday[7]` table weighed again and declined, the adoption list below each measured — and CI pinned, its LLVM asset's digest checked before it is unpacked — **[`0.4.0a.md`](0.4.0a.md)**, planned and rehearsed 2026-10-22 at both pins; it runs before 0.4.0 | the tree green at `2e1cb4a` |
 | 0.4.0b | **The adoption of compiler `84f79d41`** — landing 177d2v (W-31), the next re-pin after 0.4.0a's `2e1cb4a`, carrying landings 141 … 177d2v: the fifteen `NITPICK-BORROW-011` sites of `src/` (`bytes.npk` 6, `host.npk` 9), each censused against Addendum E's four conditions of a `wild` crossing and re-spelt on the buffer's own checked access, or crossed under a check that fails closed; the probes' 29 sites each read SUBJECT or INCIDENTAL (rule 177) and re-spelt or re-baselined; the suites' PASS and FAIL counts at the new pin; and CI pinned, its LLVM asset still held to its digest — **[`0.4.0b.md`](0.4.0b.md)**, **planned 2026-12-16, not run** (a quiet machine: no compiler was run by the planner) *(run and DONE 2026-12-17, TM-266 … TM-270: `f91125a`, `ff46a35`, `f81df6f`, `1900bff`, `e44f30d`, the record `a1f02ed` and this commit; 154 units at `84f79d41`, 152 passed where a namespace is refused)*; it runs before 0.4.0 | the tree measured at `84f79d41`, and every refused site dispositioned |
-| 0.4.0c | **The adoption of compiler `374cc0bb`** — landings F440 and F541 over the `f3143f65` of 2026-12-24 (`0d73c5e`), time alone: the unchanged tree measured at both pins, CI pinned, no code moved — **[`0.4.0c.md`](0.4.0c.md)**, planned 2026-12-31; it runs before 0.4.0 | the tree green at `374cc0bb` |
+| 0.4.0c | **The adoption of compiler `374cc0bb`** — landings F440 and F541 over the `f3143f65` of 2026-12-24 (`0d73c5e`), time alone: the unchanged tree measured at both pins, CI pinned, no code moved — **[`0.4.0c.md`](0.4.0c.md)**, planned and DONE 2026-12-31; it runs before 0.4.0 | the tree green at `374cc0bb` |
 | 0.4.0 | **The layout type** — `FmtPart`, `Layout`, `layout_validate` — **[`0.4.0.md`](0.4.0.md)**, written at cycle 0.3's close at `7e91730` (its §8 says whether it was rehearsed); its §1 is re-measured at `2e1cb4a` over 0.4.0a's tree before it is dispatched, by the list in `0.4.0a.md` §7 | a layout is a value the type checker sees |
 | 0.4.1 | **The printer** — `format_with`, and the named emitters | goldens for every format |
 | 0.4.2 | **The parser** — `parse_with`, the named parsers, `Parsed`, `ParseError` | every format read back |
@@ -87,9 +87,9 @@ means writing a parser with nothing to feed it.
 
 ### 0.4.0c — the adoption of compiler `374cc0bb`
 *(Planned 2026-12-31, `0.4.0c.md`. It carries the list "The adoption, when the pin moves", below.)*
-- [ ] the unchanged tree measured at both pins: the suite, every `.npk` a root, what `npkc` prints, the emissions, and the adoption list item by item
-- [ ] CI pinned to `374cc0bb`, its emission row the pin's, and the harness's notes of the compiler files it mirrors
-- [ ] the full suite green at the new pin over the committed tree, and the record
+- [x] the unchanged tree measured at both pins: the suite, every `.npk` a root, what `npkc` prints, the emissions, and the adoption list item by item — `4955920`, `0.4.0c.md` §1: 154 units green at each; 171 files with the same exit and the same messages; 110 of 119 emissions identical and nine test programs with one uncalled function two lines longer (DEF-471)
+- [x] CI pinned to `374cc0bb`, its emission row the pin's, and the harness's notes of the compiler files it mirrors — `c989e19`: the emission step exits 0 on this build, and 1 on the old pin's build and on the old row
+- [x] the full suite green at the new pin over the committed tree, and the record — this commit: `GREEN -- 154 unit(s), 0 failures; 4 pending`
 
 ### 0.4.0 — the layout type
 *(Restated 2026-10-15, at cycle 0.3's close, to `0.4.0.md`'s drafted decisions, PD-149 … PD-154. The instrument's item moves first, in a commit of its own, and says where and what it reads — the first question above, which PD-149 answers; `Layout`'s fields, its pool and its release are named; construction never fails, as F-4's `drop` requires; and `layout_validate` is F-7's answer, a predicate. The rest keep their words.)*
@@ -229,6 +229,8 @@ its digest before it is unpacked. The next re-pin owes the list again, from
 0.4.0a's rows of the landings past `2e1cb4a`, §1.)*
 
 *(Carried by 0.4.0b, the adoption of compiler `84f79d41`, 2026-12-17 — the list above is read again at the pin after it, and gains: **7** a managed header's `.ptr` counted by its own `.len` only, the compiler's `wild` door (D-223), is a language constraint now — `CLAUDE.md`'s list of them — and the census of `NITPICK-BORROW-011` over `src/` and its importers is read again, zero at this pin (TM-266 … TM-268); **8** the compiler seat's `BUILTIN_REFERENCE.md` row at l.262, which says `.ptr` with `#ptr_add<T>` and `<-` is the access at another width, while the door refuses a header's `.ptr` handed to `#ptr_add` uncast — the row and the door disagree for a reader following the row, the compiler seat's (the plan's §9); **9** `0.4.0.md`'s §1, written at `7e91730`, is re-measured at `84f79d41` over this tree before 0.4.0 is dispatched. Item 1's nine sites are four now, `vec.npk`'s, and item 6's pin is `84f79d41`'s.)*
+
+*(Carried by 0.4.0c, the adoption of compiler `374cc0bb`, 2026-12-31 — `0.4.0c.md` §1.4, each item measured at both pins: none moved the tree. Item 8 is closed, the row corrected in the compiler before `f3143f65`. Item 9, `0.4.0.md`'s §1, is owed at `374cc0bb` now.)*
 
 ## Gate
 

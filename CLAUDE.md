@@ -17,7 +17,9 @@ Cycle 0.4, formatting and parsing, is in progress: 0.4.0a, the adoption of
 compiler `2e1cb4a`, DONE (2026-10-22), and 0.4.0, the layout type, next — its
 §1 re-measured at the new pin first *(0.4.0b, the adoption of compiler
 `84f79d41`, DONE (2026-12-17) in between: its §1 is re-measured at that pin
-first, over this tree)*.
+first, over this tree)* *(and 0.4.0c, the adoption of compiler `374cc0bb`, DONE
+(2026-12-31): no code moved, 154 units green at both pins, CI pinned; 0.4.0's §1
+is re-measured there.)*.
 Cycle 0.2 CLOSED (2026-10-02), archived at `meta/roadmap/done/0.2/` — instants and timestamps:
 `Instant` and its two clocks, `Timestamp` and its one constructor, the
 conversions to and from the civil scale in UTC with their exhaustive gate on

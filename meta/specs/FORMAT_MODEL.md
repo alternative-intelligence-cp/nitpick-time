@@ -106,8 +106,10 @@ once when it is done with, `drop layout_free(@l);`.
   reads it**: the formatter refuses one whose `refused` is set, and the parser one
   for which `layout_validate` answers false, each with a test of that branch.
 - **A layout is released by `layout_free`, once** (TM-276). One never released exits
-  96, `WildLeak`. The type does not stop a second free, or a push after one; the
-  runtime does, exit 95.
+  96, `WildLeak`. The type does not stop a second free, or a push after one. The
+  runtime stops either, exit 95, while the block is still free, and has nothing to
+  trap on once the block has been handed out again: a layout is not used after its
+  release.
 
 *(Amended at cycle 0.4.0. Until then the fields carried no qualifier and there was
 no `refused`, the comment on `Literal` said "index into the layout's own text
@@ -135,8 +137,11 @@ construction rather than at every use.
 *(Read at cycle 0.4.0, TM-275: `layout_validate = bool(Layout:l) never fails`, and
 its false is the refusal, asked once by the code that builds the layout. The
 variable-width numeric parts are three, `YearExpanded`, `NanosAuto` and
-`UnixSecs`; any other part between two of them separates them, a literal or not.
-And it answers false for a layout that refused a step, F-4's `refused`.)*
+`UnixSecs`. It answers false for a layout that refused a step too, F-4's `refused`.
+**It asks about neighbours only**: a fixed-width numeric part between two of them,
+or a literal that is itself a digit, is let through, and such a text can be read
+two ways, `1111111` by `UnixSecs`, `Month2`, `UnixSecs` for one. Whether those are
+refused is settled before cycle 0.4.2 parses with a layout.)*
 
 ---
 

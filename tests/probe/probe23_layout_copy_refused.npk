@@ -10,7 +10,7 @@
 // copy where it is written. THE REFUSAL IS THE ASSERTION (B-7).
 //
 // WHAT IT DOES NOT ASK: a layout freed twice through the ONE name it has, which
-// the type allows and the runtime stops -- `tests/unit/layout_free_twice.npk`.
+// the type allows (`tests/unit/layout_free_twice.npk`, TM-276).
 mod:probe23_layout_copy_refused;
 
 use "../../src/lib.npk".*;

@@ -2907,7 +2907,9 @@ def check_no_format_string(tree, exempt=None, **_):
     `fixed` or not, a pointer to one or an optional of one -- is an argument of
     a copy or a length. A text read through a second binding is a finding too,
     since binding it is a use outside the five. What this cannot see: a pattern
-    that is no parameter, held in a `fixed` table -- F-1's tables are review's.
+    that is no parameter, held in a `fixed` table -- F-1's tables are review's --
+    and a text reached another way: a copy read back, or one inside a `Bytes`, a
+    struct or an array. TM-271 names the shapes that were run.
 
     `exempt` is a parameter for the reason `check_no_view_returns`' is.
     """

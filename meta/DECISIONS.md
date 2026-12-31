@@ -9624,13 +9624,14 @@ on reuse timing. That is by reading, and no program was written for it.
 
 `layout_validate` after a free reads no freed byte: `vec_free` sets the count to 0,
 so its loop does not start, and it answers as for a layout with no parts
-(`layout_build.npk`'s 21), or false still if a step had been refused. That no byte is read is by reading the two functions;
-the unit shows the answer.
+(`layout_build.npk`'s 21), or false still if a step had been refused.
+That no byte is read is by reading the two functions; the unit shows the answer.
 
 **A form not weighed in the plan**: `layout_free = NIL(move Layout:l)`, after which
 the compiler refuses any use of the layout. In a scratch copy it compiles, and
-`layout_build.npk` with every release written `layout_free(move(a))` exits 0 on
-both legs. It would close both misuses where they are written. It changes an
+`layout_build.npk` exits 0 on both legs with every release written
+`layout_free(move(a))` and its exit-21 line gone, which reads a released layout and
+is `NITPICK-MOVE-001` there. It would close both misuses where they are written. It changes an
 accepted signature, so it is asked and not made.
 
 *Alternatives declined:* **a release in the language** — there is none for `wild`

@@ -36,7 +36,7 @@
 // WHAT WILL NEVER EXIST HERE: a format string. No `strftime`, no
 // `layout_from_pattern` (TM-009, TM-023) -- a layout is a TYPED VALUE.
 // `check_no_format_string` holds every text parameter in `src/` outside
-// `src/host/` to a copy or its length; what it does not see is TM-271's list.
+// `src/host/` to a copy or its length; TM-271 names shapes it does not see.
 mod:fmt;
 
 use "../core/vec.npk".Vec;

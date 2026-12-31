@@ -18,7 +18,8 @@
 //     18  two variable-width numeric parts side by side were let through
 //     19  two with a literal between them were refused
 //     20  one part more was kept by `layout_lit`
-//     21  a layout just freed did not read as an empty one
+//     21  a layout just freed did not read as an empty one -- the one place
+//         that reads a released layout, on purpose, to hold TM-276's reading
 //     96  a layout was not released (`WildLeak`)
 //
 // WHAT NO UNIT OF CYCLE 0.4.0 CAN SEE, because nothing reads the pool yet: a

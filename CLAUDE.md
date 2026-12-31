@@ -979,8 +979,8 @@ what to do when a cross-stream gate is not ready yet.
   `layout_from_pattern`. A layout is a typed value, and
   `check_no_format_string` makes adding one a red run **since cycle 0.4.0**: a
   function of `src/` outside `src/host/` copies a text parameter or measures
-  it, and does nothing else with it (TM-271, which lists the shapes it does not
-  see: a copy read back, a text inside a `Bytes` or a struct). *(It was a `PENDING` name until
+  it, and does nothing else with it (TM-271, which names shapes it does not
+  see, a copy read back and a text inside a `Bytes` or a struct among them). *(It was a `PENDING` name until
   then, and nothing enforced the rule: the cycle audit's C8.)*
 - **No dependencies** (TM-027). Not the compiler's `src/`, not its `lib/`, not
   `nitpick-parse`, not `/usr/share/zoneinfo`.

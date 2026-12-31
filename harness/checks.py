@@ -724,6 +724,8 @@ def limits_names(tree):
 # nothing, so this reader reads what it read.)
 # (AND AGAIN AT `f3143f65`, 2026-12-24, the re-pin from `934cb5c2`: the same four files are unchanged
 # between `934cb5c2` and `f3143f65`: the same `diff --stat` over `934cb5c2 f3143f65` prints nothing.)
+# (AND AGAIN AT `374cc0bb`, 2026-12-31, cycle 0.4.0c: the same four files are unchanged between
+# `f3143f65` and `374cc0bb`: the same `diff --stat` over `f3143f65 374cc0bb` prints nothing.)
 #
 # WHY, MEASURED AT CYCLE 0.2.3a's PLANNING. The pattern below the line read a
 # literal as four or more DECIMAL digits not after a letter, a digit, `_` or
@@ -1382,6 +1384,11 @@ def check_raw_index(tree, **_):
 # `BUILTIN_REFERENCE.md` moves in one cell only: `buffer_new`'s description (l.262, a correction at
 # landing 177d2v2's record); its name, signature and other cells, and the 76 rows, are as they were,
 # so the list is as it was.)
+# (AND AGAIN AT `374cc0bb`, 2026-12-31, cycle 0.4.0c: `builtins.npk`, `BUILTIN_REFERENCE.md` and
+# `prelude_names.npk` are unchanged between `f3143f65` and `374cc0bb`. `prelude.npk` gains four lines
+# in the body of `text_read_line`, which holds a `Reader`'s count to its block (DEF-466), and
+# `prelude_source.npk` is generated from it; the prelude's public declarations are the same, so the
+# list is as it was.)
 # The asynchronous prelude names that do and are not on it are named in
 # `check_purity`'s docstring below, with where each is read: a call of one is
 # legal only in an `async func`, which `check_call_edges` refuses in `src/`

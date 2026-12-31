@@ -76,6 +76,9 @@ meta/specs/LEXICAL_REFERENCE.md` prints nothing, so nothing below moved.
 AND AGAIN AT `f3143f65` (2026-12-24, the re-pin from `934cb5c2`): the same four files are
 unchanged between `934cb5c2` and `f3143f65`: the same `diff --stat` over `934cb5c2
 f3143f65` prints nothing, so nothing below moved.
+AND AGAIN AT `374cc0bb` (2026-12-31, cycle 0.4.0c): the same four files are unchanged
+between `f3143f65` and `374cc0bb`: the same `diff --stat` over `f3143f65 374cc0bb`
+prints nothing, so nothing below moved.
 
   * THE TEXT IS BYTES. `read()` maps each byte to one character (latin-1), so
     every offset is the compiler's byte offset, `\\n` (byte 10) is the only

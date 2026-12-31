@@ -11,7 +11,7 @@
 # ============================================================================
 # THE TWO CONDITIONS THIS FILE EXISTS TO WRITE DOWN
 # ============================================================================
-# A green run here may be read as "ntime builds against compiler f3143f65" only
+# A green run here may be read as "ntime builds against compiler 374cc0bb" only
 # because BOTH of the following are stated AND enforced below. Either one
 # missing and the claim is weaker than it sounds.
 #
@@ -300,7 +300,7 @@ permissions:
   contents: read
 
 env:
-  # ../BOARD.md's pinned toolchain, by FULL sha. `f3143f65` is the short form
+  # ../BOARD.md's pinned toolchain, by FULL sha. `374cc0bb` is the short form
   # used in the roadmap and in the transcripts.
   #
   # THIS PIN WAS `0dfddac` UNTIL CYCLE 0.0.6 AND THE COMMENT ABOVE WAS FALSE
@@ -368,8 +368,8 @@ env:
   # this file at the plan's rehearsal, takes the same text as a string. A
   # quoted value is its text, whatever its characters, so the commit and the
   # three digests are quoted too (cycle 0.3.2a's record).
-  NITPICK_COMMIT: "f3143f6549a9680c60dab31c4f8e60c7b2386e7b"
-  NITPICK_COMMIT_SHORT: "f3143f65"
+  NITPICK_COMMIT: "374cc0bb8cfb4dd0bc9c122513d99e45252c2e63"
+  NITPICK_COMMIT_SHORT: "374cc0bb"
   # nitpick.toml [toolchain] llvm. Condition (1) above. 20.1.2 until cycle
   # 0.3.2a: the upstream release tarball of 20.1.8 is the asset the install step
   # below names, as it named 20.1.2's.
@@ -381,10 +381,11 @@ env:
   # release workflow attests (meta/research/llvm-release-asset.md). The install
   # step holds the download to it before unpacking, and the cache key names it.
   LLVM_TARBALL_SHA256: "1ead36b3dfcb774b57be530df42bec70ab2d239fbce9889447c7a29a4ddc1ae6"
-  # The digests of the artefacts the workbench pins, from
-  # ../.internal/toolchain/f3143f65/SHA256SUMS. Reported against CI's own, never
-  # asserted -- see the step that uses them for why.
-  NPKC_SHA256_WORKBENCH: "d121b69a74e589deb64c1c44b05a2d7da934193867f02a35ab3116368ebf8df5"
+  # The digests of the artefacts the workbench pins. At this pin they are
+  # landing F541's own build's, whose `src/` and `runtime/` are `374cc0bb`'s
+  # (from ../.internal/toolchain/<pin>/SHA256SUMS until then). Reported against
+  # CI's own, never asserted -- see the step that uses them for why.
+  NPKC_SHA256_WORKBENCH: "58cc4291ea8c51f24402fda2dc0a3060f3c8c7e25599c959eee6f3b80615a6de"
   NPKRT_SHA256_WORKBENCH: "9720172130fe5f21658a1e835e14b9dfa24f710fb876ffce76e91e43ea97ff13"
   # THE EMISSION AT THAT COMMIT: DERIVED, NOT FROM `PIN.md` (the pin's PIN.md
   # states no `npkc.ll` row). Since cycle 0.4.0b (2026-12-17) the row is the one
@@ -402,8 +403,11 @@ env:
   # the derived 40,468,808 B (run 50507859136), so the assert failed on the row, not on the compiler.
   # AND AT THE RE-PIN TO `f3143f65` (2026-12-24): the row is `f3143f65`'s BUILD-road row, from the staged
   # toolchain's `LADDER.txt` (equal to `PIN.md`'s), copied by script; the note above is the re-pin before.
-  NPKC_LL_SHA256: "65d94846d854989d0db91d3b7d2a0ec87a54f3882c8211a6808c61288b6cac19"
-  NPKC_LL_BYTES: 41762751
+  # AND AT THE RE-PIN TO `374cc0bb` (2026-12-31, cycle 0.4.0c): the row is landing F541's build ladder's. From F541's
+  # last code commit to `374cc0bb` only `CLAUDE.md` and `meta/` moved, and the first build made at `374cc0bb` itself,
+  # by this file's own road, printed the same bytes (`meta/roadmap/0.4/0.4.0c.md` section 1.1).
+  NPKC_LL_SHA256: "31d899c566849f8e892cb79d47076b7f87964defffe71cc67b4e224a6d41d92a"
+  NPKC_LL_BYTES: 42015411
 
 jobs:
   build:

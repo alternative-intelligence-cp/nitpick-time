@@ -142,14 +142,15 @@ path  = "tests/probe"
 #   `parse`   HAS NO ENTRY BY DESIGN, not by omission (TM-123). It is a
 #             WHOLE-TREE stage: `BUILD.md` §3's Directory column for it reads
 #             "every `.npk` in the tree", and that is where its value is — of
-#             the 179 files here [[sweep: npk_total=179]] (171 until cycle 0.4.0's
+#             the 183 files here [[sweep: npk_total=183]] (179 until cycle 0.4.1's
+#             printer added two goldens and two units; 171 until cycle 0.4.0's
 #             layout type added three units and five probes; 169 until cycle 0.4.0b's step 4b wrote `case1b` and `case5b`; 166 until cycle 0.4.0b's step 4
 #             added `probe03b` and two crossed defect rows, 165 until cycle
 #             0.4.0b's one unit, 163 until cycle
 #             0.4.0a's two probes, 159 until cycle
 #             0.3.3's double and its three tests, 152, 151 and 150
 #             until cycle 0.3.2's three steps, 149 until 0.3.0, 147 until 0.2.4b), 43 are put in front of the compiler
-#             by nothing else (cycle 0.4.0: 179 - 8 - 123 - 3 - 1 - 1 = 43, one
+#             by nothing else (cycle 0.4.1: 183 - 8 - 127 - 3 - 1 - 1 = 43; cycle 0.4.0: 179 - 8 - 123 - 3 - 1 - 1 = 43, one
 #             fewer since the library build reaches `src/fmt/fmt.npk`; cycle 0.4.0b, step 6b, 2026-12-17, from step 7's parse
 #             stage by `harness/run.py`'s formula: 171 - 7 - 115 - 3 - 1 - 1 = 44; 40 until
 #             cycle 0.4.0b's steps 4 and 4b wrote four crossed defect rows; 41 until cycle 0.3.0, when the library build
@@ -176,11 +177,11 @@ path  = "tests/probe"
 #             the struct literal, TM-218 -- and so do cycle 0.2.1's six,
 #             `probe20c` ... `probe20f` and `probe21`/`probe21b`, TM-221 --
 #             so this directory is still empty.)
-#   `golden`  IMPLEMENTED, and `tests/golden/` is empty: nothing formats
-#             anything yet. Exercised by `selfcheck.py` case 4. Its entry
-#             arrives with `fmt` at cycle 0.4. (It has an entry since cycle
-#             0.3.3, below the conformance entry: the double's transcript is
-#             its first member, TM-262, and cycle 0.4's formats join it.)
+#   `golden`  HAS AN ENTRY SINCE CYCLE 0.3.3, below the conformance entry: the
+#             double's transcript, TM-262, and since cycle 0.4.1 the printer's
+#             two. Until cycle 0.3.3 this line read "IMPLEMENTED, and `tests/golden/` is
+#             empty: nothing formats anything yet". Exercised by `selfcheck.py`
+#             case 4 too.
 #   `sweep`   HAS AN ENTRY SINCE CYCLE 0.1.2, below the unit tests. Until
 #             then this line read "IMPLEMENTED, and `tests/unit/sweep/` is
 #             empty", and `--quick` had nothing to skip.
@@ -275,8 +276,8 @@ path  = "tests/conformance"
 # two legs must print the same bytes as each other (`BUILD.md` §3). Its first
 # member is the double's transcript: a clock-dependent behaviour driven
 # through a fixed sequence on `tests/double/`'s `FakeHost`, the cycle 0.3
-# README's demonstration that it is reproducible; cycle 0.4's formats join
-# it, a golden per format.
+# README's demonstration that it is reproducible; and since cycle 0.4.1
+# the printer's two, every named format and every part of a layout.
 [[test]]
 name  = "golden"
 stage = "golden"

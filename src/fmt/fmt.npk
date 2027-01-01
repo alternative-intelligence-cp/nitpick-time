@@ -1,13 +1,14 @@
 // Formatting and parsing -- cycle 0.4.0: the layout type (`FORMAT_MODEL.md`
-// §3, F-4 and F-7).
+// §3, F-4 and F-7) -- and cycle 0.4.1: the printer (§2, §3 and §5).
 //
 // WHAT IS HERE: `FmtPart`, the thirty parts of a layout; `Layout`, a value
 // holding them and its own text pool; `layout_new`, `layout_push`,
-// `layout_lit`, `layout_validate` and `layout_free`. The formatter and the
-// parser that read a layout are cycle 0.4.1's and 0.4.2's.
+// `layout_lit`, `layout_validate` and `layout_free`; `format_with` and
+// `format_with_offset`, which write a layout; and the eleven named formats,
+// `to_rfc3339` ... `to_unix_secs`. The parser is cycle 0.4.2's.
 //
 // WHAT IT MAY IMPORT: `zone`, `span`, `cal` and `core` (`BUILD.md` B-17) --
-// `core` alone today.
+// all but `zone` today, which has nothing to give until cycle 0.6.
 //
 // CONSTRUCTION NEVER FAILS, AND A STEP A LAYOUT CANNOT TAKE IS RECORDED: F-4's
 // own example calls `layout_push` and `layout_lit` by `drop`, which only a
@@ -37,6 +38,18 @@
 // `src/host/` to a copy or its length; TM-271 names shapes it does not see.
 mod:fmt;
 
+use "../span/span.npk".Timestamp;
+use "../span/span.npk".timestamp_of;
+use "../span/span.npk".timestamp_to_utc;
+use "../cal/cal.npk".ETimeValue;
+use "../cal/cal.npk".CivilDate;
+use "../cal/cal.npk".CivilTime;
+use "../cal/cal.npk".CivilDateTime;
+use "../cal/cal.npk".date_to_days;
+use "../cal/cal.npk".day_of_year;
+use "../cal/cal.npk".iso_week_year;
+use "../cal/cal.npk".iso_week_number;
+use "../cal/cal.npk".iso_weekday;
 use "../core/vec.npk".Vec;
 use "../core/vec.npk".vec_init;
 use "../core/vec.npk".vec_push;
@@ -45,10 +58,18 @@ use "../core/vec.npk".vec_free;
 use "../core/bytes.npk".Bytes;
 use "../core/bytes.npk".bytes_init;
 use "../core/bytes.npk".bytes_push;
+use "../core/bytes.npk".bytes_extend;
 use "../core/bytes.npk".bytes_extend_str;
+use "../core/bytes.npk".bytes_put_int;
 use "../core/bytes.npk".bytes_len;
 use "../core/bytes.npk".bytes_view;
 use "../core/limits.npk".NTIME_PARSE_MAX;
+use "../core/limits.npk".NTIME_YEAR_MAX;
+use "../core/limits.npk".NTIME_SECS_MIN;
+use "../core/limits.npk".NTIME_SECS_MAX;
+use "../core/limits.npk".NTIME_SECS_PER_DAY;
+use "../core/limits.npk".NTIME_OFFSET_MIN;
+use "../core/limits.npk".NTIME_OFFSET_MAX;
 
 pub enum:FmtPart = {
     Literal(uint16);        // the byte offset of its entry in the layout's own text pool
@@ -177,5 +198,493 @@ pub func:layout_validate = bool(Layout->:l) never fails {
 
 pub func:layout_free = NIL(move Layout:l) never fails {
     drop vec_free(@l.parts);
+    pass NIL;
+};
+
+// ===========================================================================
+// THE PRINTER (cycle 0.4.1; `FORMAT_MODEL.md` §2, §3 and §5)
+// ===========================================================================
+//
+// EVERY EMITTER WRITES INTO THE CALLER'S SINK AND HANDS BACK NO TEXT (F-10).
+//
+// A REFUSED CALL WRITES NOTHING. Whatever can be refused is asked before the
+// first byte is written, so a sink a caller is filling with many rows never
+// holds half of one (TM-278). That is why the writers below are all
+// `never fails`, and why `format_with` walks its layout twice.
+//
+// NO EMITTER ALLOCATES PER FIELD (F-11): a number goes through a stack array and
+// a name is a literal, so the one allocation is the sink's own growth, in
+// `bytes_reserve`. `check_emitters_allocate_nothing` reads that in the
+// library's emission.
+//
+// A FRACTION IS CUT, NEVER ROUNDED (F-12), and a format with no fraction cuts
+// all of it. `nanos` is never negative, so before 1970 too the second written
+// is the one the instant lies in.
+
+// `v` in exactly `width` digits, zeros in front.
+//
+// `requires v >= 0 && v < 10^width && width >= 1 && width <= 9`
+//
+// Every caller asks the range first, or passes a sealed field that holds it. The
+// two belts are here because the answer to a caller that did not would be
+// another time than the one it was given: a controlled stop instead (S-15c),
+// before a byte is written. `x % 10i64` is in 0 ... 9 for an `x` that is not
+// negative, which is the narrowing's range check (S-15b).
+func:put_digits = NIL(Bytes->:sink, int64:v, int64:width) never fails {
+    if (v < 0i64) { #unreachable(); }
+    uint8[9]:digits = [48u8, 48u8, 48u8, 48u8, 48u8, 48u8, 48u8, 48u8, 48u8];
+    int64:x = v;
+    int64:i = width;
+    while (i > 0i64) decreases i {
+        i = i - 1i64;
+        digits[i] = 48u8 + ((x % 10i64) =>! uint8);
+        x = x / 10i64;
+    }
+    if (x != 0i64) { #unreachable(); }
+    int64:j = 0i64;
+    while (j < width) decreases width - j {
+        drop bytes_push(sink, digits[j]);
+        j = j + 1i64;
+    }
+    pass NIL;
+};
+
+// THE ENGLISH NAMES (F-8, F-9), 1 to 12 and, Monday first, 1 to 7 (C-7). Each
+// answer is a literal: it owns nothing and allocates nothing. No table, because
+// a `fixed` table may not hold a `string` (S-19b).
+func:month_text = string(int64:m) never fails {
+    pick (m) {
+        (1i64)  { pass "January"; },
+        (2i64)  { pass "February"; },
+        (3i64)  { pass "March"; },
+        (4i64)  { pass "April"; },
+        (5i64)  { pass "May"; },
+        (6i64)  { pass "June"; },
+        (7i64)  { pass "July"; },
+        (8i64)  { pass "August"; },
+        (9i64)  { pass "September"; },
+        (10i64) { pass "October"; },
+        (11i64) { pass "November"; },
+        (12i64) { pass "December"; },
+        (*)     { #unreachable(); }
+    }
+    #unreachable();
+};
+
+func:weekday_text = string(int64:wd) never fails {
+    pick (wd) {
+        (1i64) { pass "Monday"; },
+        (2i64) { pass "Tuesday"; },
+        (3i64) { pass "Wednesday"; },
+        (4i64) { pass "Thursday"; },
+        (5i64) { pass "Friday"; },
+        (6i64) { pass "Saturday"; },
+        (7i64) { pass "Sunday"; },
+        (*)    { #unreachable(); }
+    }
+    #unreachable();
+};
+
+// The first three letters: every English abbreviation RFC 5322 and RFC 9110
+// name is its name's first three.
+func:put_month_abbr = NIL(Bytes->:sink, int64:m) never fails {
+    string:name = raw month_text(m);
+    drop bytes_extend(sink, string_bytes(name)[0i64...3i64]);
+    pass NIL;
+};
+
+func:put_weekday_abbr = NIL(Bytes->:sink, int64:wd) never fails {
+    string:name = raw weekday_text(wd);
+    drop bytes_extend(sink, string_bytes(name)[0i64...3i64]);
+    pass NIL;
+};
+
+// A year in four digits, or expanded: a sign, always, and six digits, F-3's own
+// `+012026` (TM-279). ISO 8601 asks the parties to agree on the number of digits
+// added; two is this library's.
+func:year_in_four = bool(int64:y) never fails {
+    pass ((y >= 0i64) && (y <= NTIME_YEAR_MAX));
+};
+
+func:put_year_expanded = NIL(Bytes->:sink, int64:y) never fails {
+    if (y < 0i64) {
+        drop bytes_push(sink, 45u8);                // '-'
+        drop put_digits(sink, 0i64 - y, 6i64);
+        pass NIL;
+    }
+    drop bytes_push(sink, 43u8);                    // '+'
+    drop put_digits(sink, y, 6i64);
+    pass NIL;
+};
+
+// `-MM-DD`, after either year.
+func:put_month_day = NIL(Bytes->:sink, CivilDate:cd) never fails {
+    drop bytes_push(sink, 45u8);
+    drop put_digits(sink, cd.month => int64, 2i64);
+    drop bytes_push(sink, 45u8);
+    drop put_digits(sink, cd.day => int64, 2i64);
+    pass NIL;
+};
+
+// `YYYY-MM-DD`, for a year `year_in_four` holds of.
+func:put_date = NIL(Bytes->:sink, CivilDate:cd) never fails {
+    drop put_digits(sink, cd.year => int64, 4i64);
+    drop put_month_day(sink, cd);
+    pass NIL;
+};
+
+// `hh:mm:ss`
+func:put_clock = NIL(Bytes->:sink, CivilTime:ct) never fails {
+    drop put_digits(sink, ct.hour => int64, 2i64);
+    drop bytes_push(sink, 58u8);                    // ':'
+    drop put_digits(sink, ct.minute => int64, 2i64);
+    drop bytes_push(sink, 58u8);
+    drop put_digits(sink, ct.second => int64, 2i64);
+    pass NIL;
+};
+
+// F-12's shortest fraction that loses nothing: no byte at all for a whole
+// second, else the decimal point and 3, 6 or 9 digits. THE POINT IS PART OF IT,
+// because whether there is one depends on the value; `Nanos3`, `Nanos6` and
+// `Nanos9` are digits alone, and a layout writes the point it wants before them
+// (TM-279).
+func:put_fraction = NIL(Bytes->:sink, int64:nanos) never fails {
+    if (nanos == 0i64) { pass NIL; }
+    drop bytes_push(sink, 46u8);                    // '.'
+    if ((nanos % 1000000i64) == 0i64) {
+        drop put_digits(sink, nanos / 1000000i64, 3i64);
+        pass NIL;
+    }
+    if ((nanos % 1000i64) == 0i64) {
+        drop put_digits(sink, nanos / 1000i64, 6i64);
+        pass NIL;
+    }
+    drop put_digits(sink, nanos, 9i64);
+    pass NIL;
+};
+
+// An offset a text can carry: in `ZONE_MODEL.md` Z-19's range, and a whole
+// number of minutes, because every format here ends at the minute. One with
+// seconds -- a local mean time's -- is refused and not rounded: rounded, the
+// text would name another instant.
+func:offset_in_range = bool(int64:offset_secs) never fails {
+    pass ((offset_secs >= NTIME_OFFSET_MIN) && (offset_secs <= NTIME_OFFSET_MAX));
+};
+
+func:offset_in_minutes = bool(int64:offset_secs) never fails {
+    pass ((raw offset_in_range(offset_secs)) && ((offset_secs % 60i64) == 0i64));
+};
+
+// `+hh:mm`, or `+hhmm`, for an offset `offset_in_minutes` holds of. ZERO IS `+`:
+// `-00:00` says the local offset is not known, and a caller that gave one knows it.
+func:put_offset = NIL(Bytes->:sink, int64:offset_secs, bool:colon) never fails {
+    int64:mins = offset_secs / 60i64;
+    if (mins < 0i64) {
+        drop bytes_push(sink, 45u8);
+        mins = 0i64 - mins;
+    } else {
+        drop bytes_push(sink, 43u8);
+    }
+    drop put_digits(sink, mins / 60i64, 2i64);
+    if (colon) { drop bytes_push(sink, 58u8); }
+    drop put_digits(sink, mins % 60i64, 2i64);
+    pass NIL;
+};
+
+// THE READING A CLOCK `offset_secs` AHEAD OF UTC SHOWS AT `t`. Refused when the
+// offset is out of range or not whole minutes (`ValueFault.OffsetRange`), and
+// when the reading leaves the calendar's years (`YearRange`), which an offset can
+// do within eighteen hours of either end. The sum cannot overflow: both are
+// bounded, `t`'s by its type.
+func:local_reading = CivilDateTime(Timestamp:t, int64:offset_secs) {
+    if (!(raw offset_in_minutes(offset_secs))) { fail ETimeValue; }   // OffsetRange
+    Timestamp:shifted = relay timestamp_of(t.secs + offset_secs, t.nanos => int64);
+    pass raw timestamp_to_utc(shifted);
+};
+
+// ---------------------------------------------------------------------------
+// A layout, written (F-4, F-6)
+// ---------------------------------------------------------------------------
+
+// The seconds since 1970 of a reading on a clock `offset_secs` ahead of UTC.
+// Total: the reading's seconds are within the calendar's range, and the offset
+// was asked.
+func:unix_secs_of = int64(CivilDateTime:c, int64:offset_secs) never fails {
+    int64:sod = ((c.time.hour => int64) * 3600i64)
+                + ((c.time.minute => int64) * 60i64) + (c.time.second => int64);
+    pass (((raw date_to_days(c.date)) * NTIME_SECS_PER_DAY) + sod) - offset_secs;
+};
+
+// CAN THIS PART BE WRITTEN FOR THIS READING? False is a refusal and never a made
+// up spelling (F-3, TM-278):
+//
+//   * a four-digit year, a two-digit one or a week-year outside 0 ... 9999
+//     (`ValueFault.YearRange`);
+//   * an offset, for a reading that has none, or one with seconds (`PartAbsent`,
+//     `OffsetRange`);
+//   * `UnixSecs`, for a reading with no offset -- a wall reading is not a point
+//     in time (M-9) -- or outside a `Timestamp`'s range (`PartAbsent`,
+//     `YearRange`);
+//   * `ZoneAbbr` and `ZoneName`, always: no reading here knows its zone until
+//     `zone` has a body (`PartAbsent`; cycle 0.6).
+//
+// EVERY OTHER PART IS WRITTEN FOR EVERY READING, `Literal` among them: a layout's
+// literals were checked as they were added.
+func:part_fits = bool(CivilDateTime:c, bool:has_offset, int64:offset_secs,
+                      FmtPart:p) never fails {
+    pick (p) {
+        (FmtPart.Year4)         { pass raw year_in_four(c.date.year => int64); },
+        (FmtPart.YearShort2)    { pass raw year_in_four(c.date.year => int64); },
+        (FmtPart.IsoWeekYear4)  { pass raw year_in_four(raw iso_week_year(c.date)); },
+        (FmtPart.OffsetColon)   { pass (has_offset && (raw offset_in_minutes(offset_secs))); },
+        (FmtPart.OffsetCompact) { pass (has_offset && (raw offset_in_minutes(offset_secs))); },
+        (FmtPart.OffsetOrZ)     { pass (has_offset && (raw offset_in_minutes(offset_secs))); },
+        (FmtPart.UnixSecs)      {
+            if (!has_offset) { pass false; }
+            int64:s = raw unix_secs_of(c, offset_secs);
+            pass ((s >= NTIME_SECS_MIN) && (s <= NTIME_SECS_MAX));
+        },
+        (FmtPart.ZoneAbbr)      { pass false; },
+        (FmtPart.ZoneName)      { pass false; },
+        (*)                     { pass true; }
+    }
+    pass false;
+};
+
+// Twelve-hour clocks have no hour 0: midnight and noon are both 12.
+func:hour_of_twelve = int64(int64:h) never fails {
+    int64:r = h % 12i64;
+    if (r == 0i64) { pass 12i64; }
+    pass r;
+};
+
+// ONE PART, for a reading `part_fits` holds of. Every variant is named and there
+// is no wildcard, so a part added to `FmtPart` does not compile until somebody
+// says how it is written.
+func:put_part = NIL(Bytes->:sink, Layout->:l, CivilDateTime:c, int64:offset_secs,
+                    FmtPart:p) never fails {
+    int64:y = c.date.year => int64;
+    int64:mo = c.date.month => int64;
+    int64:d = c.date.day => int64;
+    int64:h = c.time.hour => int64;
+    int64:n = c.time.nanos => int64;
+    pick (p) {
+        (FmtPart.Literal(off)) {
+            fixed uint8[]:v = raw bytes_view(@l.pool);
+            int64:at = off => int64;
+            int64:len = v[at] => int64;
+            drop bytes_extend(sink, v[(at + 1i64)...(at + 1i64 + len)]);
+        },
+        (FmtPart.Year4)         { drop put_digits(sink, y, 4i64); },
+        (FmtPart.YearExpanded)  { drop put_year_expanded(sink, y); },
+        (FmtPart.YearShort2)    { drop put_digits(sink, y % 100i64, 2i64); },
+        (FmtPart.Month2)        { drop put_digits(sink, mo, 2i64); },
+        (FmtPart.MonthName)     { drop bytes_extend_str(sink, raw month_text(mo)); },
+        (FmtPart.MonthAbbr)     { drop put_month_abbr(sink, mo); },
+        (FmtPart.Day2)          { drop put_digits(sink, d, 2i64); },
+        (FmtPart.DaySpace2)     {
+            if (d < 10i64) {
+                drop bytes_push(sink, 32u8);        // ' '
+                drop put_digits(sink, d, 1i64);
+            } else {
+                drop put_digits(sink, d, 2i64);
+            }
+        },
+        (FmtPart.Hour24_2)      { drop put_digits(sink, h, 2i64); },
+        (FmtPart.Hour12_2)      { drop put_digits(sink, raw hour_of_twelve(h), 2i64); },
+        (FmtPart.AmPm)          {
+            if (h < 12i64) { drop bytes_extend_str(sink, "AM"); }
+            else           { drop bytes_extend_str(sink, "PM"); }
+        },
+        (FmtPart.Minute2)       { drop put_digits(sink, c.time.minute => int64, 2i64); },
+        (FmtPart.Second2)       { drop put_digits(sink, c.time.second => int64, 2i64); },
+        (FmtPart.Nanos3)        { drop put_digits(sink, n / 1000000i64, 3i64); },
+        (FmtPart.Nanos6)        { drop put_digits(sink, n / 1000i64, 6i64); },
+        (FmtPart.Nanos9)        { drop put_digits(sink, n, 9i64); },
+        (FmtPart.NanosAuto)     { drop put_fraction(sink, n); },
+        (FmtPart.WeekdayName)   { drop bytes_extend_str(sink, raw weekday_text(raw iso_weekday(c.date))); },
+        (FmtPart.WeekdayAbbr)   { drop put_weekday_abbr(sink, raw iso_weekday(c.date)); },
+        (FmtPart.WeekdayIsoNum) { drop put_digits(sink, raw iso_weekday(c.date), 1i64); },
+        (FmtPart.DayOfYear3)    { drop put_digits(sink, raw day_of_year(c.date), 3i64); },
+        (FmtPart.IsoWeekYear4)  { drop put_digits(sink, raw iso_week_year(c.date), 4i64); },
+        (FmtPart.IsoWeek2)      { drop put_digits(sink, raw iso_week_number(c.date), 2i64); },
+        (FmtPart.OffsetColon)   { drop put_offset(sink, offset_secs, true); },
+        (FmtPart.OffsetCompact) { drop put_offset(sink, offset_secs, false); },
+        (FmtPart.OffsetOrZ)     {
+            if (offset_secs == 0i64) { drop bytes_push(sink, 90u8); }   // 'Z'
+            else                     { drop put_offset(sink, offset_secs, true); }
+        },
+        (FmtPart.ZoneAbbr)      { #unreachable(); },
+        (FmtPart.ZoneName)      { #unreachable(); },
+        (FmtPart.UnixSecs)      { drop bytes_put_int(sink, raw unix_secs_of(c, offset_secs)); }
+    }
+    pass NIL;
+};
+
+// The walk both public functions share: ask of every part, then write every part.
+func:write_layout = NIL(CivilDateTime:c, bool:has_offset, int64:offset_secs,
+                        Layout->:l, Bytes->:sink) {
+    if (l.refused) { fail ETimeValue; }             // ValueFault.LayoutRefused
+    int64:n = l.parts.count;
+    int64:i = 0i64;
+    while (i < n) decreases n - i {
+        if (!(raw part_fits(c, has_offset, offset_secs, raw vec_at(l.parts, i)))) {
+            fail ETimeValue;                        // `part_fits` says which
+        }
+        i = i + 1i64;
+    }
+    int64:j = 0i64;
+    while (j < n) decreases n - j {
+        drop put_part(sink, l, c, offset_secs, raw vec_at(l.parts, j));
+        j = j + 1i64;
+    }
+    pass NIL;
+};
+
+// A WALL READING, WRITTEN BY A LAYOUT. It has no offset, so a layout that asks for
+// one is refused: a reading with no offset written `+00:00` would be a claim
+// nobody made (M-9). `format_with_offset` is the other function, and which was
+// called is visible where it is called (F-14's reason).
+//
+// REFUSES, `ETimeValue`, writing nothing: a layout that refused a step (TM-274's
+// term), and a part `part_fits` says no to.
+pub func:format_with = NIL(CivilDateTime:c, Layout->:l, Bytes->:sink) {
+    relay write_layout(c, false, 0i64, l, sink);
+    pass NIL;
+};
+
+// THE SAME, FOR A READING WHOSE OFFSET IS KNOWN: `c` is what a clock
+// `offset_secs` ahead of UTC shows, so `UnixSecs` and the three offset parts can
+// be written too. An offset outside eighteen hours is refused whether or not the
+// layout writes one (`ValueFault.OffsetRange`).
+pub func:format_with_offset = NIL(CivilDateTime:c, int64:offset_secs, Layout->:l,
+                                  Bytes->:sink) {
+    if (!(raw offset_in_range(offset_secs))) { fail ETimeValue; }   // OffsetRange
+    relay write_layout(c, true, offset_secs, l, sink);
+    pass NIL;
+};
+
+// ---------------------------------------------------------------------------
+// The named formats (F-2)
+// ---------------------------------------------------------------------------
+
+// RFC 3339, UTC: `2026-09-03T14:05:00.123Z`. Refuses a year outside 0 ... 9999
+// (F-3). `Z` SAYS THE LOCAL OFFSET IS NOT KNOWN (RFC 9557's reading of it), which
+// is what a `Timestamp` alone can say; a caller that knows the offset is zero
+// writes `to_rfc3339_offset(t, 0i64, sink)`, `+00:00`.
+pub func:to_rfc3339 = NIL(Timestamp:t, Bytes->:sink) {
+    CivilDateTime:c = raw timestamp_to_utc(t);
+    relay to_iso_datetime(c, sink);
+    drop bytes_push(sink, 90u8);                    // 'Z'
+    pass NIL;
+};
+
+// RFC 3339 with a numeric offset: the local reading, then `+hh:mm`. Refuses what
+// `local_reading` does, and a local year outside 0 ... 9999.
+pub func:to_rfc3339_offset = NIL(Timestamp:t, int64:offset_secs, Bytes->:sink) {
+    CivilDateTime:c = relay local_reading(t, offset_secs);
+    relay to_iso_datetime(c, sink);
+    drop put_offset(sink, offset_secs, true);
+    pass NIL;
+};
+
+// ISO 8601's calendar date, `2026-09-03`. Refuses a year outside 0 ... 9999.
+pub func:to_iso_date = NIL(CivilDate:cd, Bytes->:sink) {
+    if (!(raw year_in_four(cd.year => int64))) { fail ETimeValue; }   // YearRange
+    drop put_date(sink, cd);
+    pass NIL;
+};
+
+// ISO 8601's expanded date, `+002026-09-03`: the sign always, six digits always,
+// so it holds every `CivilDate` and never fails (F-3).
+pub func:to_iso_date_expanded = NIL(CivilDate:cd, Bytes->:sink) never fails {
+    drop put_year_expanded(sink, cd.year => int64);
+    drop put_month_day(sink, cd);
+    pass NIL;
+};
+
+// ISO 8601's time of day, `14:05:00` or `14:05:00.123`. Every `CivilTime` has one.
+pub func:to_iso_time = NIL(CivilTime:ct, Bytes->:sink) never fails {
+    drop put_clock(sink, ct);
+    drop put_fraction(sink, ct.nanos => int64);
+    pass NIL;
+};
+
+// ISO 8601's date and time, `2026-09-03T14:05:00.123`, with no offset: a wall
+// reading. Refuses a year outside 0 ... 9999.
+pub func:to_iso_datetime = NIL(CivilDateTime:c, Bytes->:sink) {
+    relay to_iso_date(c.date, sink);
+    drop bytes_push(sink, 84u8);                    // 'T'
+    drop to_iso_time(c.time, sink);
+    pass NIL;
+};
+
+// ISO 8601's week date, `2026-W36-4`. THE YEAR IS THE WEEK-YEAR (C-14), which can
+// be a neighbour of the date's own, and it is the week-year that must fit: 1
+// January of year 0 is in week 52 of year -1, and is refused.
+pub func:to_iso_week_date = NIL(CivilDate:cd, Bytes->:sink) {
+    int64:wy = raw iso_week_year(cd);
+    if (!(raw year_in_four(wy))) { fail ETimeValue; }                 // YearRange
+    drop put_digits(sink, wy, 4i64);
+    drop bytes_extend_str(sink, "-W");
+    drop put_digits(sink, raw iso_week_number(cd), 2i64);
+    drop bytes_push(sink, 45u8);
+    drop put_digits(sink, raw iso_weekday(cd), 1i64);
+    pass NIL;
+};
+
+// ISO 8601's ordinal date, `2026-246`. Refuses a year outside 0 ... 9999.
+pub func:to_iso_ordinal_date = NIL(CivilDate:cd, Bytes->:sink) {
+    if (!(raw year_in_four(cd.year => int64))) { fail ETimeValue; }   // YearRange
+    drop put_digits(sink, cd.year => int64, 4i64);
+    drop bytes_push(sink, 45u8);
+    drop put_digits(sink, raw day_of_year(cd), 3i64);
+    pass NIL;
+};
+
+// `Thu, 03 Sep 2026 14:05:00`, what RFC 5322 and RFC 9110 share: RFC 9110's form
+// is a fixed-length subset of RFC 5322's. For a year of four digits. The
+// fraction is not in either grammar, and is cut.
+func:put_mail_reading = NIL(Bytes->:sink, CivilDateTime:c) never fails {
+    drop put_weekday_abbr(sink, raw iso_weekday(c.date));
+    drop bytes_extend_str(sink, ", ");
+    drop put_digits(sink, c.date.day => int64, 2i64);
+    drop bytes_push(sink, 32u8);
+    drop put_month_abbr(sink, c.date.month => int64);
+    drop bytes_push(sink, 32u8);
+    drop put_digits(sink, c.date.year => int64, 4i64);
+    drop bytes_push(sink, 32u8);
+    drop put_clock(sink, c.time);
+    pass NIL;
+};
+
+// RFC 5322's date, an email's `Date:`: the local reading, then `+hhmm`. REFUSES A
+// YEAR BEFORE 1900, that format's own floor (its §3.3 in words, not in its
+// grammar), and what `local_reading` does.
+pub func:to_rfc5322 = NIL(Timestamp:t, int64:offset_secs, Bytes->:sink) {
+    CivilDateTime:c = relay local_reading(t, offset_secs);
+    if (c.date.year < 1900i32) { fail ETimeValue; }                   // YearRange
+    drop put_mail_reading(sink, c);
+    drop bytes_push(sink, 32u8);
+    drop put_offset(sink, offset_secs, false);
+    pass NIL;
+};
+
+// RFC 9110's IMF-fixdate, `Thu, 03 Sep 2026 14:05:00 GMT`: always UTC, and always
+// this form, the one a sender must write. REFUSES A YEAR BEFORE 1900: RFC 9110
+// gives the year RFC 5322's meaning, and so its floor.
+pub func:to_http_date = NIL(Timestamp:t, Bytes->:sink) {
+    CivilDateTime:c = raw timestamp_to_utc(t);
+    if (c.date.year < 1900i32) { fail ETimeValue; }                       // YearRange
+    drop put_mail_reading(sink, c);
+    drop bytes_extend_str(sink, " GMT");
+    pass NIL;
+};
+
+// Seconds since 1970-01-01T00:00:00Z, `-` in front before it. Every `Timestamp`
+// has one. The fraction is cut, and it is never negative, so a time before 1970
+// is written as the second it lies in.
+pub func:to_unix_secs = NIL(Timestamp:t, Bytes->:sink) never fails {
+    drop bytes_put_int(sink, t.secs);
     pass NIL;
 };

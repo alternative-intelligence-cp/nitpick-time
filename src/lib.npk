@@ -19,9 +19,9 @@
 // deliberate. Adding a line here is the moment a name becomes public and, by
 // TM-013, a thing a MAJOR version is needed to take away.
 //
-// IT WAS EMPTY UNTIL CYCLE 0.0.4 AND THAT WAS THE POINT; it re-exports 91
-// names now [[sweep: lib_reexports=91]], below -- 84 until cycle 0.4.0 added
-// `fmt`'s seven, 81 until cycle 0.3.2 added
+// IT WAS EMPTY UNTIL CYCLE 0.0.4 AND THAT WAS THE POINT; it re-exports 104
+// names now [[sweep: lib_reexports=104]], below -- 91 until cycle 0.4.1 added
+// `fmt`'s printer, 84 until cycle 0.4.0 added its layout type's seven, 81 until cycle 0.3.2 added
 // `host`'s system zone, its function and its two types, 76 until cycle 0.3.0
 // added `host`'s five, 68 until cycle 0.2.3 added
 // `Duration`'s two ends and `span`'s six for the `Duration` interop, 66 until
@@ -333,9 +333,8 @@ pub use "./span/span.npk".timestamp_since;
 // fmt -- the layout type (cycle 0.4.0). A layout is a VALUE the checker sees
 // (`FORMAT_MODEL.md` F-4, F-7): built part by part and never failing, asked
 // once whether it can parse, and released by its own function. It raises
-// nothing, so the bill does not move: 13 here [[sweep: arms_lib=13]], and
-// `fmt` alone owes 12 [[sweep: arms_fmt=12]], measured. SEVEN NAMES, each a
-// MAJOR version to take away (TM-013).
+// nothing, so the bill does not move: 13 here [[sweep: arms_lib=13]]. SEVEN
+// NAMES, each a MAJOR version to take away (TM-013).
 pub use "./fmt/fmt.npk".FmtPart;
 pub use "./fmt/fmt.npk".Layout;
 pub use "./fmt/fmt.npk".layout_new;
@@ -343,6 +342,27 @@ pub use "./fmt/fmt.npk".layout_push;
 pub use "./fmt/fmt.npk".layout_lit;
 pub use "./fmt/fmt.npk".layout_validate;
 pub use "./fmt/fmt.npk".layout_free;
+
+// fmt -- the printer (cycle 0.4.1). Two functions write a layout, for a reading
+// with no offset and for one whose offset is known, and eleven write the named
+// formats; each writes into the caller's `Bytes` and writes nothing when it
+// refuses (`FORMAT_MODEL.md` F-2, F-3, F-10). They raise `cal`'s `ETimeValue`, so
+// `fmt` alone owes 13 [[sweep: arms_fmt=13]], 12 until then, and the umbrella's
+// bill does not move. THIRTEEN NAMES, each a MAJOR version to take away
+// (TM-013). The ISO 8601 duration is cycle 0.7's, with the type it writes.
+pub use "./fmt/fmt.npk".format_with;
+pub use "./fmt/fmt.npk".format_with_offset;
+pub use "./fmt/fmt.npk".to_rfc3339;
+pub use "./fmt/fmt.npk".to_rfc3339_offset;
+pub use "./fmt/fmt.npk".to_iso_date;
+pub use "./fmt/fmt.npk".to_iso_date_expanded;
+pub use "./fmt/fmt.npk".to_iso_time;
+pub use "./fmt/fmt.npk".to_iso_datetime;
+pub use "./fmt/fmt.npk".to_iso_week_date;
+pub use "./fmt/fmt.npk".to_iso_ordinal_date;
+pub use "./fmt/fmt.npk".to_rfc5322;
+pub use "./fmt/fmt.npk".to_http_date;
+pub use "./fmt/fmt.npk".to_unix_secs;
 
 // ===========================================================================
 // host -- the clocks (cycle 0.3.0). THE ONE IMPURE MODULE, AND NO NEW

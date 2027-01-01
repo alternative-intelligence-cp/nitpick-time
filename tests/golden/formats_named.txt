@@ -1,0 +1,348 @@
+== the first instant
+to_rfc3339: refused
+to_rfc3339_offset: refused
+to_iso_date: refused
+to_iso_date_expanded: [-009999-01-01]
+to_iso_time: [00:00:00]
+to_iso_datetime: refused
+to_iso_week_date: refused
+to_iso_ordinal_date: refused
+to_rfc5322: refused
+to_http_date: refused
+to_unix_secs: [-377705116800]
+== the last instant
+to_rfc3339: [9999-12-31T23:59:59.999999999Z]
+to_rfc3339_offset: [9999-12-31T05:59:59.999999999-18:00]
+to_iso_date: [9999-12-31]
+to_iso_date_expanded: [+009999-12-31]
+to_iso_time: [23:59:59.999999999]
+to_iso_datetime: [9999-12-31T23:59:59.999999999]
+to_iso_week_date: [9999-W52-5]
+to_iso_ordinal_date: [9999-365]
+to_rfc5322: [Fri, 31 Dec 9999 05:59:59 -1800]
+to_http_date: [Fri, 31 Dec 9999 23:59:59 GMT]
+to_unix_secs: [253402300799]
+== the last instant, pushed past
+to_rfc3339: [9999-12-31T23:59:59Z]
+to_rfc3339_offset: refused
+to_iso_date: [9999-12-31]
+to_iso_date_expanded: [+009999-12-31]
+to_iso_time: [23:59:59]
+to_iso_datetime: [9999-12-31T23:59:59]
+to_iso_week_date: [9999-W52-5]
+to_iso_ordinal_date: [9999-365]
+to_rfc5322: refused
+to_http_date: [Fri, 31 Dec 9999 23:59:59 GMT]
+to_unix_secs: [253402300799]
+== the first instant, pushed before
+to_rfc3339: refused
+to_rfc3339_offset: refused
+to_iso_date: refused
+to_iso_date_expanded: [-009999-01-01]
+to_iso_time: [00:00:00]
+to_iso_datetime: refused
+to_iso_week_date: refused
+to_iso_ordinal_date: refused
+to_rfc5322: refused
+to_http_date: refused
+to_unix_secs: [-377705116800]
+== the epoch
+to_rfc3339: [1970-01-01T00:00:00Z]
+to_rfc3339_offset: [1970-01-01T00:00:00+00:00]
+to_iso_date: [1970-01-01]
+to_iso_date_expanded: [+001970-01-01]
+to_iso_time: [00:00:00]
+to_iso_datetime: [1970-01-01T00:00:00]
+to_iso_week_date: [1970-W01-4]
+to_iso_ordinal_date: [1970-001]
+to_rfc5322: [Thu, 01 Jan 1970 00:00:00 +0000]
+to_http_date: [Thu, 01 Jan 1970 00:00:00 GMT]
+to_unix_secs: [0]
+== a nanosecond before it
+to_rfc3339: [1969-12-31T23:59:59.999999999Z]
+to_rfc3339_offset: [1969-12-31T23:59:59.999999999+00:00]
+to_iso_date: [1969-12-31]
+to_iso_date_expanded: [+001969-12-31]
+to_iso_time: [23:59:59.999999999]
+to_iso_datetime: [1969-12-31T23:59:59.999999999]
+to_iso_week_date: [1970-W01-3]
+to_iso_ordinal_date: [1969-365]
+to_rfc5322: [Wed, 31 Dec 1969 23:59:59 +0000]
+to_http_date: [Wed, 31 Dec 1969 23:59:59 GMT]
+to_unix_secs: [-1]
+== F-2's example
+to_rfc3339: [2026-09-03T14:05:00.123Z]
+to_rfc3339_offset: [2026-09-03T19:35:00.123+05:30]
+to_iso_date: [2026-09-03]
+to_iso_date_expanded: [+002026-09-03]
+to_iso_time: [14:05:00.123]
+to_iso_datetime: [2026-09-03T14:05:00.123]
+to_iso_week_date: [2026-W36-4]
+to_iso_ordinal_date: [2026-246]
+to_rfc5322: [Thu, 03 Sep 2026 19:35:00 +0530]
+to_http_date: [Thu, 03 Sep 2026 14:05:00 GMT]
+to_unix_secs: [1788444300]
+== a leap day
+to_rfc3339: [2024-02-29T12:34:56.000000500Z]
+to_rfc3339_offset: [2024-02-29T09:04:56.000000500-03:30]
+to_iso_date: [2024-02-29]
+to_iso_date_expanded: [+002024-02-29]
+to_iso_time: [12:34:56.000000500]
+to_iso_datetime: [2024-02-29T12:34:56.000000500]
+to_iso_week_date: [2024-W09-4]
+to_iso_ordinal_date: [2024-060]
+to_rfc5322: [Thu, 29 Feb 2024 09:04:56 -0330]
+to_http_date: [Thu, 29 Feb 2024 12:34:56 GMT]
+to_unix_secs: [1709210096]
+== the last second of year -1
+to_rfc3339: refused
+to_rfc3339_offset: refused
+to_iso_date: refused
+to_iso_date_expanded: [-000001-12-31]
+to_iso_time: [23:59:59.000000001]
+to_iso_datetime: refused
+to_iso_week_date: refused
+to_iso_ordinal_date: refused
+to_rfc5322: refused
+to_http_date: refused
+to_unix_secs: [-62167219201]
+== the first second of year 0
+to_rfc3339: [0000-01-01T00:00:00.000120Z]
+to_rfc3339_offset: [0000-01-01T00:00:00.000120+00:00]
+to_iso_date: [0000-01-01]
+to_iso_date_expanded: [+000000-01-01]
+to_iso_time: [00:00:00.000120]
+to_iso_datetime: [0000-01-01T00:00:00.000120]
+to_iso_week_date: refused
+to_iso_ordinal_date: [0000-001]
+to_rfc5322: refused
+to_http_date: refused
+to_unix_secs: [-62167219200]
+== the first second of year 1
+to_rfc3339: [0001-01-01T00:00:00.999999Z]
+to_rfc3339_offset: [0001-01-01T00:00:00.999999+00:00]
+to_iso_date: [0001-01-01]
+to_iso_date_expanded: [+000001-01-01]
+to_iso_time: [00:00:00.999999]
+to_iso_datetime: [0001-01-01T00:00:00.999999]
+to_iso_week_date: [0001-W01-1]
+to_iso_ordinal_date: [0001-001]
+to_rfc5322: refused
+to_http_date: refused
+to_unix_secs: [-62135596800]
+== the last second before 1900
+to_rfc3339: [1899-12-31T23:59:59.001Z]
+to_rfc3339_offset: [1899-12-31T23:59:59.001+00:00]
+to_iso_date: [1899-12-31]
+to_iso_date_expanded: [+001899-12-31]
+to_iso_time: [23:59:59.001]
+to_iso_datetime: [1899-12-31T23:59:59.001]
+to_iso_week_date: [1899-W52-7]
+to_iso_ordinal_date: [1899-365]
+to_rfc5322: refused
+to_http_date: refused
+to_unix_secs: [-2208988801]
+== 1900
+to_rfc3339: [1900-01-01T00:00:00Z]
+to_rfc3339_offset: [1900-01-01T00:00:00+00:00]
+to_iso_date: [1900-01-01]
+to_iso_date_expanded: [+001900-01-01]
+to_iso_time: [00:00:00]
+to_iso_datetime: [1900-01-01T00:00:00]
+to_iso_week_date: [1900-W01-1]
+to_iso_ordinal_date: [1900-001]
+to_rfc5322: [Mon, 01 Jan 1900 00:00:00 +0000]
+to_http_date: [Mon, 01 Jan 1900 00:00:00 GMT]
+to_unix_secs: [-2208988800]
+== 1900 in UTC, 1899 an hour west
+to_rfc3339: [1900-01-01T00:00:00Z]
+to_rfc3339_offset: [1899-12-31T23:00:00-01:00]
+to_iso_date: [1900-01-01]
+to_iso_date_expanded: [+001900-01-01]
+to_iso_time: [00:00:00]
+to_iso_datetime: [1900-01-01T00:00:00]
+to_iso_week_date: [1900-W01-1]
+to_iso_ordinal_date: [1900-001]
+to_rfc5322: refused
+to_http_date: [Mon, 01 Jan 1900 00:00:00 GMT]
+to_unix_secs: [-2208988800]
+== the last second of 1899 in UTC, 1900 an hour east
+to_rfc3339: [1899-12-31T23:59:59Z]
+to_rfc3339_offset: [1900-01-01T00:59:59+01:00]
+to_iso_date: [1899-12-31]
+to_iso_date_expanded: [+001899-12-31]
+to_iso_time: [23:59:59]
+to_iso_datetime: [1899-12-31T23:59:59]
+to_iso_week_date: [1899-W52-7]
+to_iso_ordinal_date: [1899-365]
+to_rfc5322: [Mon, 01 Jan 1900 00:59:59 +0100]
+to_http_date: refused
+to_unix_secs: [-2208988801]
+== noon, in week 53 of the year before
+to_rfc3339: [2021-01-01T12:00:00.000000001Z]
+to_rfc3339_offset: [2020-12-31T18:01:00.000000001-17:59]
+to_iso_date: [2021-01-01]
+to_iso_date_expanded: [+002021-01-01]
+to_iso_time: [12:00:00.000000001]
+to_iso_datetime: [2021-01-01T12:00:00.000000001]
+to_iso_week_date: [2020-W53-5]
+to_iso_ordinal_date: [2021-001]
+to_rfc5322: [Thu, 31 Dec 2020 18:01:00 -1759]
+to_http_date: [Fri, 01 Jan 2021 12:00:00 GMT]
+to_unix_secs: [1609502400]
+== in week 1 of the year after
+to_rfc3339: [2012-12-31T00:00:00.100Z]
+to_rfc3339_offset: [2012-12-31T17:59:00.100+17:59]
+to_iso_date: [2012-12-31]
+to_iso_date_expanded: [+002012-12-31]
+to_iso_time: [00:00:00.100]
+to_iso_datetime: [2012-12-31T00:00:00.100]
+to_iso_week_date: [2013-W01-1]
+to_iso_ordinal_date: [2012-366]
+to_rfc5322: [Mon, 31 Dec 2012 17:59:00 +1759]
+to_http_date: [Mon, 31 Dec 2012 00:00:00 GMT]
+to_unix_secs: [1356912000]
+== midnight, a minute west
+to_rfc3339: [2000-02-29T00:00:00.010Z]
+to_rfc3339_offset: [2000-02-28T23:59:00.010-00:01]
+to_iso_date: [2000-02-29]
+to_iso_date_expanded: [+002000-02-29]
+to_iso_time: [00:00:00.010]
+to_iso_datetime: [2000-02-29T00:00:00.010]
+to_iso_week_date: [2000-W09-2]
+to_iso_ordinal_date: [2000-060]
+to_rfc5322: [Mon, 28 Feb 2000 23:59:00 -0001]
+to_http_date: [Tue, 29 Feb 2000 00:00:00 GMT]
+to_unix_secs: [951782400]
+== noon, an hour east
+to_rfc3339: [2024-02-29T11:00:00Z]
+to_rfc3339_offset: [2024-02-29T12:00:00+01:00]
+to_iso_date: [2024-02-29]
+to_iso_date_expanded: [+002024-02-29]
+to_iso_time: [11:00:00]
+to_iso_datetime: [2024-02-29T11:00:00]
+to_iso_week_date: [2024-W09-4]
+to_iso_ordinal_date: [2024-060]
+to_rfc5322: [Thu, 29 Feb 2024 12:00:00 +0100]
+to_http_date: [Thu, 29 Feb 2024 11:00:00 GMT]
+to_unix_secs: [1709204400]
+== the last second of year -1 in UTC, year 0 an hour east
+to_rfc3339: refused
+to_rfc3339_offset: [0000-01-01T00:59:59+01:00]
+to_iso_date: refused
+to_iso_date_expanded: [-000001-12-31]
+to_iso_time: [23:59:59]
+to_iso_datetime: refused
+to_iso_week_date: refused
+to_iso_ordinal_date: refused
+to_rfc5322: refused
+to_http_date: refused
+to_unix_secs: [-62167219201]
+== 9 March
+to_rfc3339: [2025-03-09T13:00:00.007Z]
+to_rfc3339_offset: [2025-03-09T13:00:00.007+00:00]
+to_iso_date: [2025-03-09]
+to_iso_date_expanded: [+002025-03-09]
+to_iso_time: [13:00:00.007]
+to_iso_datetime: [2025-03-09T13:00:00.007]
+to_iso_week_date: [2025-W10-7]
+to_iso_ordinal_date: [2025-068]
+to_rfc5322: [Sun, 09 Mar 2025 13:00:00 +0000]
+to_http_date: [Sun, 09 Mar 2025 13:00:00 GMT]
+to_unix_secs: [1741525200]
+== April
+to_rfc3339: [2026-04-06T00:00:00Z]
+to_rfc3339_offset: [2026-04-06T00:15:00+00:15]
+to_iso_date: [2026-04-06]
+to_iso_date_expanded: [+002026-04-06]
+to_iso_time: [00:00:00]
+to_iso_datetime: [2026-04-06T00:00:00]
+to_iso_week_date: [2026-W15-1]
+to_iso_ordinal_date: [2026-096]
+to_rfc5322: [Mon, 06 Apr 2026 00:15:00 +0015]
+to_http_date: [Mon, 06 Apr 2026 00:00:00 GMT]
+to_unix_secs: [1775433600]
+== May
+to_rfc3339: [2024-05-06T12:53:20Z]
+to_rfc3339_offset: [2024-05-06T12:38:20-00:15]
+to_iso_date: [2024-05-06]
+to_iso_date_expanded: [+002024-05-06]
+to_iso_time: [12:53:20]
+to_iso_datetime: [2024-05-06T12:53:20]
+to_iso_week_date: [2024-W19-1]
+to_iso_ordinal_date: [2024-127]
+to_rfc5322: [Mon, 06 May 2024 12:38:20 -0015]
+to_http_date: [Mon, 06 May 2024 12:53:20 GMT]
+to_unix_secs: [1715000000]
+== June
+to_rfc3339: [2025-06-15T15:06:40.250Z]
+to_rfc3339_offset: [2025-06-16T03:51:40.250+12:45]
+to_iso_date: [2025-06-15]
+to_iso_date_expanded: [+002025-06-15]
+to_iso_time: [15:06:40.250]
+to_iso_datetime: [2025-06-15T15:06:40.250]
+to_iso_week_date: [2025-W24-7]
+to_iso_ordinal_date: [2025-166]
+to_rfc5322: [Mon, 16 Jun 2025 03:51:40 +1245]
+to_http_date: [Sun, 15 Jun 2025 15:06:40 GMT]
+to_unix_secs: [1750000000]
+== July
+to_rfc3339: [2026-07-14T03:33:20Z]
+to_rfc3339_offset: [2026-07-13T15:33:20-12:00]
+to_iso_date: [2026-07-14]
+to_iso_date_expanded: [+002026-07-14]
+to_iso_time: [03:33:20]
+to_iso_datetime: [2026-07-14T03:33:20]
+to_iso_week_date: [2026-W29-2]
+to_iso_ordinal_date: [2026-195]
+to_rfc5322: [Mon, 13 Jul 2026 15:33:20 -1200]
+to_http_date: [Tue, 14 Jul 2026 03:33:20 GMT]
+to_unix_secs: [1784000000]
+== August
+to_rfc3339: [2025-08-12T12:00:00Z]
+to_rfc3339_offset: [2025-08-13T02:00:00+14:00]
+to_iso_date: [2025-08-12]
+to_iso_date_expanded: [+002025-08-12]
+to_iso_time: [12:00:00]
+to_iso_datetime: [2025-08-12T12:00:00]
+to_iso_week_date: [2025-W33-2]
+to_iso_ordinal_date: [2025-224]
+to_rfc5322: [Wed, 13 Aug 2025 02:00:00 +1400]
+to_http_date: [Tue, 12 Aug 2025 12:00:00 GMT]
+to_unix_secs: [1755000000]
+== October
+to_rfc3339: [2019-10-13T20:53:20Z]
+to_rfc3339_offset: [2019-10-14T02:38:20+05:45]
+to_iso_date: [2019-10-13]
+to_iso_date_expanded: [+002019-10-13]
+to_iso_time: [20:53:20]
+to_iso_datetime: [2019-10-13T20:53:20]
+to_iso_week_date: [2019-W41-7]
+to_iso_ordinal_date: [2019-286]
+to_rfc5322: [Mon, 14 Oct 2019 02:38:20 +0545]
+to_http_date: [Sun, 13 Oct 2019 20:53:20 GMT]
+to_unix_secs: [1571000000]
+== November
+to_rfc3339: [2023-11-14T22:13:20Z]
+to_rfc3339_offset: [2023-11-14T12:43:20-09:30]
+to_iso_date: [2023-11-14]
+to_iso_date_expanded: [+002023-11-14]
+to_iso_time: [22:13:20]
+to_iso_datetime: [2023-11-14T22:13:20]
+to_iso_week_date: [2023-W46-2]
+to_iso_ordinal_date: [2023-318]
+to_rfc5322: [Tue, 14 Nov 2023 12:43:20 -0930]
+to_http_date: [Tue, 14 Nov 2023 22:13:20 GMT]
+to_unix_secs: [1700000000]
+== a local mean time, 5:53:28 east
+to_rfc3339: [1874-12-07T18:40:00Z]
+to_rfc3339_offset: refused
+to_iso_date: [1874-12-07]
+to_iso_date_expanded: [+001874-12-07]
+to_iso_time: [18:40:00]
+to_iso_datetime: [1874-12-07T18:40:00]
+to_iso_week_date: [1874-W50-1]
+to_iso_ordinal_date: [1874-341]
+to_rfc5322: refused
+to_http_date: refused
+to_unix_secs: [-3000000000]

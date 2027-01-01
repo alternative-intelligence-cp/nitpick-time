@@ -21,9 +21,14 @@ first, over this tree)* *(and 0.4.0c, the adoption of compiler `374cc0bb`, DONE
 (2026-12-31): no code moved, 154 units green at both pins, CI pinned; 0.4.0's §1
 is re-measured there.)* *(and 0.4.0, the layout type, DONE (2026-12-31):
 `check_no_format_string` live (TM-271), then `FmtPart`, `Layout` and its five
-functions (TM-272 … TM-276), 162 units green at `374cc0bb`. Nothing formats or
-parses with a layout yet: 0.4.1, the printer, is next, and its formatter must
-refuse a layout whose `refused` is set, TM-274.)*.
+functions (TM-272 … TM-276), 162 units green at `374cc0bb`.)* *(and 0.4.1, the
+printer, DONE (2027-01-01): `format_with`, `format_with_offset` and the eleven
+named formats (TM-277 … TM-281), 166 units. A refused call writes nothing to the
+sink, and no emitter allocates but by growing a `Bytes`: `check_emitters_allocate_nothing`
+reads that in the library's emission. Nothing reads a text back yet: 0.4.2, the parser, is next.
+Since 2027-01-01 the cycle's steps are all made on one branch, `team/time-0.4.0`,
+and reviewed at its end; what waits for that review is `meta/roadmap/0.4/README.md`'s
+"For the last gate".)*.
 Cycle 0.2 CLOSED (2026-10-02), archived at `meta/roadmap/done/0.2/` — instants and timestamps:
 `Instant` and its two clocks, `Timestamp` and its one constructor, the
 conversions to and from the civil scale in UTC with their exhaustive gate on
@@ -215,8 +220,8 @@ descriptor an `OwnedFd` closed by its drop on every path — or `NotFound`,
 0.5's and 0.6's, so the lookup is the caller's, `zone_by_name` at 0.6, which
 refuses a rule string and the empty `TZ` as names no table holds; `host`
 imports nothing from `zone` and raises nothing, and still owes **11** arms,
-the umbrella **13**, re-exporting 91 <!-- [[sweep: lib_reexports=91]] -->
-names since cycle 0.4.0's seven for the layout type, 84 until then (TM-256). **Its tests make their own machine** (TM-255, `TESTING.md`
+the umbrella **13**, re-exporting 104 <!-- [[sweep: lib_reexports=104]] -->
+names since cycle 0.4.1's thirteen for the printer, 91 since 0.4.0's seven for the layout type, 84 until then (TM-256). **Its tests make their own machine** (TM-255, `TESTING.md`
 V-1m): `tests/unit/system_zone_etc.npk` enters a user and a mount namespace of
 its own and mounts an empty `tmpfs` over `/etc`, by its own syscalls, and asks
 thirty machines in one run — none of the three, a dangling link, a regular
@@ -906,8 +911,8 @@ here; "eight faults" was printed on every run for three cycles and only the
 cycle Gate had it right — C3.)*
 Before it, three of the harness's checks had been commissioned by hand and that
 was three checks, not a runner. Then: the `parse`, `check`, `golden` and `sweep`
-stages; `--quick`; and nine live tree checks — **twenty today**
-<!-- [[sweep: family_live=20]] -->: plus
+stages; `--quick`; and nine live tree checks — **twenty-one today**
+<!-- [[sweep: family_live=21]] -->: plus
 `check_exemptions_live` (0.0.5, TM-137), `check_denominators` and
 `run_defect_corpus` (0.0.6, TM-141/TM-142), `check_expect_headers`, which
 existed all along and **was never in the count** — the row `TESTING.md` V-14c's
@@ -916,14 +921,15 @@ not closing — `check_literal_divisors` (0.1.1, TM-163), and
 `check_check_registry`, `check_no_view_returns` and `check_int128_sites` (0.2.3a,
 TM-227, TM-228, TM-230), and `check_call_edges` and `check_wide_types`, which
 read the library's emission (0.3.1, TM-250, TM-251), and
-`check_no_format_string` (0.4.0, TM-271). *(It was FOURTEEN
+`check_no_format_string` (0.4.0, TM-271), and
+`check_emitters_allocate_nothing`, which reads the emission too (0.4.1, TM-280). *(It was FOURTEEN
 from cycle 0.1.0 to 0.1.0b — `check_civil_literal` joined — while this sentence
 said thirteen; it was thirteen again after 0.1.0c retired that check (TM-158);
 it was fourteen from 0.1.1 to 0.2.3a, seventeen from 0.2.3a to 0.3.1, and
-nineteen from 0.3.1 to 0.4.0.
+nineteen from 0.3.1 to 0.4.0, and twenty from 0.4.0 to 0.4.1.
 Re-derived from the run rather than carried: the `[5/9]` line reads `15 live`
 — `checks.LIVE`'s fourteen and `check_failsafe_arms` — and `run.py` drives
-the other five outside step 5, two of them over the library's emission at
+the other six outside step 5, three of them over the library's emission at
 step 7.)*
 
 ## Before starting a session here

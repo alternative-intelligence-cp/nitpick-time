@@ -9668,3 +9668,154 @@ did; it is `core`'s, and unchanged.
 storage. **`parts` left reachable for `vec_free`** — TM-272. **A layout with no
 `Vec`** — a fixed array would make the parts' bound a type's, and amend F-4's
 `Layout`.
+
+### TM-277 — a layout is written by two functions, one for a reading with no offset and one for a reading whose offset is known
+
+**2027-01-01, cycle 0.4.1.** Takes `FORMAT_MODEL.md` F-6's `format_with(dt, layout)`, which
+names no offset, and F-10's sink.
+
+**The decision.** *`format_with = NIL(CivilDateTime:c, Layout->:l, Bytes->:sink)` writes a
+wall reading and has no offset to give: a layout that asks for one, or for `UnixSecs`, is
+refused. `format_with_offset = NIL(CivilDateTime:c, int64:offset_secs, Layout->:l,
+Bytes->:sink)` writes the reading a clock `offset_secs` ahead of UTC shows, and can write
+every part but the two zone ones. An offset outside eighteen hours is refused whether or
+not the layout writes it.*
+
+**Why.** A `CivilDateTime` is not a point in time (`TIME_MODEL.md` M-9). One function that
+took no offset and wrote `+00:00` would make a claim nobody made. The pair is `Parsed`'s own
+shape, a reading and an offset that may be absent (F-13), and it is F-14's rule: two names,
+so which was called is visible where it is called.
+
+*Alternatives declined:* **one function with a flag and an offset** — a flag at a call site
+says nothing to a reader, and the offset beside a false one would be read by somebody.
+**A `Timestamp` and an offset** — the commonest custom layout is a date alone, whose caller
+has no instant. **A record holding both** — a public type for two arguments, and `Parsed` is
+the parser's, with flags a printer has no use for. **Two functions until `ZonedDateTime`
+exists**, at cycle 0.6, is no reason to wait: that type will call the second.
+
+### TM-278 — a refused call writes nothing, and what is refused is refused before the first byte
+
+**2027-01-01, cycle 0.4.1.** Dates F-3, which says an emitter refuses and not what the sink
+holds then.
+
+**The decision.** *Every emitter asks everything it can refuse before it writes, so after
+`ETimeValue` the sink holds exactly what it held. `format_with` walks its layout twice: once
+to ask `part_fits` of every part, once to write. A layout whose `refused` is set is refused
+first (TM-274). `ValueFault` gains two variants at its end, `LayoutRefused` and
+`PartAbsent`.*
+
+**What a part is refused for:**
+
+| The part | Refused when |
+|---|---|
+| `Year4`, `YearShort2` | the year is outside 0 … 9999 |
+| `IsoWeekYear4` | the **week-year** is: 1 January of year 0 is in week 52 of year −1 |
+| `OffsetColon`, `OffsetCompact`, `OffsetOrZ` | there is no offset, or it has seconds |
+| `UnixSecs` | there is no offset, or the reading and its offset name a second outside the calendar's range |
+| `ZoneAbbr`, `ZoneName` | always, until cycle 0.6: no reading here knows its zone |
+
+**Why.** F-10's case is one sink filled with many rows. A row refused half way through would
+leave half a row in it, and the caller has no way back to where it started: no function
+shortens a `Bytes` but `bytes_clear`. Asking first costs a second walk of at most 128 parts.
+
+**Measured at `374cc0bb`**: a mutant that writes while it asks exits 11 at
+`formats_layout.npk`; `format_refused.npk` hands each refusal a sink holding one byte and
+reads that byte alone afterwards.
+
+*Alternatives declined:* **truncate the sink on a refusal** — a new function of `core`, for a
+state that need not arise. **Say in the documentation that the sink may hold a part of a
+row** — every caller would have to remember it. **An absent part printed as nothing, or a
+zone as `-00:00`** — F-3's invented spelling. **A zone part refused when the layout is
+built** — a layout is a value that does not know what will be printed with it.
+
+### TM-279 — the spellings a layout's parts are written in where F-2 to F-12 leave a choice
+
+**2027-01-01, cycle 0.4.1.**
+
+- **`YearExpanded` is a sign, always, and six digits**: `+002026`, `-000044`. F-3's own
+  example is `+012026`. ISO 8601 has the parties agree how many digits are added; two is what
+  this library and the other ends of its round trip agree on. Every `CivilDate` has this
+  spelling, so `to_iso_date_expanded` never fails.
+- **`NanosAuto` is the decimal point and the digits, or nothing at all**: `.123`, `.123456`,
+  `.000000001`, and no byte for a whole second. Whether there is a point depends on the
+  value, so it cannot be the layout's literal. `Nanos3`, `Nanos6` and `Nanos9` are digits
+  alone, and their point is a literal.
+- **An offset is written to the minute, and one with seconds is refused.** Local mean times
+  have them (`ZONE_MODEL.md` Z-19's range holds `+05:53:28`), and no format here has a place
+  for them. Rounded, the text would name another instant.
+- **A known offset of zero is `+00:00`, and `+0000` in a compact one. `-00:00` is never
+  written.** `OffsetOrZ` writes `Z` at zero.
+- **`to_rfc3339` ends in `Z`, and `to_rfc3339_offset(t, 0i64, sink)` in `+00:00`.** RFC 9557
+  §2.2 has `Z` say that the time in UTC is known and the local offset is not. That is all a
+  `Timestamp` can say. A caller that knows the offset is zero says so by the other name.
+- **RFC 5322's date and an HTTP-date are refused before the year 1900**, where F-3 named RFC
+  3339's range alone. RFC 5322 §3.3 says the year is *"1900 or later"*, in words and not in
+  its grammar, and RFC 9110 §5.6.7 gives its own year the same meaning. Their text and
+  Unix seconds have no fraction, and it is cut.
+- **An HTTP-date is IMF-fixdate and nothing else**, which RFC 9110 §5.6.7 requires of a
+  sender.
+
+*Alternatives declined:* **the shortest signed year**, `+2026` beside `+12026` — two widths,
+and a parser of `+20260903` would have two answers. **`NanosAuto` without its point** — a
+layout would print `14:05:00.` for a whole second. **An offset's seconds printed when there
+are some** — no standard here reads them, and a compact `+055328` before a number reads two
+ways (TM-275's hand-on). **`to_rfc5322` and `to_http_date` down to year 0** — the grammars would
+take the text, and both documents say what its year means.
+
+### TM-280 — `check_emitters_allocate_nothing` holds F-11 in the library's emission
+
+**2027-01-01, cycle 0.4.1**, the plan's *"verified by reading the IR for allocator calls"*,
+made a check that runs every time rather than a reading somebody did once.
+
+**The decision.** *From every function of `fmt` that `npkc`'s emission of the umbrella
+defines, every symbol its body names is followed — through the library's own functions, the
+prelude, the glue and every global — and the walk stops at one place, `bytes_reserve`, where
+a `Bytes` grows. Reaching the allocator or the string floor any other way is a finding, and so
+is a function `src/fmt/` declares that the emission lacks. The layout's three builders are
+excused by their symbols, `layout_new`, `layout_push` and `layout_lit`, and each must
+allocate, or its reason is gone (TM-137). `run.py` drives it at step 7, beside
+`check_call_edges`.* What hands back new memory is that check's allow-list, its allocation
+and string rows, less the release, the three `mem*` and the comparison; an arena, or a call
+through a value, is outside that list and `check_call_edges`' own finding.
+
+**Two controls on every run:** `bytes_reserve` itself reaches an allocator, or the walk stops
+in the wrong place; and where there are functions to read, one of them reaches it, or the
+reader reads no calls. Seven plants, each beside its control.
+
+**What it cannot read: which `Bytes` grew.** A function that appended to a layout's own pool
+would pass as one that appends to the sink does. A buffer of its own would not: `bytes_init`
+allocates.
+
+**Why the emission's own list of functions.** The first draft read the declarations with a
+`Bytes->` parameter, and one handed its sink as an optional, as a field or by `move` passed.
+The second read every declaration and looked its name up, and a trait's method that shared a
+name with a function was read as that function. The separate checks of this step found both.
+The emission names every body once. Three of those shapes, the optional, the `move` and the
+method, were written into a scratch copy afterwards, and each is a finding.
+
+**Measured at `374cc0bb`**: 37 functions read, none allocating outside `bytes_reserve`, and the
+three builders.
+
+*Alternatives declined:* **counting allocations at run time** (`NPK_HEAP_STATS`) — it counts
+the paths a test took. **Reading the source for `string_concat`** — an allocation through a
+prelude function is not spelled in `src/`. **Its own list of allocators** — a second list to
+keep beside the one a re-pin already reviews.
+
+### TM-281 — no emitter hands back a `string`; a caller that wants one writes it in three lines
+
+**2027-01-01, cycle 0.4.1.** Dates F-10, *"the `string`-returning form is a thin wrapper over
+it"*, which promised a form nobody had been able to write.
+
+**The decision.** *The library has the `Bytes` form of each emitter and no other. A caller
+that wants a `string` fills a local sink and ends `pass raw bytes_take(@sink);`.*
+
+**Measured.** At compiler `c3bdae2` that line was refused, `NITPICK-BORROW-001` (TM-188). At `374cc0bb` it compiles, bound to a local first or not, and the text is right after
+eight more sinks are filled and released: `tests/unit/format_as_string.npk`, both legs.
+
+**Why not the thirteen wrappers.** Each would be a public name a MAJOR version is needed to
+take away (TM-013), and adding one later needs only a MINOR. Each allocates twice, the sink
+and the copy, which is the shape F-10 exists to avoid. No consumer has asked.
+
+*Alternatives declined:* **the thirteen now**, and **a take that consumes its sink**, `string(move
+Bytes:b)` — it would save the copy, and it is `core`'s to gain, a change this cycle does not
+make. Both stay open for the cycle's last gate.

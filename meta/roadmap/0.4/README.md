@@ -58,7 +58,7 @@ means writing a parser with nothing to feed it.
 | 0.4.0b | **The adoption of compiler `84f79d41`** — landing 177d2v (W-31), the next re-pin after 0.4.0a's `2e1cb4a`, carrying landings 141 … 177d2v: the fifteen `NITPICK-BORROW-011` sites of `src/` (`bytes.npk` 6, `host.npk` 9), each censused against Addendum E's four conditions of a `wild` crossing and re-spelt on the buffer's own checked access, or crossed under a check that fails closed; the probes' 29 sites each read SUBJECT or INCIDENTAL (rule 177) and re-spelt or re-baselined; the suites' PASS and FAIL counts at the new pin; and CI pinned, its LLVM asset still held to its digest — **[`0.4.0b.md`](0.4.0b.md)**, **planned 2026-12-16, not run** (a quiet machine: no compiler was run by the planner) *(run and DONE 2026-12-17, TM-266 … TM-270: `f91125a`, `ff46a35`, `f81df6f`, `1900bff`, `e44f30d`, the record `a1f02ed` and this commit; 154 units at `84f79d41`, 152 passed where a namespace is refused)*; it runs before 0.4.0 | the tree measured at `84f79d41`, and every refused site dispositioned |
 | 0.4.0c | **The adoption of compiler `374cc0bb`** — landings F440 and F541 over the `f3143f65` of 2026-12-24 (`0d73c5e`), time alone: the unchanged tree measured at both pins, CI pinned, no code moved — **[`0.4.0c.md`](0.4.0c.md)**, planned and DONE 2026-12-31; it runs before 0.4.0 | the tree green at `374cc0bb` |
 | 0.4.0 | **The layout type** — `FmtPart`, `Layout`, `layout_validate` — **[`0.4.0.md`](0.4.0.md)**, written at cycle 0.3's close at `7e91730` (its §8 says whether it was rehearsed); its §1 was re-measured at `374cc0bb` over 0.4.0c's tree on 2026-12-31 (its §1.12), and PD-149 … PD-154 are accepted, three with a term (its §2.1); **DONE 2026-12-31**, TM-271 … TM-276 | a layout is a value the type checker sees |
-| 0.4.1 | **The printer** — `format_with`, and the named emitters | goldens for every format |
+| 0.4.1 | **The printer** — `format_with`, and the named emitters — **[`0.4.1.md`](0.4.1.md)**, **DONE 2027-01-01**, TM-277 … TM-281 | goldens for every format |
 | 0.4.2 | **The parser** — `parse_with`, the named parsers, `Parsed`, `ParseError` | every format read back |
 | 0.4.3 | **The round trip** — the generated corpus and the fixed-point gate | the cycle's gate |
 | 0.4.4 | **The standards corpus** — RFC 3339's, RFC 9110's and ISO 8601's own examples | agreement with the documents |
@@ -102,15 +102,17 @@ means writing a parser with nothing to feed it.
 - [x] a rejection test proving there is no `layout_from_pattern`, so the absence is checked rather than merely true today — *`probe23c`, refused `NITPICK-RESOLVE-002` by name, beside `probe23` and `probe23b`, a layout copied and its field read* — `b3fc04d`: the three refused, each by its one code
 
 ### 0.4.1 — the printer
-- [ ] `format_with(value, layout, sink)` writing into a caller-supplied `Bytes` (F-10)
-- [ ] the named emitters: RFC 3339 (Z and offset forms), ISO date/time/datetime/week-date/ordinal-date, RFC 5322, HTTP-date, Unix seconds, ISO 8601 duration *(the duration's place is 0.4.1's plan's to restate — the second question above, from cycle 0.3's close)*
-- [ ] **each emitter refuses what its format cannot express** (F-3): `to_rfc3339` on a negative year is `ETimeValue`/`YearRange`, not an invented spelling
-- [ ] `to_iso_date_expanded` as the separate, named opt-in for expanded years
-- [ ] `NanosAuto` emits the shortest round-tripping form; `Nanos3/6/9` **truncate, never round** (F-12) — rounding during display would print a different instant
-- [ ] no emitter allocates per field (F-11), verified by reading the IR for allocator calls
-- [ ] a golden per format at: both range extremes, the epoch, a leap day, zero nanos, maximal nanos, and a negative offset
+*(Each box's commit is the one `0.4.1.md`'s REPORT names as the printer's.)*
+- [x] `format_with(value, layout, sink)` writing into a caller-supplied `Bytes` (F-10) — and `format_with_offset`, for a reading whose offset is known: **TM-277**
+- [x] the named emitters: RFC 3339 (Z and offset forms), ISO date/time/datetime/week-date/ordinal-date, RFC 5322, HTTP-date, Unix seconds — eleven with the expanded date; *the ISO 8601 duration is cycle 0.7's, with `Period`, the type it writes: the second question above, answered as it recommended*
+- [x] **each emitter refuses what its format cannot express** (F-3): `to_rfc3339` on a negative year is `ETimeValue`/`YearRange`, not an invented spelling — and a refused call has written nothing: **TM-278**, `format_refused`
+- [x] `to_iso_date_expanded` as the separate, named opt-in for expanded years — **TM-279**
+- [x] `NanosAuto` emits the shortest round-tripping form; `Nanos3/6/9` **truncate, never round** (F-12) — rounding during display would print a different instant — two mutants that round are red at `formats_layout`
+- [x] no emitter allocates per field (F-11), verified by reading the IR for allocator calls — on every run, `check_emitters_allocate_nothing`: **TM-280**
+- [x] a golden per format at: both range extremes, the epoch, a leap day, zero nanos, maximal nanos, and a negative offset — `formats_named` and `formats_layout`, twenty-nine readings each, Python's text
 
 ### 0.4.2 — the parser
+- [ ] **F-14's list of lenient departures corrected first**: lowercase `t` and `z` are in RFC 3339 §5.6's own grammar, so a strict parser takes them (`../../research/format-standards.md`)
 - [ ] `parse_with(src, layout)` and the named parsers
 - [ ] `Parsed` with `has_offset`, `folded_leap`, `folded_hour24` and `consumed` (F-13)
 - [ ] `ParseError { at, expected }` and `ParseExpect` (F-15); `parse_error_text` is **the library's only prose** and lives in one place
@@ -132,6 +134,37 @@ means writing a parser with nothing to feed it.
 - [ ] RFC 5322's examples, including obsolete two-digit years
 - [ ] ISO 8601's week-date and ordinal-date examples
 - [ ] each fixture's header naming the document and section it came from
+
+## For the last gate
+
+*(Since 2027-01-01 the cycle's steps are made one after another on one branch,
+`team/time-0.4.0`, with no review between them. Management reads the branch once,
+before it goes to main. A choice that would have been asked on the way is taken as
+the one that is easiest to change later, and listed here; so is every text that
+waits for a read.)*
+
+**Choices to confirm or change:**
+
+1. **`layout_validate` takes its layout by pointer**, where PD-153 had it by value
+   (`0.4.0.md`, the review's two changes; asked 2026-12-31). The compiler refuses a view of a pool
+   lent by value.
+2. **`vec_free` releases through a pointer**, the shape `layout_free` had before it took
+   its layout by `move`. It is `core`'s and unchanged; asked 2026-12-31.
+3. **Two functions write a layout**, `format_with` and `format_with_offset` (TM-277).
+4. **A refused call writes nothing**, and `ValueFault` has two new variants,
+   `LayoutRefused` and `PartAbsent` (TM-278).
+5. **The spellings of TM-279**: six digits in an expanded year, the point inside
+   `NanosAuto`, an offset with seconds refused, RFC 5322's and HTTP's dates from 1900.
+6. **No emitter hands back a `string`** (TM-281), which F-10 had promised as a thin
+   wrapper. It can be written since this pin, and the library has thirteen public names
+   fewer without it. A take that consumes its sink would save a copy, and is a change to
+   `src/core/bytes.npk`.
+7. **A comment in `src/core/bytes.npk`, over `bytes_take`, is out of date**: it says a
+   formatter cannot hand its answer out of its frame, which was so at `c3bdae2`. The file is
+   not this cycle's to edit.
+
+**Texts that wait for a read before the merge:** every commit of the branch to
+`meta/specs/` and to the root `README.md` after `220cba7`. Each step's record lists its own.
 
 ## What cycle 0.3 hands on
 
@@ -292,6 +325,8 @@ documented exceptions and a test that counts them.
   So the wrapper wants a consuming take, a public name this cycle chooses with
   a caller in hand (TM-013), or a re-measurement at the pin it plans against.
   And every `string` it hands back is a copy (`SAFETY.md` S-18f).
+  *(Re-measured at `374cc0bb`, 2027-01-01: the obvious way compiles and is right,
+  `tests/unit/format_as_string.npk`. The library has no such function: TM-281.)*
 - **`Layout`'s `Vec<FmtPart>` needs `FmtPart: Copy`, and a `Layout` is
   move-only** (cycle 0.1.3c; `SAFETY.md` S-18g, S-18h — `Pod` until cycle
   0.2.0a, TM-211). `vec_at` takes `T: Copy`, and `FmtPart` — a payload enum

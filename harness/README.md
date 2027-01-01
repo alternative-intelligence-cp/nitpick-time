@@ -70,14 +70,18 @@ running unlisted since cycle 0.0.6)*:
   a code named once for two sites and three times for two (TM-210). Case 6
   (a generator differing by one line) is **pending until 0.5** and prints as
   pending rather than passing.
-- **One hundred and twenty-eight planted violations across the tree checks since
-  cycle 0.4.0** (one hundred and nineteen from cycle 0.3.3, one hundred and
+- **One hundred and thirty-five planted violations across the tree checks since
+  cycle 0.4.1** (one hundred and twenty-eight from cycle 0.4.0, one hundred and nineteen from cycle 0.3.3, one hundred and
   sixteen from cycle 0.3.2, one hundred and
   twelve from cycle 0.3.1, one hundred and six after its first step,
   ninety-five from
   cycle 0.3.0, ninety-two from cycle 0.2.4a, eighty-two from cycle 0.2.3a,
   forty-four from cycle 0.1.5's second half, forty after its first half,
-  twenty-three before it; 0.4.0's nine are `check_no_format_string`'s four — a
+  twenty-three before it; 0.4.1's seven are `check_emitters_allocate_nothing`'s — a
+  `string` built in an emitter, an allocation in a function it calls, one in a
+  method that shares its name with a function, a layout's builder that allocates nothing,
+  nothing growing a sink, the growth allocating nothing, and a function the
+  emission lacks (TM-280); 0.4.0's nine are `check_no_format_string`'s four — a
   byte read out of a text parameter, a copy and a read in one body, the text
   handed to another function, and a view indexed — the three parts of its
   copier's exemption, each falsified alone, and `check_constants_named`'s two,
@@ -196,10 +200,10 @@ against the summary line rather than left to review.
   its `Timestamp` since 0.2.1, the conversions between a `Timestamp` and its
   civil reading since 0.2.2, and the `Duration` interop since 0.2.3 — and
   about `src/host/`'s clocks since 0.3.0, and `src/fmt/`'s layout type since
-  0.4.0, which nothing formats or parses with yet; the other `src/` directory,
+  0.4.0 and its printer since 0.4.1; the other `src/` directory,
   `src/zone/`, is
-  still a placeholder, so nothing here converts a time to a zone, or
-  between a time and text. *(It said two placeholders until cycle 0.4.0, three until cycle 0.3.0,
+  still a placeholder, so nothing here converts a time to a zone, and
+  nothing reads a time out of a text yet. *(It said two placeholders until cycle 0.4.0, three until cycle 0.3.0,
   "a timestamp to a date" too until cycle 0.2.2, and four placeholders until
   cycle 0.2.0. This read "there is none yet; `src/` is
   placeholders" for two subcycles after `src/core/` landed — C6. And until
@@ -227,8 +231,8 @@ against the summary line rather than left to review.
   at the call, which `probe10d` asserts, and `bytes_view`'s answer is
   read-only — cycle 0.4.0a, TM-263 … TM-265 — so a green run says that much;
   a gate of this harness's own still says nothing of it.)*
-- **Not that the tree checks have anything to check.** Twenty
-  <!-- [[sweep: family_live=20]] --> are live and several report `0` over a
+- **Not that the tree checks have anything to check.** Twenty-one
+  <!-- [[sweep: family_live=21]] --> are live and several report `0` over a
   small denominator, which is the right answer and is why the denominator is
   always printed (V-1b). Two <!-- [[sweep: family_pending=2]] --> print as
   `PEND` with the cycle that turns them on. *(Fourteen were live from cycle
@@ -240,7 +244,8 @@ against the summary line rather than left to review.
   cycle 0.3.1's `check_call_edges` and `check_wide_types`, TM-250 and TM-251,
   which `run.py` drives over the library's emission, nineteen; and cycle
   0.4.0's `check_no_format_string`, TM-271, twenty, and the three pending
-  two.)*
+  two; and cycle 0.4.1's `check_emitters_allocate_nothing`, TM-280, which
+  `run.py` drives over the library's emission, twenty-one.)*
 - **Not that CI is green.** Until cycle 0.0.6 this repository had never pushed,
   so the workflow had never run; the 0.0 close is its first.
 
@@ -627,6 +632,17 @@ runtime symbols; and the library's IR is **380 600 B**, the instances' 46 666 B
 still. Library + repro + suite at **123** (**67 probe**, **46 unit**, **8
 sweep**, **1 golden**, and the conformance member). `162 = 39 + 123`. A full
 invocation about 200 s, on a machine that allows a user namespace.
+
+**At cycle 0.4.1, the same pin, 166 units**: the printer's two goldens,
+`formats_named` and `formats_layout`, and two units, `format_refused` and
+`format_as_string` (TM-277 … TM-281). The self-check plants 12 of V-14's 13
+cases and **135** tree-check violations, seven more, `check_emitters_allocate_nothing`'s
+(TM-280); parse over 183 files, `126 + 55 + 2`; the defect corpus at 40 still;
+**153** functions of `src/`'s modules in the emissions, 135 of them outside
+`src/host/`, reach the same 17 runtime symbols; and the library's IR is
+**471 719 B**, the instances' 46 666 B still. Library + repro + suite at **127**
+(**67 probe**, **48 unit**, **8 sweep**, **3 golden**, and the conformance
+member). `166 = 39 + 127`. A full invocation about 180 s.
 
 The floor under all of it is still TM-117's: every root re-emits the prelude,
 so a `npkc` invocation on anything that compiles costs a fixed amount and the

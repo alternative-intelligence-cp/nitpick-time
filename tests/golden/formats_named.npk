@@ -1,0 +1,170 @@
+// expect-exit: 0
+// expect-golden: formats_named
+//
+// EVERY NAMED FORMAT, WRITTEN (cycle 0.4.1; `FORMAT_MODEL.md` §2, F-3, F-12; the
+// cycle README's "a golden per format"). Eleven functions over 29 readings: both
+// ends of the range, the epoch and the nanosecond before it, a leap day, a whole
+// second and the last nanosecond of one, offsets on both sides of zero and at
+// both ends, and the years where a format stops -- 0, 1900 and 9999 -- each from
+// both sides.
+//
+// A LINE IS A FORMAT'S NAME AND ITS TEXT IN BRACKETS, or `refused`: the call
+// answered `ETimeValue`, which is F-3's refusal, and had written nothing.
+//
+// THE EXPECTED TEXT IS PYTHON'S, never this program's (TM-262):
+// `meta/roadmap/0.4/0.4.1_tools/oracle.py named` writes `formats_named.txt`, from
+// `datetime`, `isocalendar` and `email.utils`.
+//
+// EXIT CODES, clear of every arm code (TM-152):
+//     10  a `Timestamp` of the table was refused
+//     11  a refused call had written to the sink (TM-278)
+//     20 ... 22  the page's copy or its `write` failed, or was short
+mod:formats_named;
+
+use "../../src/lib.npk".*;
+
+// THE READINGS, the same 29 in the same order as the oracle's `VALUES`: a label,
+// a `Timestamp`'s two numbers, and an offset in seconds.
+struct:Row = { string:label; int64:secs; int64:nanos; int64:off; };
+fixed int64:ROWS = 29i64;
+
+func:row = Row(int64:i) never fails {
+    pick (i) {
+        (0i64) { pass Row{ label: "the first instant", secs: NTIME_SECS_MIN, nanos: 0i64, off: 64800i64 }; },
+        (1i64) { pass Row{ label: "the last instant", secs: NTIME_SECS_MAX, nanos: 999999999i64, off: -64800i64 }; },
+        (2i64) { pass Row{ label: "the last instant, pushed past", secs: NTIME_SECS_MAX, nanos: 0i64, off: 60i64 }; },
+        (3i64) { pass Row{ label: "the first instant, pushed before", secs: NTIME_SECS_MIN, nanos: 0i64, off: -60i64 }; },
+        (4i64) { pass Row{ label: "the epoch", secs: 0i64, nanos: 0i64, off: 0i64 }; },
+        (5i64) { pass Row{ label: "a nanosecond before it", secs: -1i64, nanos: 999999999i64, off: 0i64 }; },
+        (6i64) { pass Row{ label: "F-2's example", secs: 1788444300i64, nanos: 123000000i64, off: 19800i64 }; },
+        (7i64) { pass Row{ label: "a leap day", secs: 1709210096i64, nanos: 500i64, off: -12600i64 }; },
+        (8i64) { pass Row{ label: "the last second of year -1", secs: -62167219201i64, nanos: 1i64, off: 0i64 }; },
+        (9i64) { pass Row{ label: "the first second of year 0", secs: -62167219200i64, nanos: 120000i64, off: 0i64 }; },
+        (10i64) { pass Row{ label: "the first second of year 1", secs: -62135596800i64, nanos: 999999000i64, off: 0i64 }; },
+        (11i64) { pass Row{ label: "the last second before 1900", secs: -2208988801i64, nanos: 1000000i64, off: 0i64 }; },
+        (12i64) { pass Row{ label: "1900", secs: -2208988800i64, nanos: 0i64, off: 0i64 }; },
+        (13i64) { pass Row{ label: "1900 in UTC, 1899 an hour west", secs: -2208988800i64, nanos: 0i64, off: -3600i64 }; },
+        (14i64) { pass Row{ label: "the last second of 1899 in UTC, 1900 an hour east", secs: -2208988801i64, nanos: 0i64, off: 3600i64 }; },
+        (15i64) { pass Row{ label: "noon, in week 53 of the year before", secs: 1609502400i64, nanos: 1i64, off: -64740i64 }; },
+        (16i64) { pass Row{ label: "in week 1 of the year after", secs: 1356912000i64, nanos: 100000000i64, off: 64740i64 }; },
+        (17i64) { pass Row{ label: "midnight, a minute west", secs: 951782400i64, nanos: 10000000i64, off: -60i64 }; },
+        (18i64) { pass Row{ label: "noon, an hour east", secs: 1709204400i64, nanos: 0i64, off: 3600i64 }; },
+        (19i64) { pass Row{ label: "the last second of year -1 in UTC, year 0 an hour east", secs: -62167219201i64, nanos: 0i64, off: 3600i64 }; },
+        (20i64) { pass Row{ label: "9 March", secs: 1741525200i64, nanos: 7000000i64, off: 0i64 }; },
+        (21i64) { pass Row{ label: "April", secs: 1775433600i64, nanos: 0i64, off: 900i64 }; },
+        (22i64) { pass Row{ label: "May", secs: 1715000000i64, nanos: 0i64, off: -900i64 }; },
+        (23i64) { pass Row{ label: "June", secs: 1750000000i64, nanos: 250000000i64, off: 45900i64 }; },
+        (24i64) { pass Row{ label: "July", secs: 1784000000i64, nanos: 0i64, off: -43200i64 }; },
+        (25i64) { pass Row{ label: "August", secs: 1755000000i64, nanos: 0i64, off: 50400i64 }; },
+        (26i64) { pass Row{ label: "October", secs: 1571000000i64, nanos: 0i64, off: 20700i64 }; },
+        (27i64) { pass Row{ label: "November", secs: 1700000000i64, nanos: 0i64, off: -34200i64 }; },
+        (28i64) { pass Row{ label: "a local mean time, 5:53:28 east", secs: -3000000000i64, nanos: 0i64, off: 21208i64 }; },
+        (*) { #unreachable(); }
+    }
+    #unreachable();
+};
+
+// The page on stdout, in one `write`: the prelude's `to_cstring` and `sys`, as
+// `double_transcript.npk` prints.
+func:say = int32(Bytes->:page) never fails {
+    string:text = raw bytes_take(page);
+    Result<cstring>:c = to_cstring(text);
+    if (c.is_error) { pass 20i32; }
+    cstring:s = move(c.value);
+    Result<int64>:w = sys(1i64, 1i64, s.ptr, s.len);
+    if (w.is_error) { pass 21i32; }
+    if (w.value != s.len) { pass 22i32; }
+    pass 0i32;
+};
+
+// One format, by its number in `name_of`.
+func:emit = NIL(int64:f, Timestamp:t, CivilDateTime:c, int64:off, Bytes->:sink) {
+    pick (f) {
+        (0i64)  { relay to_rfc3339(t, sink); },
+        (1i64)  { relay to_rfc3339_offset(t, off, sink); },
+        (2i64)  { relay to_iso_date(c.date, sink); },
+        (3i64)  { drop to_iso_date_expanded(c.date, sink); },
+        (4i64)  { drop to_iso_time(c.time, sink); },
+        (5i64)  { relay to_iso_datetime(c, sink); },
+        (6i64)  { relay to_iso_week_date(c.date, sink); },
+        (7i64)  { relay to_iso_ordinal_date(c.date, sink); },
+        (8i64)  { relay to_rfc5322(t, off, sink); },
+        (9i64)  { relay to_http_date(t, sink); },
+        (10i64) { drop to_unix_secs(t, sink); },
+        (*)     { #unreachable(); }
+    }
+    pass NIL;
+};
+
+func:name_of = string(int64:f) never fails {
+    pick (f) {
+        (0i64)  { pass "to_rfc3339"; },
+        (1i64)  { pass "to_rfc3339_offset"; },
+        (2i64)  { pass "to_iso_date"; },
+        (3i64)  { pass "to_iso_date_expanded"; },
+        (4i64)  { pass "to_iso_time"; },
+        (5i64)  { pass "to_iso_datetime"; },
+        (6i64)  { pass "to_iso_week_date"; },
+        (7i64)  { pass "to_iso_ordinal_date"; },
+        (8i64)  { pass "to_rfc5322"; },
+        (9i64)  { pass "to_http_date"; },
+        (10i64) { pass "to_unix_secs"; },
+        (*)     { #unreachable(); }
+    }
+    #unreachable();
+};
+
+func:main = int32(cstring[]:_~argv) {
+    Bytes:page = raw bytes_init(4096i64);
+    for (int64:i in 0i64...ROWS) {
+        Row:r = raw row(i);
+        Result<Timestamp>:made = timestamp_of(r.secs, r.nanos);
+        if (made.is_error) { exit 10i32; }
+        Timestamp:t = made.value;
+        CivilDateTime:c = raw timestamp_to_utc(t);
+        drop bytes_extend_str(@page, "== ");
+        drop bytes_extend_str(@page, r.label);
+        drop bytes_push(@page, 10u8);
+        for (int64:f in 0i64...11i64) {
+            drop bytes_extend_str(@page, raw name_of(f));
+            drop bytes_extend_str(@page, ": ");
+            // Asked into an empty sink first, so that a refusal is known before
+            // the brackets are written, and what it wrote is counted.
+            Bytes:trial = raw bytes_init(64i64);
+            Result<NIL>:answer = emit(f, t, c, r.off, @trial);
+            if (answer.is_error) {
+                if ((raw bytes_len(@trial)) != 0i64) { exit 11i32; }
+                drop bytes_extend_str(@page, "refused");
+            } else {
+                drop bytes_push(@page, 91u8);
+                fixed uint8[]:text = raw bytes_view(@trial);
+                drop bytes_extend(@page, text);
+                drop bytes_push(@page, 93u8);
+            }
+            drop bytes_push(@page, 10u8);
+        }
+    }
+    int32:said = raw say(@page);
+    if (said != 0i32) { exit said; }
+    exit 0i32;
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)        { exit 87i32; },
+        (HeapBadRequest)    { exit 91i32; },
+        (HeapOom)           { exit 92i32; },
+        (IntOverflow)       { exit 93i32; },
+        (OutOfBounds)       { exit 94i32; },
+        (Unreachable)       { exit 95i32; },
+        (WildLeak)          { exit 96i32; },
+        (DivByZero)         { exit 97i32; },
+        (DivOverflow)       { exit 98i32; },
+        (StackExhausted)    { exit 106i32; },
+        (MachineFault)      { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (LimitViolated)     { exit 109i32; },
+        (*)                 { exit 99i32; }
+    }
+    exit 9i32;
+};

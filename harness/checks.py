@@ -2149,6 +2149,125 @@ def check_wide_types(tree, emission=None, instances=None, **_):
 
 
 # ---------------------------------------------------------------------------
+# check_emitters_allocate_nothing -- `FORMAT_MODEL.md` F-11 (TM-280)
+# ---------------------------------------------------------------------------
+
+# F-11 READ FROM THE EMISSION. What every function of `src/fmt/` calls is
+# followed through the library's own functions, the prelude, the glue and every
+# global, and the walk stops at ONE place, `bytes_reserve`, where a `Bytes` grows
+# (F-10). Everything else it reaches must hand back no new memory: a `string`
+# built for one field and copied into the sink is the fault F-11 names, and it is
+# a call of one of these.
+#
+# EVERY FUNCTION THE EMISSION HOLDS, AND NOT A LIST READ FROM THE SOURCE. The
+# first draft read the declarations with a `Bytes->` parameter, and a sink can
+# arrive otherwise; the second looked each declaration's name up, and a trait's
+# method or an inline module's function of that name was read as the other. The
+# emission names every body once, `npk.fmt.` in front, so its own list has neither
+# gap. The layout's three builders are excused by their whole symbol, because a
+# layout owns its parts and its pool; the reason is re-derived on every run
+# (TM-137): one that reaches no allocator is a finding.
+#
+# The rows are `CALL_EDGE_ALLOW`'s that hand back new memory. `npk_dalloc` gives
+# memory back and the three `mem*` move it, so they are no allocation;
+# `npk_string_equals` answers a `bool`.
+SINK_GROWS = "npk.bytes.bytes_reserve"
+LAYOUT_BUILDERS = ("npk.fmt.layout_new", "npk.fmt.layout_push",
+                   "npk.fmt.layout_lit")
+_NO_NEW_MEMORY = ("npk_dalloc", "memcpy", "memmove", "memset",
+                  "npk_string_equals")
+
+
+def allocators():
+    """The runtime symbols that hand back new memory, from the one list."""
+    return {s for s, kind in CALL_EDGE_ALLOW.items()
+            if kind in ("allocation", "string") and s not in _NO_NEW_MEMORY}
+
+
+def check_emitters_allocate_nothing(tree, emission=None, **_):
+    """No function of `src/fmt/` but a layout's three builders reaches new memory
+    other than by growing a `Bytes`, in `bytes_reserve` (F-10, F-11, TM-280).
+
+    WHAT IT READS: every function of the modules of `src/fmt/` that `npkc`'s
+    emission of the umbrella defines, before `opt`, and the emission must define at
+    least the ones those files declare. A call it follows is a call by name; one
+    through a value, and an arena's, is refused by `check_call_edges`, which reads
+    the same emission. WHAT IT CANNOT READ: WHICH `Bytes` grew. A function that
+    wrote into a layout's pool would pass where the sink's growth does; a buffer of
+    its own would not, since `bytes_init` allocates. And a generic function, which
+    the umbrella's emission holds no instance of: `src/fmt/` declares none, and one
+    that it gains is a finding here.
+
+    AND A POSITIVE CONTROL ON EVERY RUN, two halves: `bytes_reserve` itself
+    reaches an allocator, or the one place the walk stops is no longer where a
+    buffer grows; and where there are functions to read, one of them reaches it,
+    or this reader is not reading the calls."""
+    path = emission or os.path.join(tree, EMISSION)
+    got = read_emission(path)
+    if got is None:
+        return _no_emission("check_emitters_allocate_nothing", path)
+    defines, declares, globs = got
+    new = allocators()
+
+    def walk(start, stop):
+        """`({allocator: path}, stopped)` from `start`."""
+        via, todo, found, stopped = {start: None}, [start], {}, False
+        while todo:
+            x = todo.pop(0)
+            for r in sorted(_ir_refs(x, defines.get(x, globs.get(x, "")))):
+                if r == stop:
+                    stopped = True
+                elif r not in via:
+                    via[r] = x
+                    if r in new:
+                        found[r] = _path(via, r)
+                    elif r in defines or r in globs:
+                        todo.append(r)
+        return found, stopped
+
+    problems, n, excused, growing = [], 0, 0, 0
+    mods = {os.path.basename(r)[:-len(".npk")] for r in src_files(tree)
+            if r.startswith("src/fmt/")}
+    for rel, mod, name, _generic in _declared_functions(tree):
+        if mod in mods and "npk.%s.%s" % (mod, name) not in defines:
+            problems.append(
+                "%s declares `%s`, and the emission defines no `npk.%s.%s`, so "
+                "nothing here read whether it allocates." % (rel, name, mod, name))
+    for sym in sorted(d for d in defines if _ir_module(d) in mods):
+        found, stopped = walk(sym, SINK_GROWS)
+        if sym in LAYOUT_BUILDERS:
+            excused += 1
+            if not found and not stopped:
+                problems.append(
+                    "`%s` is excused as a layout's builder, which allocates, and "
+                    "it reaches no new memory: the reason is gone. Take it out of "
+                    "`LAYOUT_BUILDERS`." % sym)
+            continue
+        n += 1
+        growing += stopped
+        for a in sorted(found):
+            problems.append(
+                "`%s` reaches `%s`, past `bytes_reserve`: %s. A function of `fmt` "
+                "appends to the caller's buffer and builds nothing on the way "
+                "(FORMAT_MODEL.md F-11); a formatter that allocated per field "
+                "would allocate per line of a log." % (sym, a, found[a]))
+    if n and not growing:
+        problems.append(
+            "check_emitters_allocate_nothing read %d function(s) and found none "
+            "reaching `%s`, where a sink grows. Either none appends, or this "
+            "reader is not reading the emission's calls." % (n, SINK_GROWS))
+    if n and not walk(SINK_GROWS, None)[0]:
+        problems.append(
+            "`%s` reaches no allocator, so the one place this check stops at is "
+            "not where a sink grows, and its silence above says nothing."
+            % SINK_GROWS)
+    return Result("check_emitters_allocate_nothing",
+                  "%d function(s) of `src/fmt/` read for memory made outside "
+                  "`bytes_reserve`, %d finding(s); %d builder(s) of a layout "
+                  "excused, re-derived" % (n, len(problems), excused), problems)
+
+
+# ---------------------------------------------------------------------------
 # check_specs_current -- REPORTS, DOES NOT FAIL
 # ---------------------------------------------------------------------------
 

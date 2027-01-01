@@ -994,6 +994,18 @@ _G_FN = _fn("npk.span.g",
             "i256 %y)\n  %n = trunc i256 %v to i64\n")
 
 
+# ONE FUNCTION of `src/fmt/`, declared and emitted (cycle 0.4.1, TM-280), with the
+# two functions of `core` a plant goes through.
+_GROW = _CALL % '{ i64, i32 } @"npk.bytes.bytes_reserve"()'
+
+
+def _emit(body, params="Bytes->:sink", help_="", func="put", name=None, more="",
+          reserve=_CALL % "ptr @npk_ralloc(ptr null, i64 8)"):
+    return [_fmt("func:%s = NIL(%s) never fails { pass NIL; };" % (func, params)),
+            _ir(_fn(name or "npk.fmt." + func, body), _fn("npk.bytes.help", help_),
+                _fn("npk.bytes.bytes_reserve", reserve), more)]
+
+
 # Each row: the check, the file that violates it, the file that does not, and a
 # fragment the finding must name. The CLEAN column is not decoration -- several
 # of these checks are one predicate away from failing this repository's own
@@ -1796,6 +1808,52 @@ PLANTED = [
      [_span5((("`wide`", "**yes**"),)), _GEN_SRC, _ir(),
       _inst(_fn("npk.vec.g<int64>", "  %s = add i64 %a, 1\n"))],
      "§5's table marks no `int128` site in `g`"),
+    # ---- CYCLE 0.4.1: NO FUNCTION OF `fmt` ALLOCATES BUT A LAYOUT'S BUILDERS
+    # (F-11, TM-280). `_emit` is one function of `src/fmt/`, `bytes_reserve` and a
+    # helper of `core`'s, each body given.
+    #
+    # A `string` BUILT FOR ONE FIELD, in the emitter itself -- beside one that
+    # only grows the sink.
+    (checks_mod.check_emitters_allocate_nothing,
+     _emit(_GROW + _CALL % "ptr @npk_int_to_string(i64 7)"),
+     _emit(_GROW),
+     "`npk.fmt.put` reaches `npk_int_to_string`, past `bytes_reserve`"),
+    # THROUGH ANOTHER FUNCTION OF `src/`, where `check_call_edges`' walk stops
+    # and this one may not -- beside the same call of a helper that grows the sink.
+    (checks_mod.check_emitters_allocate_nothing,
+     _emit(_GROW + _CALL % '{ i64, i32 } @"npk.bytes.help"()',
+           help_=_CALL % "ptr @npk_alloc(i64 8)"),
+     _emit(_CALL % '{ i64, i32 } @"npk.bytes.help"()', help_=_GROW),
+     "`npk.fmt.put` -> `npk.bytes.help` -> `npk_alloc`"),
+    # A METHOD THAT SHARES ITS NAME WITH A FUNCTION, which a list of declared names
+    # looked up as the function, and its sink an optional -- beside the same
+    # method growing it.
+    (checks_mod.check_emitters_allocate_nothing,
+     _emit(_GROW, more=_fn("npk.fmt.CivilDate:Written.put", _CALL
+                           % "ptr @npk_string_concat(ptr null, ptr null)"),
+           params="Bytes->?:sink"),
+     _emit(_GROW, more=_fn("npk.fmt.CivilDate:Written.put", _GROW),
+           params="Bytes->?:sink"),
+     "`npk.fmt.CivilDate:Written.put` reaches `npk_string_concat`"),
+    # A BUILDER THAT ALLOCATES NOTHING: an exemption whose reason is gone --
+    # beside one that allocates, and is excused.
+    (checks_mod.check_emitters_allocate_nothing,
+     _emit("", func="layout_push", params="Layout->:l"),
+     _emit(_CALL % "ptr @npk_alloc(i64 8)", func="layout_push",
+           params="Layout->:l"),
+     "`npk.fmt.layout_push` is excused as a layout's builder"),
+    # NOTHING GROWS A SINK: a reader that reads no call -- beside one that does.
+    (checks_mod.check_emitters_allocate_nothing,
+     _emit(""), _emit(_GROW),
+     "found none reaching `npk.bytes.bytes_reserve`"),
+    # THE PLACE THE WALK STOPS ALLOCATES NOTHING: the growth moved elsewhere.
+    (checks_mod.check_emitters_allocate_nothing,
+     _emit(_GROW, reserve=""), _emit(_GROW),
+     "`npk.bytes.bytes_reserve` reaches no allocator"),
+    # A FUNCTION THE EMISSION DOES NOT HOLD, which nothing read.
+    (checks_mod.check_emitters_allocate_nothing,
+     _emit(_GROW, name="npk.fmt.other"), _emit(_GROW),
+     "the emission defines no `npk.fmt.put`"),
     # ---- CYCLE 0.3.1: THE TWO BAN LISTS, REVIEWED (TM-252, TM-253). The
     # first five rows are the new classes and the pattern's left boundary, each a
     # plant cycle 0.0.3's six names passed beside a control a check matching

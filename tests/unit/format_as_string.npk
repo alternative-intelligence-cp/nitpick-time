@@ -1,0 +1,71 @@
+// expect-exit: 0
+//
+// A FORMATTED TEXT HANDED BACK AS A `string` (cycle 0.4.1; `FORMAT_MODEL.md`
+// F-10). The library has no such function: every emitter writes into the caller's
+// `Bytes`. This is the one a caller writes, `date_text` and its twin, and the text
+// outlives the sink it was written in.
+//
+// IT COULD NOT BE WRITTEN UNTIL THE PIN MOVED. Both forms were refused
+// `NITPICK-BORROW-001` at compiler `c3bdae2`, the answer taken for a borrow of
+// `sink`; at `374cc0bb` both compile, and `bytes_take` copies (`SAFETY.md` S-18f).
+//
+//     10, 11  a text differs from its date's -- read after eight more sinks have
+//             been filled and released, so an answer that was a view would read
+//             their bytes
+//     12      a date the format has no text for came back as one
+mod:format_as_string;
+
+use "../../src/lib.npk".*;
+
+func:date_text = string(CivilDate:cd) {
+    Bytes:sink = raw bytes_init(16i64);
+    relay to_iso_date(cd, @sink);
+    pass raw bytes_take(@sink);
+};
+
+func:date_text_bound = string(CivilDate:cd) {
+    Bytes:sink = raw bytes_init(16i64);
+    relay to_iso_date(cd, @sink);
+    string:text = raw bytes_take(@sink);
+    pass text;
+};
+
+func:day = CivilDate(int64:n) never fails {
+    pass days_to_date(n) ?| #unreachable();
+};
+
+func:main = int32(cstring[]:_~argv) {
+    Result<string>:a = date_text(raw day(0i64));
+    Result<string>:b = date_text_bound(raw day(20698i64));
+    for (int64:i in 0i64...8i64) {
+        Result<string>:other = date_text(raw day(i * 1000i64));
+        if (other.is_error) { exit 10i32; }
+    }
+    if (a.is_error) { exit 10i32; }
+    if (b.is_error) { exit 11i32; }
+    if (!(string_equals(a.value, "1970-01-01"))) { exit 10i32; }
+    if (!(string_equals(b.value, "2026-09-02"))) { exit 11i32; }
+    Result<string>:none = date_text(raw day(NTIME_DAY_MIN));
+    if (!(none.is_error)) { exit 12i32; }
+    exit 0i32;
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)        { exit 87i32; },
+        (HeapBadRequest)    { exit 91i32; },
+        (HeapOom)           { exit 92i32; },
+        (IntOverflow)       { exit 93i32; },
+        (OutOfBounds)       { exit 94i32; },
+        (Unreachable)       { exit 95i32; },
+        (WildLeak)          { exit 96i32; },
+        (DivByZero)         { exit 97i32; },
+        (DivOverflow)       { exit 98i32; },
+        (StackExhausted)    { exit 106i32; },
+        (MachineFault)      { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (LimitViolated)     { exit 109i32; },
+        (*)                 { exit 99i32; }
+    }
+    exit 9i32;
+};

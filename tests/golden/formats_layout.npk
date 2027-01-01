@@ -1,0 +1,298 @@
+// expect-exit: 0
+// expect-golden: formats_layout
+//
+// EVERY PART OF A LAYOUT, WRITTEN (cycle 0.4.1; `FORMAT_MODEL.md` §3, §5). Each of
+// the twenty-nine parts that are not a literal, alone in a layout, over the 29
+// readings of `formats_named.npk`, each moved by its offset: by
+// `format_with_offset`, and the six that an offset decides by `format_with` too,
+// which has none to give. Then one layout of five literals and five parts, whose
+// golden is where a wrong offset into the pool, a wrong length or a literal never
+// copied shows (`0.4.0.md` §7). Last, every hour of a day and every day of a month.
+//
+// A LINE IS A PART'S NAME AND ITS TEXT IN BRACKETS, or `refused`, as in
+// `formats_named.npk`. `no reading` is a reading its offset pushes outside the
+// calendar, which has nothing to format.
+//
+// THE EXPECTED TEXT IS PYTHON'S, never this program's (TM-262):
+// `meta/roadmap/0.4/0.4.1_tools/oracle.py layout` writes `formats_layout.txt`.
+//
+// EXIT CODES, clear of every arm code (TM-152):
+//     11  a refused call had written to the sink (TM-278)
+//     20 ... 22  the page's copy or its `write` failed, or was short
+//     96  a layout was not released (`WildLeak`)
+mod:formats_layout;
+
+use "../../src/lib.npk".*;
+
+// THE READINGS, the same 29 in the same order as the oracle's `VALUES`: a label,
+// a `Timestamp`'s two numbers, and an offset in seconds.
+struct:Row = { string:label; int64:secs; int64:nanos; int64:off; };
+fixed int64:ROWS = 29i64;
+
+func:row = Row(int64:i) never fails {
+    pick (i) {
+        (0i64) { pass Row{ label: "the first instant", secs: NTIME_SECS_MIN, nanos: 0i64, off: 64800i64 }; },
+        (1i64) { pass Row{ label: "the last instant", secs: NTIME_SECS_MAX, nanos: 999999999i64, off: -64800i64 }; },
+        (2i64) { pass Row{ label: "the last instant, pushed past", secs: NTIME_SECS_MAX, nanos: 0i64, off: 60i64 }; },
+        (3i64) { pass Row{ label: "the first instant, pushed before", secs: NTIME_SECS_MIN, nanos: 0i64, off: -60i64 }; },
+        (4i64) { pass Row{ label: "the epoch", secs: 0i64, nanos: 0i64, off: 0i64 }; },
+        (5i64) { pass Row{ label: "a nanosecond before it", secs: -1i64, nanos: 999999999i64, off: 0i64 }; },
+        (6i64) { pass Row{ label: "F-2's example", secs: 1788444300i64, nanos: 123000000i64, off: 19800i64 }; },
+        (7i64) { pass Row{ label: "a leap day", secs: 1709210096i64, nanos: 500i64, off: -12600i64 }; },
+        (8i64) { pass Row{ label: "the last second of year -1", secs: -62167219201i64, nanos: 1i64, off: 0i64 }; },
+        (9i64) { pass Row{ label: "the first second of year 0", secs: -62167219200i64, nanos: 120000i64, off: 0i64 }; },
+        (10i64) { pass Row{ label: "the first second of year 1", secs: -62135596800i64, nanos: 999999000i64, off: 0i64 }; },
+        (11i64) { pass Row{ label: "the last second before 1900", secs: -2208988801i64, nanos: 1000000i64, off: 0i64 }; },
+        (12i64) { pass Row{ label: "1900", secs: -2208988800i64, nanos: 0i64, off: 0i64 }; },
+        (13i64) { pass Row{ label: "1900 in UTC, 1899 an hour west", secs: -2208988800i64, nanos: 0i64, off: -3600i64 }; },
+        (14i64) { pass Row{ label: "the last second of 1899 in UTC, 1900 an hour east", secs: -2208988801i64, nanos: 0i64, off: 3600i64 }; },
+        (15i64) { pass Row{ label: "noon, in week 53 of the year before", secs: 1609502400i64, nanos: 1i64, off: -64740i64 }; },
+        (16i64) { pass Row{ label: "in week 1 of the year after", secs: 1356912000i64, nanos: 100000000i64, off: 64740i64 }; },
+        (17i64) { pass Row{ label: "midnight, a minute west", secs: 951782400i64, nanos: 10000000i64, off: -60i64 }; },
+        (18i64) { pass Row{ label: "noon, an hour east", secs: 1709204400i64, nanos: 0i64, off: 3600i64 }; },
+        (19i64) { pass Row{ label: "the last second of year -1 in UTC, year 0 an hour east", secs: -62167219201i64, nanos: 0i64, off: 3600i64 }; },
+        (20i64) { pass Row{ label: "9 March", secs: 1741525200i64, nanos: 7000000i64, off: 0i64 }; },
+        (21i64) { pass Row{ label: "April", secs: 1775433600i64, nanos: 0i64, off: 900i64 }; },
+        (22i64) { pass Row{ label: "May", secs: 1715000000i64, nanos: 0i64, off: -900i64 }; },
+        (23i64) { pass Row{ label: "June", secs: 1750000000i64, nanos: 250000000i64, off: 45900i64 }; },
+        (24i64) { pass Row{ label: "July", secs: 1784000000i64, nanos: 0i64, off: -43200i64 }; },
+        (25i64) { pass Row{ label: "August", secs: 1755000000i64, nanos: 0i64, off: 50400i64 }; },
+        (26i64) { pass Row{ label: "October", secs: 1571000000i64, nanos: 0i64, off: 20700i64 }; },
+        (27i64) { pass Row{ label: "November", secs: 1700000000i64, nanos: 0i64, off: -34200i64 }; },
+        (28i64) { pass Row{ label: "a local mean time, 5:53:28 east", secs: -3000000000i64, nanos: 0i64, off: 21208i64 }; },
+        (*) { #unreachable(); }
+    }
+    #unreachable();
+};
+
+// The page on stdout, in one `write`: the prelude's `to_cstring` and `sys`, as
+// `double_transcript.npk` prints.
+func:say = int32(Bytes->:page) never fails {
+    string:text = raw bytes_take(page);
+    Result<cstring>:c = to_cstring(text);
+    if (c.is_error) { pass 20i32; }
+    cstring:s = move(c.value);
+    Result<int64>:w = sys(1i64, 1i64, s.ptr, s.len);
+    if (w.is_error) { pass 21i32; }
+    if (w.value != s.len) { pass 22i32; }
+    pass 0i32;
+};
+
+fixed int64:PARTS = 29i64;
+fixed int64:OFFSET_PARTS = 23i64;       // the first of the six an offset decides
+
+func:part = FmtPart(int64:k) never fails {
+    pick (k) {
+        (0i64)  { pass FmtPart.Year4; },
+        (1i64)  { pass FmtPart.YearExpanded; },
+        (2i64)  { pass FmtPart.YearShort2; },
+        (3i64)  { pass FmtPart.Month2; },
+        (4i64)  { pass FmtPart.MonthName; },
+        (5i64)  { pass FmtPart.MonthAbbr; },
+        (6i64)  { pass FmtPart.Day2; },
+        (7i64)  { pass FmtPart.DaySpace2; },
+        (8i64)  { pass FmtPart.Hour24_2; },
+        (9i64)  { pass FmtPart.Hour12_2; },
+        (10i64) { pass FmtPart.AmPm; },
+        (11i64) { pass FmtPart.Minute2; },
+        (12i64) { pass FmtPart.Second2; },
+        (13i64) { pass FmtPart.Nanos3; },
+        (14i64) { pass FmtPart.Nanos6; },
+        (15i64) { pass FmtPart.Nanos9; },
+        (16i64) { pass FmtPart.NanosAuto; },
+        (17i64) { pass FmtPart.WeekdayName; },
+        (18i64) { pass FmtPart.WeekdayAbbr; },
+        (19i64) { pass FmtPart.WeekdayIsoNum; },
+        (20i64) { pass FmtPart.DayOfYear3; },
+        (21i64) { pass FmtPart.IsoWeekYear4; },
+        (22i64) { pass FmtPart.IsoWeek2; },
+        (23i64) { pass FmtPart.OffsetColon; },
+        (24i64) { pass FmtPart.OffsetCompact; },
+        (25i64) { pass FmtPart.OffsetOrZ; },
+        (26i64) { pass FmtPart.ZoneAbbr; },
+        (27i64) { pass FmtPart.ZoneName; },
+        (28i64) { pass FmtPart.UnixSecs; },
+        (*) { #unreachable(); }
+    }
+    #unreachable();
+};
+
+func:name_of = string(int64:k) never fails {
+    pick (k) {
+        (0i64)  { pass "Year4"; },
+        (1i64)  { pass "YearExpanded"; },
+        (2i64)  { pass "YearShort2"; },
+        (3i64)  { pass "Month2"; },
+        (4i64)  { pass "MonthName"; },
+        (5i64)  { pass "MonthAbbr"; },
+        (6i64)  { pass "Day2"; },
+        (7i64)  { pass "DaySpace2"; },
+        (8i64)  { pass "Hour24_2"; },
+        (9i64)  { pass "Hour12_2"; },
+        (10i64) { pass "AmPm"; },
+        (11i64) { pass "Minute2"; },
+        (12i64) { pass "Second2"; },
+        (13i64) { pass "Nanos3"; },
+        (14i64) { pass "Nanos6"; },
+        (15i64) { pass "Nanos9"; },
+        (16i64) { pass "NanosAuto"; },
+        (17i64) { pass "WeekdayName"; },
+        (18i64) { pass "WeekdayAbbr"; },
+        (19i64) { pass "WeekdayIsoNum"; },
+        (20i64) { pass "DayOfYear3"; },
+        (21i64) { pass "IsoWeekYear4"; },
+        (22i64) { pass "IsoWeek2"; },
+        (23i64) { pass "OffsetColon"; },
+        (24i64) { pass "OffsetCompact"; },
+        (25i64) { pass "OffsetOrZ"; },
+        (26i64) { pass "ZoneAbbr"; },
+        (27i64) { pass "ZoneName"; },
+        (28i64) { pass "UnixSecs"; },
+        (*) { #unreachable(); }
+    }
+    #unreachable();
+};
+
+// What `l` writes for `c`, in brackets, or `refused`; 11 when a refusal had
+// written.
+func:text_of = int32(CivilDateTime:c, bool:known, int64:off, Layout->:l,
+                     Bytes->:page) never fails {
+    Bytes:trial = raw bytes_init(64i64);
+    bool:refused = false;
+    if (known) {
+        Result<NIL>:a = format_with_offset(c, off, l, @trial);
+        refused = a.is_error;
+    } else {
+        Result<NIL>:b = format_with(c, l, @trial);
+        refused = b.is_error;
+    }
+    if (refused) {
+        if ((raw bytes_len(@trial)) != 0i64) { pass 11i32; }
+        drop bytes_extend_str(page, "refused\n");
+        pass 0i32;
+    }
+    drop bytes_push(page, 91u8);
+    fixed uint8[]:text = raw bytes_view(@trial);
+    drop bytes_extend(page, text);
+    drop bytes_extend_str(page, "]\n");
+    pass 0i32;
+};
+
+func:parts_of = int32(CivilDateTime:c, bool:known, int64:off, int64:first,
+                      Bytes->:page) never fails {
+    int32:bad = 0i32;
+    for (int64:k in first...PARTS) {
+        drop bytes_extend_str(page, raw name_of(k));
+        drop bytes_extend_str(page, ": ");
+        Layout:l = raw layout_new();
+        drop layout_push(@l, raw part(k));
+        int32:one = raw text_of(c, known, off, @l, page);
+        drop layout_free(move(l));
+        if (one != 0i32) { bad = one; }
+    }
+    pass bad;
+};
+
+// `03 of September, 2026, day 246; 02 o'clock 42`: a literal between every two
+// parts, one at the end, digits among them, and none the length of its neighbour.
+func:sentence = int32(CivilDateTime:c, Bytes->:page) never fails {
+    Layout:l = raw layout_new();
+    drop layout_push(@l, FmtPart.Day2);
+    drop layout_lit(@l, " of ");
+    drop layout_push(@l, FmtPart.MonthName);
+    drop layout_lit(@l, ", ");
+    drop layout_push(@l, FmtPart.Year4);
+    drop layout_lit(@l, ", day ");
+    drop layout_push(@l, FmtPart.DayOfYear3);
+    drop layout_lit(@l, "; ");
+    drop layout_push(@l, FmtPart.Hour12_2);
+    drop layout_lit(@l, " o'clock 42");
+    drop bytes_extend_str(page, "literals: ");
+    int32:bad = raw text_of(c, false, 0i64, @l, page);
+    drop layout_free(move(l));
+    pass bad;
+};
+
+// One layout over `n` readings, `step` seconds apart from `secs`.
+func:runs_of = int32(int64:secs, int64:step, int64:n, Layout->:l, Bytes->:page) never fails {
+    int32:bad = 0i32;
+    for (int64:k in 0i64...n) {
+        Timestamp:t = timestamp_of(secs + (k * step), 0i64) ?| #unreachable();
+        int32:one = raw text_of(raw timestamp_to_utc(t), false, 0i64, l, page);
+        if (one != 0i32) { bad = one; }
+    }
+    pass bad;
+};
+
+// EVERY HOUR of 11 July 2026, in both clocks, and EVERY DAY of that month, in both
+// of a day's spellings: the two parts whose answer turns on a comparison that no
+// one reading sees from both sides.
+func:clocks_and_days = int32(Bytes->:page) never fails {
+    Layout:h = raw layout_new();
+    drop layout_push(@h, FmtPart.Hour24_2);
+    drop layout_lit(@h, " is ");
+    drop layout_push(@h, FmtPart.Hour12_2);
+    drop layout_lit(@h, " ");
+    drop layout_push(@h, FmtPart.AmPm);
+    drop bytes_extend_str(page, "== the hours of a day\n");
+    int32:a = raw runs_of(1783728000i64, 3600i64, 24i64, @h, page);
+    drop layout_free(move(h));
+    Layout:d = raw layout_new();
+    drop layout_push(@d, FmtPart.Day2);
+    drop layout_lit(@d, " is ");
+    drop layout_push(@d, FmtPart.DaySpace2);
+    drop bytes_extend_str(page, "== the days of a month\n");
+    int32:b = raw runs_of(1782864000i64, 86400i64, 31i64, @d, page);
+    drop layout_free(move(d));
+    if (a != 0i32) { pass a; }
+    pass b;
+};
+
+func:main = int32(cstring[]:_~argv) {
+    Bytes:page = raw bytes_init(4096i64);
+    for (int64:i in 0i64...ROWS) {
+        Row:r = raw row(i);
+        drop bytes_extend_str(@page, "== ");
+        drop bytes_extend_str(@page, r.label);
+        drop bytes_push(@page, 10u8);
+        Result<Timestamp>:there = timestamp_of(r.secs + r.off, r.nanos);
+        if (there.is_error) {
+            drop bytes_extend_str(@page, "no reading\n");
+        } else {
+            CivilDateTime:c = raw timestamp_to_utc(there.value);
+            drop bytes_extend_str(@page, "-- its offset known\n");
+            int32:one = raw parts_of(c, true, r.off, 0i64, @page);
+            if (one != 0i32) { exit one; }
+            drop bytes_extend_str(@page, "-- and not\n");
+            int32:two = raw parts_of(c, false, 0i64, OFFSET_PARTS, @page);
+            if (two != 0i32) { exit two; }
+            int32:three = raw sentence(c, @page);
+            if (three != 0i32) { exit three; }
+        }
+    }
+    int32:four = raw clocks_and_days(@page);
+    if (four != 0i32) { exit four; }
+    int32:said = raw say(@page);
+    if (said != 0i32) { exit said; }
+    exit 0i32;
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)        { exit 87i32; },
+        (HeapBadRequest)    { exit 91i32; },
+        (HeapOom)           { exit 92i32; },
+        (IntOverflow)       { exit 93i32; },
+        (OutOfBounds)       { exit 94i32; },
+        (Unreachable)       { exit 95i32; },
+        (WildLeak)          { exit 96i32; },
+        (DivByZero)         { exit 97i32; },
+        (DivOverflow)       { exit 98i32; },
+        (StackExhausted)    { exit 106i32; },
+        (MachineFault)      { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (LimitViolated)     { exit 109i32; },
+        (*)                 { exit 99i32; }
+    }
+    exit 9i32;
+};

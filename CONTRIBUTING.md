@@ -17,7 +17,7 @@ civil reading since 0.2.2, and the `Duration` interop since 0.2.3, and
 `tests/double/` its double since 0.3.3, and `src/fmt/` the layout type since
 0.4.0, the printer since 0.4.1 and the parsers since 0.4.2, and `src/zone/` the
 time-zone tables since 0.5, which `tools/gen_tzdb.py` writes: never edit
-`src/zone/tzdb.npk` or `version.npk`. Their lookup is cycle 0.6's.
+`src/zone/tzdb.npk` or `version.npk`. The lookup and zoned time are there since 0.6.
 `harness/run.py` is the runner, and it proves first, on every full run, that it
 can fail (`meta/specs/TESTING.md` V-14, V-15). *(This paragraph described cycle
 0.0.1's skeleton — "no self-check yet" — until cycle 0.1.5, said the cycle

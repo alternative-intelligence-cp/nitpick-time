@@ -70,9 +70,12 @@ answer on every machine.
 > Since cycle 0.4.3 every full run writes and reads back each date of a generated
 > list by every format, and since cycle 0.4.4 reads the standards' own examples.
 > Since cycle 0.5 the time-zone database is in the library's source, release 2026f,
-> and a program can ask for the release's name. Nothing looks a zone up yet, and no
-> program carries the tables: that is cycle 0.6, of
-> [`meta/roadmap/ROADMAP.md`](meta/roadmap/ROADMAP.md). The specification
+> and a program can ask for the release's name. Since cycle 0.6 it answers for a zone: its
+> offset at any moment, a moment's wall reading there, and a wall reading's moment, by four
+> functions whose names say what to do where the clocks showed that reading twice or never.
+> Every change the release lists agrees with Python's `zoneinfo` on every full run. A program
+> that imports `ntime` carries the tables, about 340 KB, whether or not it names a zone. What
+> is left before 1.0 is in [`meta/roadmap/ROADMAP.md`](meta/roadmap/ROADMAP.md). The specification
 > set is in [`meta/specs/`](meta/specs/) and the plan in
 > [`meta/roadmap/`](meta/roadmap/), written the way the compiler's are — specs
 > first, then a cycle map, then execution-grade subcycles, then code — against
@@ -100,7 +103,7 @@ answer on every machine.
 > `2e1cb4a`, which three later moves had left behind; and until cycle 0.4.0,
 > that the layout type was next and formats a placeholder; and until cycle 0.4.1,
 > that nothing formatted with a layout; and until cycle 0.4.2, that nothing
-> read a date back; and until cycle 0.5, that zones were a placeholder.)*
+> read a date back; until cycle 0.5, that zones were a placeholder; and until cycle 0.6, that nothing looked one up.)*
 
 ---
 
@@ -182,7 +185,7 @@ charges an arm for each kind of trap the imported code can reach — a division,
 an overflow, an index, a loop's measure, a length's limit — on top of a floor
 every program owes: measured at compiler `374cc0bb`, a program importing only
 the calendar owes **11** <!-- [[sweep: arms_cal=11]] --> arms, and one importing
-the whole library **14** <!-- [[sweep: arms_lib=14]] -->. The table is
+the whole library **15** <!-- [[sweep: arms_lib=15]] -->. The table is
 `meta/specs/SAFETY.md` S-4, generated and checked against the compiler on
 every run — and since the close's second half the two numbers here are held to
 it too, so a bill that moves turns this page's run red (TM-205). *(Until cycle 0.1.5 this paragraph said importing
@@ -195,8 +198,7 @@ and not the bill.)*
 
 The **calendar** row exists since cycle 0.1, **instants** and the `Duration`
 half of **spans** since cycle 0.2, **host** since cycle 0.3, **formatting**
-since cycle 0.4.1 and **parsing** since 0.4.2. The tables of **zones** exist since
-cycle 0.5, and their lookup is the next; `Period` is a
+since cycle 0.4.1, **parsing** since 0.4.2 and **zones** since 0.6; `Period` is a
 later cycle of [`meta/roadmap/ROADMAP.md`](meta/roadmap/ROADMAP.md). *(It said "every other
 row is a later cycle" until cycle 0.3.3 — the documents audit's TA-2.)*
 

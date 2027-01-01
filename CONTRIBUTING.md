@@ -8,14 +8,14 @@ that would otherwise be found by writing the wrong code twice.
 the clocks, the purity boundary's instruments, the system zone, the adoption
 of compiler `7e91730` and the double — as cycle 0.2, instants and timestamps,
 is (2026-10-02), and cycle 0.1, the civil calendar (2026-09-26); cycle 0.4,
-formatting and parsing, is in progress, its adoption of compiler `2e1cb4a`
-done.
+formatting and parsing, is in progress, its three adoptions of newer
+compilers, the layout type, the printer and the parsers done.
 `src/core/` and `src/cal/` are real, `src/span/` holds `Instant` since cycle
 0.2.0, `Timestamp` since 0.2.1, the conversions between a `Timestamp` and its
 civil reading since 0.2.2, and the `Duration` interop since 0.2.3, and
 `src/host/` the clocks since 0.3.0 and the system zone since 0.3.2, and
 `tests/double/` its double since 0.3.3, and `src/fmt/` the layout type since
-0.4.0 and the printer since 0.4.1, which nothing reads back yet; the other `src/` directory,
+0.4.0, the printer since 0.4.1 and the parsers since 0.4.2; the other `src/` directory,
 `src/zone/`, holds one
 placeholder until the cycle `meta/roadmap/ROADMAP.md` names replaces it.
 `harness/run.py` is the runner, and it proves first, on every full run, that it
@@ -76,7 +76,8 @@ had asserted — which is why they are here rather than in a specification only.
    checks. The temptation to add the convenience is obvious, which is why
    `check_no_format_string` is on the harness's list, live since cycle 0.4.0: a
    function in `src/` outside `src/host/` that is given a text copies it or
-   reads its length, and anything else it does with that text fails the build.
+   reads its length, and anything else it does with that text fails the build. A
+   parser in `src/fmt/` may read the text it is there to parse, and nothing else.
    It does not see a copy read back, or a text inside a `Bytes` or a struct, so review still looks
    (`meta/specs/TESTING.md` §2).
 

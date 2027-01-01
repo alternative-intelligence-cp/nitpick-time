@@ -211,16 +211,16 @@ one names: every field `sealed`. Until then it read `{ int32:year;
 uint8:month; uint8:day; }` and `{ uint8:hour; uint8:minute; uint8:second;
 uint32:nanos; }` — the same fields, in the same order.)*
 
-**Rule M-9 — a `CivilDateTime` is not a point in time.** `2026-03-29T02:30:00`
-does not exist in `Europe/London` and happens twice in `Europe/London` in
-October. It becomes an instant only through a zone, and only with an answer
+**Rule M-9 — a `CivilDateTime` is not a point in time.** `2026-03-29T01:30:00`
+does not exist in `Europe/London`, and `2026-10-25T01:30:00` happens twice
+there. It becomes an instant only through a zone, and only with an answer
 for §6's cases.
 
 **Rule M-10 — a `CivilDateTime` may be compared and ordered**, and that
 ordering is *lexicographic on the fields*, which is the ordering people expect
 of a wall reading. It is **not** an ordering of instants, and the documentation
-says so where it could mislead: two civil times an hour apart across a spring
-transition are the same instant.
+says so where it could mislead: across a spring transition, two readings more
+than an hour apart can be one second apart, `00:59:59` and `02:00:00` in London.
 
 ---
 
@@ -254,12 +254,14 @@ walk's value, never the other's answer.)*
 computed between two `Timestamp`s that straddle a leap second is short by one
 second against true elapsed SI time. As of this writing 27 leap seconds have
 been inserted since 1972, all positive, so the maximum error over the whole era
-is 27 seconds. Anything that needs SI-exact elapsed time uses `Instant`, which
-is unaffected — **which is itself an argument for M-3's split**.
+is 27 seconds. What needs the time that passed uses `Instant`, which no leap
+second touches — **which is itself an argument for M-3's split**. It is not exact
+either: while NTP runs, the kernel makes both its clocks go a little faster or slower to
+keep the right rate, and that is the machine's and not this library's.
 
 **Rule M-13 (TM-029) — `:60` is accepted on input and folded, never emitted.** RFC 3339
 permits a `second` value of 60. `ntime` parses it, maps it to the same instant
-as `:59` of that minute (the POSIX repeat), and sets `folded_leap` on the
+as `:59` of that minute, as Linux's own clock repeats it, and sets `folded_leap` on the
 returned `Parsed` record so a caller who cares can tell. It never *emits* `:60`.
 It is read at any minute of any day: the library holds no list of leap seconds, so it
 cannot say which minutes had one.
@@ -386,7 +388,9 @@ library to be quietly wrong.
 ## 9. The conversion lattice, complete
 
 Every conversion the library offers, and every one it refuses. This table is
-normative: a conversion not on it does not exist.
+normative: a conversion not on it does not exist. *(Cycle 0.8.4: a number read off a date, as its weekday or
+its week, is no conversion, and is `CALENDAR.md`'s to list; the way back, from numbers to a date, is
+here.)*
 
 | From | To | How | Fails? |
 |---|---|---|---|
@@ -403,6 +407,10 @@ normative: a conversion not on it does not exist.
 | `ZonedDateTime`, `ZonedDateTime` | `Period` | `zoned_until`, by the clocks of the first's zone | `ETimeValue` where that zone has no reading for the second's moment |
 | `Parsed` | `Timestamp` | `parsed_timestamp` | `ETimeValue` for a text with no date, no time or no offset, or outside the range |
 | `Duration` | `Period` | `period_from_duration`: its nanoseconds, and no day of them | no |
+| `int32` years, months or days | `Period` | `period_years`, `period_months`, `period_days` | no |
+| `int64` minutes, hours, days or weeks | `Duration` | `duration_mins`, `duration_hours`, `duration_days` (of 86 400 s), `duration_weeks` | traps on overflow |
+| a name | `ZoneId` | `zone_by_name` | `ETimeZone` for a name the release has not |
+| `int64` seconds ahead of UTC | `ZoneId` | `zone_fixed` | `ETimeValue` past 18 hours |
 | `Timestamp` | `CivilDateTime` | `timestamp_to_utc` | no (in range by construction) |
 | `Timestamp` + `ZoneId` | `ZonedDateTime` | `zone_at` | `ETimeValue` where the reading is outside the range *(it said `ETimeZone` until cycle 0.6; an unknown zone is `zone_by_name`'s to refuse)* |
 | `CivilDateTime` | `Timestamp` | `civil_to_utc` | `ETimeValue` |
@@ -415,10 +423,15 @@ normative: a conversion not on it does not exist.
 | `Period` + `Instant`/`Timestamp` | — | **refused** (M-16) | — |
 | `CivilDate` + `Period` | `CivilDate` | `date_add` | `ETimeValue` where a step leaves the range, or the span has a time in it |
 | `CivilDateTime` + `Period` | `CivilDateTime` | `civil_add` | `ETimeValue` where a step leaves the range |
-| `ZonedDateTime` + `Period` | `ZonedDateTime` | `zoned_add` | `ETimeValue` as above; `ETimeZone` where the choice is `Strict` and the days lead to a reading that happened twice or never |
+| `CivilDateTime` + `ZoneId` + `ZoneChoice` | `ZonedDateTime` | `zoned_by`, the one of the four its argument names | as the one it names |
+| `int64` year + `int64` day of it | `CivilDate` | `ordinal_to_date` | `ETimeValue` |
+| `int64` week-year + `int64` week + `int64` weekday | `CivilDate` | `iso_week_to_date` | `ETimeValue` |
+| `int64` year, month, day | `CivilDate` | `civil_date` | `ETimeValue` |
+| `int64` hour, minute, second, nanosecond | `CivilTime` | `civil_time` | `ETimeValue` |
+| `ZonedDateTime` + `Period` | `ZonedDateTime` | `zoned_add` | `ETimeValue` as above; `ETimeZone` where the choice is `Strict` and the days lead to another date, where the reading happened twice or never |
 | `CivilDate`, `CivilDate` | `Period` | `date_until`, `period_between` | no |
 
-*(Cycle 0.7, TM-299 and TM-300: the last four rows are new. Cycle 0.7.4, TM-307 to TM-309: so are
+*(Cycle 0.7, TM-299 and TM-300: the rows of `date_add`, `civil_add`, `zoned_add` and `date_until` are new. Cycle 0.7.4, TM-307 to TM-309: so are
 `civil_until`'s, `zoned_until`'s, `parsed_timestamp`'s and `period_from_duration`'s.)*
 
 *(Cycle 0.2.3, TM-234, TM-236 and TM-237: `timestamp_add`'s and

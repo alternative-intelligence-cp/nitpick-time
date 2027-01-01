@@ -26,7 +26,8 @@ case, which is what ISO 8601 uses.
 
 The cost is stated: `year 0` is not a year anybody writes outside ISO 8601, and
 RFC 3339 has no way to express a negative year at all. Formatting refuses those
-ranges rather than inventing a spelling (`FORMAT_MODEL.md` §4).
+ranges rather than inventing a spelling (`FORMAT_MODEL.md` §2, F-3); ISO 8601's expanded form
+writes them all.
 
 **Rule C-3 — the leap rule.** A year is a leap year when it is divisible by 4
 and not by 100, or when it is divisible by 400. Applied uniformly across the
@@ -70,7 +71,7 @@ exiting 10 against the old constant before it moved.)*
 - **Four digits is what every text format carries.** RFC 3339 requires exactly
   four; ISO 8601's expanded form needs prior agreement between the parties.
 - **The tzdb has no opinion outside a much narrower window** anyway
-  (`ZONE_MODEL.md` §6).
+  (`ZONE_MODEL.md` §4).
 - **It is far wider than any real use** and the trap is still there if
   something escapes the check.
 
@@ -113,7 +114,8 @@ directly; it needs a "no fault" variant, and that is the decision to take.
 variant" — true of the ten `ValueFault` had until then. Cycle 0.1.3 appended
 four, so the "no fault" variant would now be the fifteenth.)* *(And the
 sixteenth since cycle 0.2.0, which appended a fifteenth, `ClockMismatch`, for
-`span`'s refusal of two readings from two clocks — TM-216.)*
+`span`'s refusal of two readings from two clocks — TM-216. There are seventeen since cycle
+0.4.1, so it would be the eighteenth.)*
 
 This is the language behaving as specified rather than a compiler defect, so
 nothing here is raised upstream and nothing is worked around.
@@ -501,7 +503,7 @@ as TM-026 asks wherever that is possible. `meta/roadmap/done/0.1/0.1.4.md` §2 a
 - **The Julian/Gregorian cutover** — C-1.
 - **Business-day and holiday arithmetic.** Holidays are per-jurisdiction data
   with a shorter shelf life than the tzdb and no canonical source. A caller
-  supplies its own predicate; the library offers `date_add_days` and
+  supplies its own test of a date; the library offers `date_add` of `period_days(1)` and
   `weekday()` and that is enough to build one.
 - **Week numbering other than ISO** (US weeks starting Sunday, the "week 1
   contains 1 January" rule). Two spellings of one concept, and ISO is the one

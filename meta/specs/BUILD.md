@@ -82,12 +82,14 @@ are here since cycle 0.2.0a, and both are READ: `harness/toolchain.py`'s
 from the triple — `opt` keeps a wrong layout as written and `llc` accepts one in
 silence, so a stated layout proves nothing about itself — and `harness/build.py`
 requires every emission's two `target` lines to be the pinned ones, in that
-order. The compiler's own runner does both (`check_datalayout_pin`,
+order. *(Cycle 0.8.4: this is so of each emission the harness builds into a program or the library. The
+`parse` stage and the verdicts of refusal tests ask the compiler for its answer and keep no emission.)* The compiler's own runner does both (`check_datalayout_pin`,
 `check_module_header`); `nitpick-regex` ported them first (its RX-176), and
 self-check cases 10 and 11 (`TESTING.md` V-14) are each one's red.
 
 **Rule B-2.** The undefined-symbol scan is a **build step, not a test**. Every
-object is scanned and the build fails on any undefined symbol outside the
+object the harness links or keeps is scanned *(cycle 0.8.4: that of a program `EXPECT_EXEMPT` names among them, which was not;
+`bench.py` and `fuzz_parse.py` build the same programs by hand and scan nothing)* and the build fails on any undefined symbol outside the
 runtime allowlist. This is what makes "no C, ever" structural rather than a
 convention.
 
@@ -181,14 +183,14 @@ The harness mirrors the compiler's stage vocabulary (`BUILD_REFERENCE.md`
 
 | Stage | Directory | Passes when |
 |---|---|---|
-| `compile` **(the default)** | `tests/conformance/` | held to its `kind`: `positive` **compiles, links, runs and exits with the expected code**; `negative` fails to compile emitting **exactly** the expected diagnostics; `diagnostic` compiles emitting exactly the expected warnings |
+| `compile` **(the default)** | `tests/conformance/` | held to its `kind`, `positive`: it **compiles, links, runs and exits with the expected code**. The compiler's own runner has two more, `negative` and `diagnostic`; an entry here that asks for one is refused by name *(since cycle 0.8.4, TM-317: until then it was read and run as `positive`)*, and a program that must not compile is an `expect-error:` member of `program` or `check` |
 | `parse` | every `.npk` in the tree | **rooted at `$NPKC` once each, and no `NITPICK-LEX-*` or `NITPICK-PARSE-*` comes back** — unless the file's own header names one, in which case one must (B-7b, TM-123). A whole-tree stage: a `[[test]]` entry naming it is refused by name |
 | `accept` | *(DECLINED by this library — B-4b, TM-124)* | accepted by `tools/check` in silence |
 | `check` | `tests/rejection/` | refused by the frontend with **exactly** the expected codes |
 | `program` | `tests/unit/`, `tests/probe/` | emitted, scanned, assembled, linked, run at -O0 and again under `opt -O2`, the same exit both times |
 | `golden` | `tests/golden/` | as `program`, and the emitted text matches the committed golden byte for byte |
-| `sweep` | `tests/unit/sweep/` | as `program`, but **long** — the exhaustive sweeps: the calendar's, since cycle 0.2.2 the `Timestamp` ↔ civil round trip (TM-224), since cycle 0.4.3 the formats' (TM-287), and from cycle 0.6 the zones' — run in full on a full invocation and skipped loudly under `--quick` |
-| `fixture` | *(no entry; TM-181)* | the compiler's: a PROGRAM built and never run, its uppercased stem becoming an `// argv:` token. This library has none, and `tests/fixtures/` holds corpora instead — since cycle 0.1.4 `civil/civil_oracle.npk`, a generated module the `sweep` member `every_oracle_date.npk` imports, rooted by the `parse` stage alone and named in `EXPECT_EXEMPT` at `none`, and since cycles 0.4.3 and 0.4.4 `fmt/`'s four, in the same way. Until then this row's directory read `tests/fixtures/` |
+| `sweep` | `tests/unit/sweep/` | as `program`, but **long** — the exhaustive sweeps: the calendar's, since cycle 0.2.2 the `Timestamp` ↔ civil round trip (TM-224), since cycle 0.4.3 the formats' (TM-287), since cycle 0.6 the zones', since cycle 0.7 the spans', and since cycle 0.8 the parsers' random texts (TM-314) — run in full on a full invocation and skipped loudly under `--quick` |
+| `fixture` | *(no entry; TM-181)* | the compiler's: a PROGRAM built and never run, its uppercased stem becoming an `// argv:` token. This library has none, and `tests/fixtures/` holds corpora instead — since cycle 0.1.4 `civil/civil_oracle.npk`, a generated module the `sweep` member `every_oracle_date.npk` imports, rooted by the `parse` stage alone and named in `EXPECT_EXEMPT` at `none`, and since cycles 0.4.3 and 0.4.4 `fmt/`'s four, and since cycle 0.6 `zone/`'s, in the same way. Since cycle 0.8 `fuzz/` and `bench/` hold no corpus and two files each: a module that a test imports, named there at `none`, and a program that `tools/fuzz_parse.py` or `harness/bench.py` runs by hand, named there at `run:2`, which is what it answers when it is given no arguments, so every full run builds both. Until then this row's directory read `tests/fixtures/` |
 
 **Rule B-4b (TM-114) — `tests/conformance/` is `compile`/`positive`, and NOT
 `accept`.** This table said `accept` until 0.0.1 and that was a defect, not a
@@ -272,7 +274,9 @@ ran to the end, so the exit code cannot carry this and the program is made to
 testify. The marker is read by the `sweep` stage and by nothing else: absent on
 a `sweep` member it is a failure, and present on a member of any other stage it
 is a failure too, because there it is an expectation that does nothing (B-5b's
-rule applied to a marker that is real but misplaced).
+rule applied to a marker that is real but misplaced). *(Since cycle 0.8.4, TM-317, a `golden`
+member's too, which passed until then; `expect-golden` outside `golden` is the same failure, and
+so is any marker of a run on a file that must not compile.)*
 
 **Rule B-5b (TM-121) — the marker block is contiguous from LINE 1.** It is the
 maximal run of marker lines starting at line 1 and ends at the first line that is
@@ -319,7 +323,7 @@ lets the stage cover the 63 files here that must not compile
 <!-- [[sweep: tests_error=63]] --> (60 until cycle 0.7 added `probe26`, `probe26b` and `probe26c`; 58 until cycle 0.6 added `probe25` and `probe25b`; 57 until cycle 0.4.2 added `probe24`; 52 until cycle 0.4.0 added `probe23` and `probe23b` to `probe23e`, whose last two are `MOVE-001`; 47 until cycle 0.4.0b's step 4 re-baselined four defect files to refusals and added `probe03b`; 45 until cycle 0.4.0a, TM-265) — they are
 refused at `PARSE-001`, `LEX-004`, `PARSE-002`, `TYPE-007` and `TYPE-032`
 (since cycle 0.2.1, `probe20c` … `probe20f`), `TYPE-009`, `TYPE-017`,
-`TYPE-046`, `TYPE-079`, `TYPE-080`, `TYPE-084`, `TYPE-087` *(and, since cycle 0.4.0b, 2026-12-17, TM-269: `TYPE-097`, `TYPE-104`, `TYPE-107` and `BORROW-011` -- 23 codes in the 52 files' `expect-error` headers, `PARSE-002` named by none)* (`TYPE-047` until
+`TYPE-046`, `TYPE-079`, `TYPE-080`, `TYPE-084`, `TYPE-087` *(and, since cycle 0.4.0b, 2026-12-17, TM-269: `TYPE-097`, `TYPE-104`, `TYPE-107` and `BORROW-011` -- 23 codes in the 52 files' `expect-error` headers of that day, `PARSE-002` named by none; and `MOVE-001` since cycle 0.4.0)* (`TYPE-047` until
 cycle 0.2.0a, whose `probe19` asks `Copy` where it asked `Pod`, TM-211 — this
 list kept the old code until cycle 0.2.0), `TYPE-099` and `BORROW-015` (since
 cycle 0.4.0a, `probe19b` and `probe10d`), `BORROW-001`, `BORROW-012`,
@@ -327,7 +331,7 @@ cycle 0.4.0a, `probe19b` and `probe10d`), `BORROW-001`, `BORROW-012`,
 `REACH-002` and `REACH-003`, and every family
 after the first three runs only on something that parsed. Re-measured at pin
 `2e1cb4a`, cycle 0.4.0a: **165 files = 118 parse cleanly + 45
-parse and are refused later + 2 do not parse** (226 files since cycle 0.7.4 added three units, a sweep and a golden, measured at `374cc0bb`: **226 = 163 parse cleanly + 61 parse and are refused later + 2 do not parse** <!-- [[sweep: npk_total=226]] -->; 221 files since cycle 0.7 added three units, five sweeps and three probes, measured at `374cc0bb`: **221 = 158 parse cleanly + 61 parse and are refused later + 2 do not parse**; 210 files since cycle 0.6 added three units, three sweeps, two probes and a corpus, measured at `374cc0bb`: **210 = 150 parse cleanly + 58 parse and are refused later + 2 do not parse**; 201 files since cycle 0.5 added three of `src/zone/`'s and a unit, measured at `374cc0bb`: **201 = 143 parse cleanly + 56 parse and are refused later + 2 do not parse**; 197 files since cycles 0.4.3 and 0.4.4 added two sweeps, two units and four data modules, measured at `374cc0bb`: **197 = 139 parse cleanly + 56 parse and are refused later + 2 do not parse**; 189 at cycle 0.4.2, whose parsers added three goldens, two units and a probe: 131 + 56 + 2; 183 at cycle 0.4.1, whose printer added two goldens and two units: 126 + 55 + 2; 179 at cycle 0.4.0, whose layout type added three units and five probes: 122 + 55 + 2; 171 files since cycle 0.4.0b's step 4b wrote `case1b` and `case5b`, 169 since its step 4 added `probe03b` and two crossed defect rows, 166 after its one unit; the composition above is the pin's, not re-measured) (re-measured at step 7 of cycle 0.4.0b, 2026-12-17, at `84f79d41`: **171 files = 119 parse cleanly + 50 parse and are refused later + 2 do not parse**, the parse stage's own line, the 52 refused being 50 + 2; `165 = 118 + 45 + 2` was 0.4.0a's, at `2e1cb4a`; `163 = 118 + 43 + 2` at pin `7e91730`
+parse and are refused later + 2 do not parse** (232 files since cycle 0.8 added a unit, a sweep and four modules under `tests/fixtures/`, measured at `374cc0bb`: **232 = 169 parse cleanly + 61 parse and are refused later + 2 do not parse** <!-- [[sweep: npk_total=232]] -->; 226 files since cycle 0.7.4 added three units, a sweep and a golden, measured at `374cc0bb`: **226 = 163 parse cleanly + 61 parse and are refused later + 2 do not parse**; 221 files since cycle 0.7 added three units, five sweeps and three probes, measured at `374cc0bb`: **221 = 158 parse cleanly + 61 parse and are refused later + 2 do not parse**; 210 files since cycle 0.6 added three units, three sweeps, two probes and a corpus, measured at `374cc0bb`: **210 = 150 parse cleanly + 58 parse and are refused later + 2 do not parse**; 201 files since cycle 0.5 added three of `src/zone/`'s and a unit, measured at `374cc0bb`: **201 = 143 parse cleanly + 56 parse and are refused later + 2 do not parse**; 197 files since cycles 0.4.3 and 0.4.4 added two sweeps, two units and four data modules, measured at `374cc0bb`: **197 = 139 parse cleanly + 56 parse and are refused later + 2 do not parse**; 189 at cycle 0.4.2, whose parsers added three goldens, two units and a probe: 131 + 56 + 2; 183 at cycle 0.4.1, whose printer added two goldens and two units: 126 + 55 + 2; 179 at cycle 0.4.0, whose layout type added three units and five probes: 122 + 55 + 2; 171 files since cycle 0.4.0b's step 4b wrote `case1b` and `case5b`, 169 since its step 4 added `probe03b` and two crossed defect rows, 166 after its one unit; the composition above is the pin's, not re-measured) (re-measured at step 7 of cycle 0.4.0b, 2026-12-17, at `84f79d41`: **171 files = 119 parse cleanly + 50 parse and are refused later + 2 do not parse**, the parse stage's own line, the 52 refused being 50 + 2; `165 = 118 + 45 + 2` was 0.4.0a's, at `2e1cb4a`; `163 = 118 + 43 + 2` at pin `7e91730`
 from cycle 0.3.3 until cycle 0.4.0a added two refusal probes, TM-265;
 `159 = 114 + 43 + 2` from cycle 0.3.2's
 third step until cycle 0.3.3 added the double and its three tests, TM-261,
@@ -449,6 +453,15 @@ between its −O2 leg over a sample and its domain split across the two legs.
 two members cost 4.8 and 2.6 s, both legs, compile included, and the ten together
 26.3 s, on the machine of that day.)*
 
+*(Measured at cycle 0.8.4, when the rule above had been passed by and nobody had noticed: cycles
+0.6 and 0.7 added nine members and the nineteen cost **121.7 s** together at cycle 0.7.4, both legs,
+compile included, the harness's own figures; the three longest are the zones', `every_zone_distance`
+25.3, `every_zone_rounding` 20.1 and `every_zone_step` 11.1. **The stage stays whole** (TM-317). What the threshold
+was for is a run nobody skips, and the whole of one is about nine minutes, which CI and a push both bear. So the
+threshold is **180 s** from here, the harness prints the stage's sum beside it, and a run past it
+says so. The choice for the member that passes it is as it was. "Seconds, not minutes" no longer
+holds of the stage, and does of each member.)*
+
 **Rule B-9b (TM-125) — no CI workflow may pass `--quick`**, and O-X5 is settled
 that way. The argument is not that the sweeps are cheap — they are, and that
 would stop being an argument the moment one got slow, which is exactly when
@@ -538,8 +551,9 @@ which at 598 entries beats a hash and has one invariant instead of four.
 ## 6. Modules, files, and imports
 
 **Rule B-14.** One module per file, and **a file's `mod:` name must equal its
-basename** — the loader reports `NITPICK-RESOLVE-005` at line 1 otherwise, and
-says nothing about the name.
+basename** — the loader reports `NITPICK-RESOLVE-012` at line 1 otherwise, and names
+both. *(Measured at `374cc0bb`, cycle 0.8.4. It said `NITPICK-RESOLVE-005` until then, which is
+the code for a file that is not there.)*
 
 **Rule B-15 (amended at cycle 0.1.3 — TM-176).** A public name is the one its
 specification gives it. A family of functions over one type shares that type's

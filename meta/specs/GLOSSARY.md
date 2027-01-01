@@ -11,7 +11,7 @@ instead.
 | **civil** | a wall-clock reading with no zone — what a clock on a wall says. `CivilDate`, `CivilTime`, `CivilDateTime`. |
 | **zoned** | a civil reading plus the zone that makes it an instant. `ZonedDateTime`. |
 | **offset** | the signed seconds a zone is ahead of UTC *at a moment*. Not a zone: `+01:00` is an offset, `Europe/London` is a zone. |
-| **zone** | a named rule set from the IANA database, with a history of offsets. |
+| **zone** | a named rule set from the IANA database, with a history of offsets. A `ZoneId` may hold a fixed offset in its place, which a program then uses as a zone that never changes (Z-19). |
 | **duration** | an exact count of nanoseconds. **The prelude's `Duration`.** Never a calendar span. |
 | **period** | a calendar span — years, months, days, and an exact sub-day part. `Period`. Never convertible to a duration without a starting point. |
 | **transition** | the moment a zone's offset changes. |
@@ -27,7 +27,7 @@ instead.
 | **layout** | a typed list of `FmtPart`s describing a format. Never a string. |
 | **the host** | `src/host/`, the one impure module. |
 | **the table** | the generated zone data in `src/zone/`. |
-| **the sweep** | an exhaustive test over a whole domain, as opposed to a sampled one. |
+| **the sweep** | a test over a whole domain, or over a sample of one from a committed seed, that prints how many cases it visited and is held to the number (V-16). |
 | **the budget** | the three public error identities, and the rule that there are three. |
 | **arm** | one `pick` case in a consuming program's `failsafe`. |
 

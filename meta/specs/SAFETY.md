@@ -16,16 +16,16 @@ costs a library that does calendar arithmetic.
 |---|---|---|
 | `failsafe`'s `pick` must **name** every error that can reach it | REACH-002 | ~~Every public `error:` we declare is an arm every consuming program owes.~~ **Every identity a REACHABLE `fail` site raises — public OR PRIVATE, qualified by the module that declares it — is an arm every consuming program owes; a declaration never raised costs nothing.** *(Corrected 2026-09-27, cycle 0.2.0a — the ecosystem audit's EC3, TM-213, re-measured at `5fbaf4a`: the arm is owed for every identity a REACHABLE `fail` site raises, PUBLIC OR PRIVATE, named by the module that declares it (`m.E`), and for no declaration nothing raises.)* §2. |
 | Reachability is **import-scoped** | 1.4.8's `nsys` note | Module decomposition decides what a consumer's `failsafe` owes. §2. |
-| Plain integer `+ - *` **traps** on overflow | D-210 | Every arithmetic path states its range and checks it **before** the trap fires. §4. *(Cycle 0.2.4b, TM-242: every path but S-12's named exceptions — `never fails` by decision, the four `Duration` constructors and `instant_add`, whose trap is their range check.)* |
+| Plain integer `+ - *` **traps** on overflow | D-210 | Every arithmetic path states its range and checks it **before** the trap fires. §4. *(Cycle 0.2.4b, TM-242: every path but S-12's named exceptions — `never fails` by decision, the four `Duration` constructors and `instant_add`, whose trap is their range check; and a capacity a caller asks of `vec_init`, `vec_reserve` or `bytes_reserve`.)* |
 | `/` and `%` by zero trap; signed `MIN / -1` traps | D-007, D-142 | The calendar algorithms divide constantly; every divisor is a nonzero literal or a proven value. §4. |
-| Indexing **a type that carries a length** is bounds-checked and traps | D-070 | a slice `T[]`, a fixed array `T[N]` and a `simd<T, N>` lane trap; **a bare pointer does not** — and `Vec<T>.items` and `Bytes`' `buffer` body are both reached as one. §4, S-17b. |
+| Indexing **a type that carries a length** is bounds-checked and traps | D-070 | a slice `T[]`, a fixed array `T[N]` and a `simd<T, N>` lane trap; **a bare pointer does not**, and `Vec<T>.items` is one. *(`Bytes`' body was reached as one too until cycle 0.4.0b, TM-266.)* §4, S-17b. |
 | Owning values are **move-only** | TYPE-046 | No binding-to-binding copies of a `string` — nor, since cycle 0.1.3c, of a `Vec` or of anything holding one (S-18g), nor, since cycle 0.2.0a at compiler `5fbaf4a`, of a `cstring`, which owns what `to_cstring` makes (the compiler's D-328): an `environ()` element is read in place and `to_cstring`'s answer moved out of its `Result` (TM-208). **No `fixed` table holds an owning value** — the language lets one, then refuses the copy that reads a row out and, since compiler `c970483`, the move too (S-19b; through `c3bdae2` the move compiled and faulted, O-N20). §5. |
 | Borrows are second class | D-004 | A view of the zone table cannot be returned or stored. §5. |
 | A successful `exit 0` with live `wild` allocations **traps** | D-151 | Every `wild` byte is paired on every path. §5. |
 | There are **no closures** | D-018 | A layout is data the formatter interprets, not a callback. FORMAT_MODEL.md. |
 | There is **no format-specifier language** | D-053 | `strftime` is not merely absent, it is against the grain. FORMAT_MODEL.md §1. |
 | `Ord` derives in **declaration order** | TRAITS_REFERENCE §2.5 | A struct's field order is semantic. §4. |
-| `Hash` is not derivable where a field is a `string` | D-133 | The zone name is not a hashable field; the zone **id** is. |
+| `Hash` is not derivable where a field is a `string` | D-133 | A zone is a number here and not its name, so it could be hashed. *(No type of this library derives `Hash` yet: `../roadmap/0.8/README.md`'s list for the last gate.)* |
 | `Default` is not derivable | D-123 | There is no default date, and there was never going to be a good one. |
 | Every blocking operation carries a **mandatory deadline** | D-056, D-176 | `ntime` blocks on nothing. §3. |
 | The deadline substrate uses `CLOCK_MONOTONIC` and refuses a wall clock | D-176 | The reason `Instant` and `Timestamp` are different types. TIME_MODEL.md §2. |
@@ -41,7 +41,7 @@ therefore a hard budget, and it is three.**
 
 | Error | Raised when |
 |---|---|
-| `ETimeValue` | a value is not a representable, real time — a year outside the supported range, February 30th, hour 24, an offset beyond ±18:00, or an arithmetic result that would leave the range; and, since cycle 0.4.1, a value, or a layout, that cannot be written in the format asked for (`FORMAT_MODEL.md` F-3, TM-278), or a layout no text can be read by (F-7, TM-285) |
+| `ETimeValue` | a value is not a representable, real time — a year outside the supported range, February 30th, hour 24, an offset beyond ±18:00, or an arithmetic result that would leave the range; and, since cycle 0.4.1, a value, or a layout, that cannot be written in the format asked for (`FORMAT_MODEL.md` F-3, TM-278), or a layout no text can be read by (F-7, TM-285); and, since cycle 0.7, a date handed a span with a time in it, or a read text that names no point in time (TM-299, TM-307) |
 | `ETimeParse` | input text did not match the format asked for |
 | `ETimeZone` | a zone name is not in the compiled table, or a local time is ambiguous or nonexistent and the caller asked for the strict resolution |
 
@@ -53,7 +53,10 @@ enforces.
 
 **Rule S-3 — the caller's distinctions ride as detail fields, not as errors.**
 "Out of range" and "not a real date" are one error to a `failsafe` and two
-different things to a caller, so the caller's distinction is a field:
+different things to a caller, so the caller's distinction is a field. **For `ETimeValue` it is
+declared and not yet delivered**: no function hands a `ValueFault` to its caller, because an
+`error:` can carry nothing, and `../OPEN_QUESTIONS.md` O-X8 asks how one should. `ParseError`
+and `ZoneFault` are delivered, through a pointer the caller lends.
 
 ```nitpick
 pub enum:ValueFault = {
@@ -361,7 +364,7 @@ so a caller can get one; the library itself never asks. This is the same rule
 the sibling TUI library applies to its decoder's clock, and it is what makes
 every behaviour in this library reproducible in a test to the nanosecond.
 
-**Rule S-10 — a whole-tree check enforces §7.** `check_purity` greps `src/`
+**Rule S-10 — a whole-tree check enforces S-7.** `check_purity` greps `src/`
 outside `src/host/` for `sys(`, `mono_now`, `environ`, `read_file`, `open` and
 `write`, and fails on any hit. The rule is not a convention if nothing checks
 it, and this is the check.
@@ -375,8 +378,8 @@ them. The six above were cycle 0.0.3's guess, and a function calling
 TM-250 a second reading holds the rule from the library's emission,
 `check_call_edges`.)* *(Corrected 2026-10-08 by cycle 0.3.1's verification,
 where the note said "every bare-name builtin and public prelude function":
-the prelude's asynchronous `text_read_line`, `text_write_str` and
-`text_write_line` reach the clock and are not on the list, nor are the
+the prelude's asynchronous `text_read_line`, `text_write_str`, `text_write_line` and, by
+the writer it holds, `text_flush` reach the clock and are not on the list, nor are the
 methods `ByteReader.seek` and `LineBufWriter.flush`. Each is callable only
 from an `async func` — a synchronous call is `NITPICK-TYPE-043` — and a
 non-generic `async func` in `src/` is a finding of `check_call_edges`; a
@@ -415,8 +418,8 @@ SEEN TO FAIL.** Three separate claims, and each was missing:
   *(Since cycle 0.3.2 it reads every generic function `src/` declares, in the
   emission of `tests/unit/generic_instances.npk`, which instantiates each —
   TM-254.)*
-- **Live from cycle 0.0.3**, not from 0.3. It runs over the six non-`host`
-  files today and reports `0` findings with the denominator printed, which is
+- **Live from cycle 0.0.3**, not from 0.3. It ran over the six non-`host`
+  files of that day, and over twelve since cycle 0.5, and reports `0` findings with the denominator printed, which is
   the same answer `check_no_owning_fields` gives over an empty set and is
   equally worth having.
 - **Commissioned.** The self-check plants `mono_now()` in a scratch `src/cal/`
@@ -467,7 +470,9 @@ builds; it computes in `int128` and refuses past `Duration`'s range now,
 constructors (`SPAN_MODEL.md` N-2, TM-233) and `instant_add` (`TIME_MODEL.md`
 M-4, TM-216). A deadline computed from them needs no test, and past ±292 years
 the trap is the prelude's own answer for a span no `Duration` holds. Every
-fallible entry point checks before the trap.)*
+fallible entry point checks before the trap.)* *(Cycle 0.8.4: and a third kind, a capacity a
+caller asks for. `vec_init`, `vec_reserve` and `bytes_reserve` are `never fails`, and a count
+whose bytes `int64` cannot hold is an `IntOverflow` stop, before any memory is asked for.)*
 
 **Rule S-13 (TM-014) — the supported range is `year −9999 … +9999`**, proleptic
 Gregorian, astronomical year numbering (year 0 exists and is 1 BCE).
@@ -503,7 +508,9 @@ runtime range check against the destination type's bounds**, and the failure is
 `ETimeValue`/`Overflow` rather than a trap. This is not belt and braces over a
 language guarantee — S-15's own sentence ("narrows with `=>!` at a point where
 the value is known to fit") is now the *obligation*, and the check is what
-discharges it. `VERIFICATION.md` P-5's `prove` documents the obligation and
+discharges it. *(Since cycle 0.8.4, TM-318: **or the value's bound can be read off the same line or the few above it**, a
+remainder of 12, a row of a table of 598, two digits of a number below 100, and a comment at the
+cast says which. A test there would be one that nothing can fail.)* `VERIFICATION.md` P-5's `prove` documents the obligation and
 does not replace it: `prove` is a comment until the compiler's 1.5, and a
 static obligation afterwards, while the check answers what happens to a caller
 who violated the precondition.
@@ -540,7 +547,7 @@ arm. **Manufacturing an enum tag is a narrowing in this rule's sense.**
 `intN =>! Enum` is permitted and unchecked (the compiler's D-140), and a tag
 outside the enum's range is a value that is none of its variants: measured at
 cycle 0.1.3, it makes every arm of an exhaustive `pick` miss and the statement
-fall through, silently (`meta/roadmap/done/0.1/0.1.3.md` §2). The one site today is
+fall through, silently (`meta/roadmap/done/0.1/0.1.3.md` §2). The one site of that kind is
 `src/cal/cal.npk`'s `weekday_index`, whose modulus correction keeps every
 index in 0 … 6; the check after it is what makes the correction's absence a
 stop rather than a `Weekday` that is no weekday (`CALENDAR.md` C-13).
@@ -592,6 +599,12 @@ name, with `/` and `%`; the IR guards each with the compiler's zero check and
 its `MIN / −1` check (`npk_trap` −4097 and −4098, at `5fbaf4a`), and
 `tests/unit/limits_named.npk`'s exit 18 holds the divisor to 10⁹, so neither
 can fire.)*
+
+*(Cycle 0.8.4: what cycle 0.7 divides by. `civil_round_by` divides by a unit's nanoseconds, which
+`time_unit_nanos` gives from `TimeUnit`'s seven, none of them 0. `zoned_round_by` divides by a unit's
+seconds, which are 0 for the three units under one, and asks for that first. `zoned_until` and `whole_steps` divide by 1 or 12. The two functions that are
+handed their divisor say so, `requires per > 0i64`, and the compiler's zero check stands behind
+each.)*
 
 **Rule S-17.** Every index into the zone tables goes through one accessor pair,
 and the accessor is where the bound is checked. Callers do not index raw
@@ -773,6 +786,10 @@ first one, and `src/` has none (TM-266, Q-B4). `Vec<T>`'s four slices, the code 
 unchanged: `#wild_slice<T>(v.items, v.count)` over a `Vec`'s own `wild T->` pointer,
 which is no header's `.ptr`.
 
+*(Cycle 0.8.4, TM-317.)* **The length is checked too**: `check_raw_index` holds every `#wild_slice` in
+`src/` to `(x.items, x.count)`, and the one in `vec_push`, the one site that appends, to `x.cap`. The
+compiler asks of the count only that it is no longer than a slice may be (TM-201).
+
 The index then takes the `TY_SLICE` branch and `emit_bounds_guard` runs, so the
 check is the compiler's and cannot drift from D-070. **One unsigned compare
 covers both ends**: `emit_bounds_guard` emits `icmp ult i64`, and
@@ -870,8 +887,12 @@ checks where the `Vec` is written (S-18d's amendment).)*
 
 ## 5. Resources
 
-**Rule S-18.** `ntime` allocates only where it returns a `string` — formatting,
-and the zone name lookup. Everything else is value arithmetic on the stack.
+**Rule S-18.** `ntime` allocates where a `Vec` or a `Bytes` grows, and where it returns a
+`string` or makes one: `bytes_take`, `ntime_tzdb_version`, `host_system_zone`, and a layout's
+builders; and the `debug` the compiler derives for a type, which builds a text. Everything else, every
+parser among it, is value arithmetic on the stack; a zone's
+name is looked up where it lies. *(It said "only where it returns a `string` — formatting, and the
+zone name lookup" until cycle 0.8.4, and neither of those does: TM-281, TM-293.)*
 *(Cycle 0.3.2, TM-256: and `host_system_zone`, whose answer holds the zone's
 name — its two buffers of `NTIME_PATH_MAX` bytes and a `cstring` of each path
 freed before it returns.)*
@@ -1499,8 +1520,9 @@ passed — was measured at step 1 and the answer is yes, at both pins.
 
 Stated once, here, and repeated in the public documentation:
 
-1. Carry the `failsafe` arms your imports require (S-6 generates the list — one
-   arm for calendar-only, three for everything).
+1. Carry the `failsafe` arms your imports require (S-6 generates the list — eleven
+   <!-- [[sweep: arms_cal=11]] --> for the calendar alone and fifteen <!-- [[sweep: arms_lib=15]] -->
+   for everything, of which one and three are this library's own errors).
 2. Decide, explicitly, which clock you mean. A timeout is an `Instant`
    difference; a timestamp on a record is a `Timestamp`. `ntime` will not let
    you mix them, but it cannot choose for you.

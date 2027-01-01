@@ -56,11 +56,11 @@ parser takes the text, `fixed uint8[]`, and last `ParseError->` (F-15), and answ
 
 **Each named parser but `parse_rfc5322` asks for a time at full length: its seconds are not left out.** ISO 8601 lets
 a writer stop at the minutes, and a form in a browser sends `2026-09-03T14:05`. A layout of five
-parts reads that (F-7: what is not there is zero).
+parts and the marks between them reads that (F-7: what is not there is zero).
 
 **Rule F-3 — each emitter is total over the values its format can express, and
 refuses the rest.** RFC 3339 has no spelling for a negative year or a year
-above 9999, so `to_rfc3339` on one returns `ETimeValue`/`YearRange` rather than
+above 9999, so `to_rfc3339` on one fails `ETimeValue` rather than
 inventing `-0001-...`. The expanded form (`+002026-09-03`) has a function of its
 own, `to_iso_date_expanded`, and `to_iso_date` never writes it,
 because ISO 8601 says that form requires agreement between the parties and a
@@ -233,7 +233,8 @@ a layout that refused a step (F-4); failing for its parts alone, as one holding
 `NanosAuto` does, is no reason for it to refuse.
 
 **`layout_validate` is the whole question, and the parser asks it on every call**
-(TM-285, cycle 0.4.2): whatever it is true of, `parse_with` reads by, and where it is
+(TM-285, cycle 0.4.2): whatever it is true of, `parse_with` reads by, as far as a text of 128 bytes
+goes (F-16), and where it is
 false `parse_with` fails `ETimeValue`, the layout's fault and not the text's. So it is
 false, too, for a layout that says **part** of a date or of a time. A date is a year, a
 month and a day; a year and a day of it; or a week-year, a week and a weekday. A time
@@ -294,11 +295,11 @@ add one later without a major version, and could not take one away.
 
 **Rule F-11 — no emitter allocates per field.** Numbers are written by an
 allocation-free decimal writer into a stack array and appended, the same
-`put_uint` that `src/core/bytes.npk` provides. *(Held on every run since cycle
+`bytes_put_uint` that `src/core/bytes.npk` provides. *(Held on every run since cycle
 0.4.1, TM-280: `check_emitters_allocate_nothing` follows every call a function of
 `fmt` makes in the library's emission, and the one way it finds to new memory,
 outside a layout's builders, is the growth of a `Bytes`, `bytes_reserve`. A fixed-width number is written by `fmt`'s own
-`put_digits`, the same shape: `put_uint` writes no leading zeros.)*
+`put_digits`, the same shape: `bytes_put_uint` writes no leading zeros.)*
 
 **Rule F-12 — fractional seconds:** `NanosAuto` emits the shortest
 representation that round-trips — nothing when `nanos == 0`, otherwise 3, 6 or
@@ -333,7 +334,7 @@ pub struct:Parsed = {                                // every field `sealed`
 **THE POINT IN TIME A TEXT NAMES IS `parsed_timestamp(p)`** (cycle 0.7.4, TM-307), and never
 `civil_to_utc(p.civil)`, which compiles, and reads `14:05:00+01:00` as 14:05 in UTC. It fails
 `ETimeValue` for a text with no date, no time or no offset, since such a text names no point in
-time. A program that knows the zone such a text was written in asks `zoned_strict`, or one of its three fellows.
+time, and for one whose offset puts the moment outside the calendar's years. A program that knows the zone such a text was written in asks `zoned_strict`, or one of its three fellows.
 
 A time of `24:00:00` **with no date** has no next day to go to: `civil` says 00:00:00, and
 `folded_hour24` is what tells the end of a day from its start.
@@ -391,7 +392,9 @@ than as a date. It is a rule of thumb: for `2026-36x`, a mistyped ordinal date, 
 
 **Rule F-16 (TM-030) — parsing is bounded and non-recursive.** Every parser is a
 straight-line scan over a `uint8[]` with a stated maximum input length
-(`NTIME_PARSE_MAX`, 128 bytes — no time text is longer). There is no recursion,
+(`NTIME_PARSE_MAX`, 128 bytes, which everything the named writers write fits in). **A layout can write more**, by its
+literals or its many parts; no parser reads such a text, which is refused with `Length`, and
+`layout_validate` does not ask. There is no recursion,
 so there is no depth to blow, which is the playbook's adversarial-input rule
 satisfied by construction rather than by a limit. *(A `fixed uint8[]` since
 compiler `7e91730` — the read-only view a string's bytes are, which a
@@ -399,8 +402,9 @@ writable buffer's view converts to as well: `SAFETY.md` S-22's note, cycle
 0.3.2a, TM-258.)*
 
 **Rule F-17 — parsers consume UTF-8 bytes and never decode.** Every character
-in every format this library parses is ASCII. A non-ASCII byte is a parse
-error at its offset. No Unicode tables, no width question, no dependency on the
+in every named format, and of every part of a layout, is ASCII. A layout's literal holds any
+bytes and is matched byte for byte, so a layout with `年` in it reads `年`. Any other non-ASCII
+byte is a parse error where it stands, or where the name it stands in begins. No Unicode tables, no width question, no dependency on the
 sibling library's text layer.
 
 **Rule F-18 — trailing input is an error unless the caller asked otherwise.**
@@ -424,7 +428,8 @@ writes of a reading: a part it leaves out is zero, and a fraction it cuts is cut
 read back is held to the reading, not to the text, and then written again, to the same
 bytes. `tests/unit/sweep/every_format_reads_back.npk` takes 52 200 readings by eleven
 named formats and twelve layouts, and `every_sampled_layout.npk` 200 000 layouts put
-together at random.
+together at random. A text past 128 bytes is written and not read (F-16), which the second of
+them holds.
 
 **Rule F-20 (TM-029) — the two documented exceptions**, and there are exactly
 two:

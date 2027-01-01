@@ -31,7 +31,10 @@ fails` — the block read `SystemZone();` — beside `SystemZone` and
 `ZoneSource`, what it answers (H-12): a step that cannot read its source has
 not answered, so nothing is left to fail but a trap. And beside the five, one
 more private number, `readlink`'s 89, and four more helpers, the system zone's
-three steps and its not-found answer.)*
+three steps and its not-found answer.)* *(Since cycle 0.8.4, TM-317, `check_host_isolation`
+holds the block above to the module's public functions, by name and both ways, and the module to these
+three calls of `sys` by these numbers, and to `mono_now`, `environ`, `open`, `own_fd` and `read` of the other
+builtins that reach past the program's memory.)*
 
 **Rule H-2 (TM-018) — nothing else in the library calls any of them.** A function that
 needs "now" takes it as a parameter (`SAFETY.md` S-9). `check_purity` enforces
@@ -115,6 +118,9 @@ is `never fails`, and it is the same clock the deadline substrate uses — so an
 `Instant` from `ntime` and a deadline from the executor are on the same
 timeline by construction rather than by coincidence. Reimplementing it here
 would be a second reading of one clock through a second path.
+
+*(Cycle 0.8.4: nothing but this sentence holds it. `check_host_isolation` holds the calls `host` may make and
+its five public functions, and a `host_now_instant` that asked `clock_gettime` for clock 1 would pass it, and every test.)*
 
 **Rule H-6 (TM-010) — `CLOCK_MONOTONIC` and `CLOCK_BOOTTIME` both produce
 `Instant`, and they are not interchangeable.** `BOOTTIME` includes suspend; `MONOTONIC`

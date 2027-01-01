@@ -40,9 +40,12 @@ non-deterministic.
 **Rule Z-3 (TM-028) — reading the system database is post-1.0, opt-in, and
 never the default.** Cycle 1.1 adds `ntime/tzif.npk`: a TZif reader with its own bounds,
 its own fuzzer and its own error, which a program must import on purpose and
-call on purpose. It does not replace the compiled table; it produces a
-`ZoneId` into a *separate*, runtime-built table, so a program using both can
-say which answered. It is deferred to 1.1 rather than shipped at 1.0 because
+call on purpose. It does not replace the compiled table; what it makes names a row
+of a *separate*, runtime-built table, so a program using both can
+say which answered. *(Two things to settle before it is written, found at cycle 0.8.4: a
+`ZoneId` is a row of the compiled table or an offset (TM-293), so it cannot name such a row as
+it is; and an error of its own is a fourth identity, which `COMPAT.md` K-9 makes a major
+version.)* It is deferred to 1.1 rather than shipped at 1.0 because
 1.0 should not ship a binary parser nobody has needed yet.
 
 ---
@@ -55,10 +58,11 @@ whatever cycle 0.5 pins — and appears in the header comment of every generated
 file. *(Since cycle 0.5 it is `"2026f"`, the latest at that cycle, TM-100. The release is read in
 its one-file text form, `tools/tzdata/tzdata.zi`, which is committed, with where it came from and
 its checksum beside it. It is the form in which daylight time is always ahead of standard time,
-and it has each zone's own history before 1970: TM-289.)*
+and it has each zone's own history before 1970: TM-289. The name is in the header of every file
+made from it: the two tables' here and the zone corpus's.)*
 
 **Rule Z-5 — upgrading is a recorded decision**, not a routine refresh. It
-regenerates every table, re-runs the transition sweep, and the diff is reviewed
+regenerates every table, re-runs the zones' sweeps, and the diff is reviewed
 as *which zones changed and when*. A tzdb bump that silently moves an offset is
 exactly the change a review should see.
 
@@ -127,13 +131,13 @@ same:
 
 | | rows | bytes |
 |---|---|---|
-| `TRANSITIONS` | 18 673 | 298 768 |
-| `TYPES` | 1 906 | 15 248 |
-| `ZONES` | 598: 440 zones and 158 aliases | 16 744 |
-| `POSIX_RULES` | 94, each row used by every zone that has it | 3 008 |
-| `NAME_POOL` | | 8 504 |
-| `ABBR_POOL` | | 857 |
-| **all six** | | **343 129 = 335.1 KiB** |
+| `TRANSITIONS` | 18 673 <!-- [[sweep: zone_transitions=18673]] --> | 298 768 |
+| `TYPES` | 1 906 <!-- [[sweep: zone_types=1906]] --> | 15 248 |
+| `ZONES` | 598 <!-- [[sweep: zone_zones=598]] -->: 440 zones and 158 aliases | 16 744 |
+| `POSIX_RULES` | 94 <!-- [[sweep: zone_posix_rules=94]] -->, each row used by every zone that has it | 3 008 |
+| `NAME_POOL` | | 8 504 <!-- [[sweep: zone_name_pool=8504]] --> |
+| `ABBR_POOL` | | 857 <!-- [[sweep: zone_abbr_pool=857]] --> |
+| **all six** | | **343 129 = 335.1 KiB** <!-- [[sweep: zone_bytes=343129]] --> |
 
 The widths are as measured above. Most transitions of one zone: 309, `Asia/Hebron`.
 
@@ -143,7 +147,7 @@ The widths are as measured above. Most transitions of one zone: 309, `Asia/Hebro
 regeneration check re-measures this number and `COMPAT.md` carries it, rather
 than anyone assuming the headroom is large. *(Since cycle 0.5 the gap is 168 871 bytes, which is
 10 554 transitions, and `COMPAT.md` K-3 has the size. The regeneration check compares the tables
-and does not measure them.)*
+and does not measure them; since cycle 0.8.4 `check_denominators` does, from the rows and the widths above.)*
 
 **And there are two pools, not one.** Zone names need no terminator because
 `ZoneEntry` carries `name_len`; `ZoneType.abbr_offset` has no length beside it,
@@ -236,7 +240,7 @@ the change: standard time at the start, daylight time at the end. They can be ne
 **Rule Z-13 — before the first transition**, the offset is the zone's first
 type — which for most zones is Local Mean Time, an approximation to the second
 that nobody has ever needed. Stated so the answer is not a surprise, and
-`COMPAT.md` §4 records that pre-1900 offsets are LMT approximations carried
+`COMPAT.md` §3 records that pre-1900 offsets are LMT approximations carried
 from the database rather than a claim about history.
 
 ---
@@ -266,6 +270,9 @@ clock goes from `00:59:59+00:00` to `02:00:00+01:00`.
 ```nitpick
 pub func:zone_by_name     = ZoneId(string:name);                              // ETimeZone; capitals count (Z-9)
 pub func:zone_at          = ZonedDateTime(Timestamp:t, ZoneId:z);
+pub func:zone_offset_at   = int64(ZoneId:z, Timestamp:t) never fails;         // seconds ahead of UTC then
+pub func:zone_is_dst_at   = bool(ZoneId:z, Timestamp:t) never fails;          // the database's word for it
+pub func:zone_abbr_at     = NIL(ZoneId:z, Timestamp:t, Bytes->:sink) never fails;   // `BST`; names no one zone
 pub func:zoned_strict     = ZonedDateTime(CivilDateTime:c, ZoneId:z, ZoneFault->:why);
 pub func:zoned_earlier    = ZonedDateTime(CivilDateTime:c, ZoneId:z);         // and zoned_later, zoned_compatible
 pub func:zoned_by         = ZonedDateTime(CivilDateTime:c, ZoneId:z, ZoneChoice:how, ZoneFault->:why);
@@ -285,7 +292,9 @@ is a silent choice about an hour of somebody's day.
 **Rule Z-17 — a `ZonedDateTime` always knows its offset**, so arithmetic on it
 never has to re-resolve an ambiguity it already settled. Re-resolution happens
 only when the *wall* fields change (N-13's year/month/day steps), and that is
-where Z-16's mode is supplied again.
+where Z-16's mode is supplied again. *(Since cycle 0.8.4, TM-316, steps that lead back to the same
+date change none and re-resolve nothing; until then they took the second of two readings to the
+first.)*
 
 **Rule Z-18 — transitions are not always one hour and not always DST.** Lord
 Howe Island shifts by 30 minutes; zones have changed their *standard* offset
@@ -301,8 +310,7 @@ subtract an hour" is the shortcut every implementation reaches for.
 **Rule Z-19 — a fixed offset is a `ZoneId` too**, produced by
 `zone_fixed(offset_secs)`, valid in `[−64 800, +64 800]` (±18:00, which
 holds every offset a zone has had; RFC 3339's grammar goes to ±23:59, and this
-said until cycle 0.4.2 that it stops at 18). It has no transitions and no POSIX rule, so it takes
-the same code path with a one-element type table.
+said until cycle 0.4.2 that it stops at 18). It has no transitions and no POSIX rule.
 
 *(Since cycle 0.6, TM-293: a `ZoneId` is a row of the table or an offset, and the first function
 that asks it a question answers for an offset at once. What asks a zone for its offset has one path for both.)*

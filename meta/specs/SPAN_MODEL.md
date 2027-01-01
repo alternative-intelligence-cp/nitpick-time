@@ -162,17 +162,18 @@ most often got wrong.
 | Start (`Europe/London`) | Add | Result | Elapsed |
 |---|---|---|---|
 | `2026-03-28T12:00+00:00` | `Period{days: 1}` | `2026-03-29T12:00+01:00` | **23 hours** |
-| `2026-03-28T12:00+00:00` | `Duration` of 24 h | `2026-03-29T13:00+01:00` | 24 hours |
+| `2026-03-28T12:00+00:00` | `period_from_duration` of 24 h | `2026-03-29T13:00+01:00` | 24 hours |
 | `2026-10-24T12:00+01:00` | `Period{days: 1}` | `2026-10-25T12:00+00:00` | **25 hours** |
 
-Both columns are correct answers to different questions, and the type the
-caller wrote is which question they asked.
+Both are correct answers to different questions: a day is what the clocks say, and 24
+hours are what passes, however they were put in the `Period`.
 
 **Rule N-14 — a wall-clock step that lands in a gap or an ambiguity is
 resolved by the mode the caller supplies**, from `TIME_MODEL.md` M-15's four.
 `zoned_add` takes the mode as a parameter, a `ZoneChoice`; there is no
-default. A span with no years, months or days takes no such step, and never asks
-(TM-302).
+default. A span whose years, months and days lead back to the date they started from takes
+no such step, and never asks: one that has none, and one like a year less twelve months
+(TM-302, TM-316).
 
 **Rule N-15 — `until` is the inverse question, and it is asked in a unit.**
 `date_until(a, b, DateUnit.Months)` yields whole months and a remainder in days, defined so
@@ -206,7 +207,9 @@ February is a month, and back is 28 days.
 `Timestamp`, `CivilDateTime` and `ZonedDateTime`, over the units nanosecond,
 microsecond, millisecond, second, minute, hour and day, which are `TimeUnit`'s. Each
 name says first what it rounds: `timestamp_round_to`, `civil_round_to`,
-`zoned_round_to`, and so on. A `Timestamp` is rounded by its reading in UTC.
+`zoned_round_to`, and so on: `timestamp_truncate_to`, `civil_truncate_to`,
+`zoned_truncate_to`, and N-17's `timestamp_round_by`, `civil_round_by`, `zoned_round_by`. A
+`Timestamp` is rounded by its reading in UTC.
 
 **Rule N-17 — half way rounds to the later**, stated because it is a choice.
 Half-to-even is better for repeated statistical aggregation and worse for the
@@ -235,8 +238,8 @@ compile, because a month is a `DateUnit` and not a `TimeUnit` (TM-301,
 ## 5. Where the arithmetic can overflow, and what happens
 
 **This section is the single most likely place for this library to be quietly
-wrong**, so every site is enumerated and each carries a `prove` obligation
-(`VERIFICATION.md` §4).
+wrong**, so every site is enumerated. One that narrows from `int128` carries a `prove`
+(`VERIFICATION.md` P-5); what answers at every other is in its row.
 
 | Site | Risk | Answer | `int128` |
 |---|---|---|---|
@@ -257,9 +260,11 @@ wrong**, so every site is enumerated and each carries a `prove` obligation
 | `period_neg`, `period_normalise` | a part's opposite, or the years with a year carried, leaves its type | computed in `int64` and checked, `ETimeValue`/`Overflow`; the nanoseconds' least is asked first | no |
 | `period_times` | as `times_within`'s, four times | each part is `times_within`'s, and narrowed to `int32` after its check | no |
 | `times_within` | a part times `n` overflows `int64` | computed in `int128`, held to the part's own type's ends and narrowed once; past them, `ETimeValue`/`Overflow` | **yes** |
-| `zoned_until` | a count leaves `int32`, or the time left leaves `Duration` | none — the counts are at most the dates' own distance, 7 304 484 days, and one more; the time left is under two days | no |
-| `date_until`, `civil_until`, `timestamp_until`, `period_between` | a count leaves `int32` | none — no two dates are 7 304 484 days apart; the check is there and is never failed | no |
+| `zoned_until` | a count leaves `int32`, or the time left leaves `Duration` | none — the counts are at most the dates' own distance, 7 304 483 days, and one more; the time left is under two days | no |
+| `date_until`, `civil_until`, `timestamp_until`, `period_between` | a count leaves `int32` | none — no two dates are more than 7 304 483 days apart; the check is there and is never failed | no |
 | `civil_round_by` | the unit after the last of the day | none — at most twice a day's nanoseconds, 1.8 × 10¹⁴; a day past the calendar's last is `days_to_date`'s to refuse | no |
+| `zone_at` | the second plus the offset leaves the range | the offset is at most 64 800; `timestamp_of` checks the sum | no |
+| `parsed_timestamp` | the same, less the offset | `civil_to_utc` checks the reading and `timestamp_of` the sum | no |
 | `zoned_round_by` | the nanoseconds to the whole unit on either side | none — a unit is at most a day and the clocks move by at most a day, so the seconds are under 4 days and the product under 3.5 × 10¹⁴ | no |
 | `period_parse_iso` | a number of the text, or the sum of three | a number past 99 999 999 999 999 is refused as it is read, and the sum is held to `int64`'s ends before it is multiplied; years, months, and weeks with days are each held to `int32` | no |
 | `date_to_days` | none — C-12 measured the intermediates | inspection | no |
@@ -349,7 +354,8 @@ anything happened, which is why the test cannot live there.
 `VERIFICATION.md` P-5's `prove` documents the obligation; it does not discharge
 it at run time. `SAFETY.md` S-15b states the rule for the whole library and
 carries the shape, which is committed as `ns_add_checked` in
-`tests/probe/probe02_int128.npk`.
+`tests/probe/probe02_int128.npk`. *(Since cycle 0.8.4 it says which narrowings need no test, each
+with its reason at the cast: TM-318.)*
 
 **A defect in this section's own text, found while writing N-20b and not
 guessed at.** N-20 says the `int128` sites "are exactly three … named above",

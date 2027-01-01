@@ -25,6 +25,10 @@ over a stated range, which is the shape Z3 is best at.
 | 1.5.3 | contracts live | §4's `ensures` clauses land |
 | 1.5.4 | `prove` / `assert_static` | §6's inline proofs land |
 
+*(Cycle 0.8.3: every construct in the table is live in the compiler since `c3bdae2`, and what this
+library writes live is P-1b's to say. The list this document asks for, entry by entry with what
+stands in for each, is [`../OBLIGATIONS.md`](../OBLIGATIONS.md).)*
+
 > **SUPERSEDED by rule P-1b below (TM-197, cycle 0.1.3c)** — its safety
 > argument, that every construct it names refuses, is false at every pin since
 > `c3bdae2`. Kept as written, with its dated status note: how the premise
@@ -61,7 +65,8 @@ test — the sweeps of cycle 0.1, which check every day of the range, stand in
 for `cal`'s. And:
 
 - **`prove` stays a comment until the harness runs the verified build** (cycle
-  0.8), because a plain build lowers it to nothing (`../OPEN_QUESTIONS.md`
+  0.8 — *which did not, since the compiler's `npkg verify` does not reach a library yet: it is the roadmap's
+  1.4*), because a plain build lowers it to nothing (`../OPEN_QUESTIONS.md`
   Q-6's table, measured at `c3bdae2`).
 - **`decreases` and `unbounded` are the language's and always live** (D-304,
   P-9's note); `assert_static` is live wherever it helps, at no arm cost.
@@ -100,8 +105,8 @@ clauses but the four that call a function, whose callee needs `pure` as well —
 - **Every index into a type that carries a length — a slice, a fixed array, a
   `simd` lane — is bounds-checked and traps** (D-070). The question is only
   whether a *reachable* index is out of bounds — §3. **An index through a bare
-  pointer is not checked at all**, and `Vec<T>.items` and `Bytes`' body are
-  both bare pointers: that residue is not discharged for free — it is
+  pointer is not checked at all**, and `Vec<T>.items` is one *(and `Bytes`' body was until cycle
+  0.4.0b, TM-266)*: that residue is not discharged for free — it is
   `SAFETY.md` S-17b's obligation, carried by S-17c's accessor pair, and §3's
   `Vec<T>` row is its proof obligation. *(Amended at cycle 0.1.5's second
   half, the cycle audit's C4. This bullet read "Every index is bounds-checked
@@ -133,8 +138,10 @@ language's.
 
 ## 3. Bounds
 
-**Rule P-2 — the zone tables are the largest class**, and every access goes
-through one accessor pair (`SAFETY.md` S-17):
+**Rule P-2 — the zone tables are the largest class**, and every access to the two where a zone
+has a slice goes through one accessor pair (`SAFETY.md` S-17), which `check_table_invariants`
+holds since cycle 0.8.4. The other four, `ZONES`, `POSIX_RULES` and the two pools, are `fixed`
+arrays indexed where they are read, under the language's own bound. As the plan had it:
 
 ```nitpick
 func:zone_trans_at = ZoneTransition(ZoneEntry:z, int64:i)
@@ -143,7 +150,9 @@ func:zone_trans_at = ZoneTransition(ZoneEntry:z, int64:i)
     never fails { … };
 ```
 
-Discharging it makes **every transition access in the library** safe by
+*(Written at cycle 0.6 as code, not as a contract: each of the two stops with `#unreachable()` for
+a row that is not the zone's own, and a `prove` comment says what that leaves. `requires` would
+add an arm to every consumer, P-1b, and there is no `result_index` to speak of.)* Discharging it makes **every transition access in the library** safe by
 construction and elides the runtime check — the D-218.9 payoff, on the inner
 loop of the binary search.
 
@@ -151,11 +160,11 @@ loop of the binary search.
 |---|---|---|
 | `zone_trans_at` | slice index in range | contract, Z3 |
 | `zone_type_at` | type index in range | contract, Z3 |
-| name-pool read | `offset + len <= POOL_LEN` | contract, Z3 |
+| name-pool and abbreviation-pool read | `offset + len <= POOL_LEN`, and an abbreviation ends before its pool does | the tables' own invariants, `check_table_invariants`; the language's bound behind it |
 | `Vec<T>` `at`/`set` | **`0 <= i && i < count`** — both ends, and the negative half is not redundant: an index derived from a narrower signed field can be negative (F4) | contract, Z3 |
 | transition binary search | `lo <= hi` maintained; terminates | invariant + variant, Z3 |
 | zone-name binary search | the same | invariant + variant, Z3 |
-| format writer | `Bytes` capacity ≥ written | contract, Z3 |
+| format writer | a fixed-width number fits its width | `put_digits`' `requires`, a comment; the sink grows as it is written, so no capacity is owed |
 | parser cursor | `at <= src.len` at every step | invariant, Z3 |
 
 ---
@@ -204,6 +213,13 @@ a live `ensures` takes `result` — restored. The 0.2.3 note's *"the function
 answers whatever it is handed"* was not true of a forged `secs` near
 `int64`'s ends until `timestamp_add` checked its operand, TM-241 — the cycle
 audit's C1.)*
+
+*(Cycle 0.8.3: a contract is written where an answer carries a number whose range is the point of
+the call. Most of what cycles 0.4 to 0.7 added answers with a date, a time or a timestamp, alone or in a record, and
+no module but the type's own can write one of their fields, which their seals hold. So the range
+is the constructor's above, and no clause repeats it. A `Period`'s numbers have no range but their type's. Two public functions
+answer with a number of their own: `zone_offset_at`, which carries its range as a comment, and
+`time_unit_nanos`, which answers one of seven constants.)*
 
 **Rule P-4 — the normalisation invariant is the one to prove first.**
 `nanos < 1_000_000_000` on every `Timestamp` that exists. It is a precondition
@@ -295,7 +311,9 @@ after its two checks — a comment there too, where the statement goes.)*
 
 ## 5. `limit<Rules>` — the component types
 
-**Rule P-6.** When 1.5.2 lands, the component types become `limit`ed and the
+**Rule P-6.** *(As planned at cycle 0.0, and superseded by P-1b: a `limit` adds the arm
+`LimitViolated` to every consumer, so none of these nine is written. The constructors check each
+range and the fields are sealed.)* When 1.5.2 lands, the component types become `limit`ed and the
 checks inject at initialisation, at every assignment, and at parameter entry:
 
 ```nitpick
@@ -335,8 +353,9 @@ the gap is written down here.
 | after `days_to_date` | the result is in the supported range, and `date_to_days` of it returns the input — **written as comments at 0.1.1 (Q-6, TM-164)**: `prove(date_to_days(answer) == n)`, and the range half as an `ensures` comment, since the result is `civil_date`'s. *(Since cycle 0.2.4b, TM-244: `ensures raw date_to_days(result) == n` — a statement about the answer, which a `prove` cannot name; its callee needs `pure` when it arms.)* **Stood in for, over the whole range, by `tests/unit/sweep/every_day_number.npk` and `every_civil_date.npk` since cycle 0.1.2** (TM-166) — P-1's property test, and the row P-11 hands over |
 | after `date_to_days` | the result is in `[DAY_MIN, DAY_MAX]` — **written as a comment at 0.1.1 (Q-6, TM-164)**: `ensures answer >= NTIME_DAY_MIN && answer <= NTIME_DAY_MAX` — `result` since cycle 0.2.4b (TM-244). **Stood in for, over the whole range, by `tests/unit/sweep/every_day_number.npk` and `every_civil_date.npk` since cycle 0.1.2** (TM-166) — P-1's property test, and the row P-11 hands over |
 | after every `Timestamp` construction | `nanos < 1_000_000_000` (P-4) — **written as a comment at 0.2.1 (TM-220)** at `timestamp_of`: `prove((answer.nanos => int64) < NTIME_NANOS_PER_SEC)` — since cycle 0.2.4b `prove(nanos >= 0i64 && nanos < NTIME_NANOS_PER_SEC);` in the body, before the narrowing, where a `prove` can stand (TM-244). **Stood in for by `tests/unit/timestamp_construct.npk` since cycle 0.2.1**, with the seal's two probes, **by `tests/unit/civil_to_utc_edges.npk` since 0.2.2** for `civil_to_utc`'s (TM-225), and **by `tests/unit/timestamp_add_edges.npk` since 0.2.3** for `timestamp_add`'s (TM-235) |
-| in the transition binary search | the invariant `trans[lo].at_utc <= target < trans[hi].at_utc` holds at every step |
-| after an offset lookup | `|offset| <= 64_800` |
+| in the transition binary search | every row before `lo` is at or before the moment asked, and every row from `hi` on is after it — **a comment at the loop since cycle 0.6**, with the bounds of `lo` and `hi`; stood in for by `tests/unit/sweep/every_zone_change.npk` and `every_zone_row.npk` *(until cycle 0.8.3 this row had `trans[hi]`, which at the slice's end is no row)* |
+| in the zone-name binary search | every name before `lo` is below the one asked, and every one from `hi` on is above it — a comment at the loop; stood in for by `every_zone_change.npk` and `every_zone_row.npk`, which look up every name there is, and `tests/unit/zone_lookup.npk`, which looks up names no table holds |
+| after an offset lookup | `|offset| <= 64_800` — **a comment at `zone_offset_at` since cycle 0.8.3**: of the tables' rows `check_table_invariants` holds it, and of a fixed offset `zone_fixed` |
 | after each `int128` narrowing — `timestamp_since`'s, `instant_since`'s since cycle 0.2.4b (TM-242): the rows of `SPAN_MODEL.md` §5's `int128` column that narrow ("the three `int128` narrowings" until cycle 0.2.3a, TM-229) | the value fits (P-5) |
 | after weekday computation | the result is `0 … 6` — **written as a comment at 0.1.3 (Q-6, TM-164), and ALSO CHECKED IN CODE**: `weekday_index`'s `#unreachable()` belt stops the program on an index outside it, because `weekday` manufactures a `Weekday` tag from it (`SAFETY.md` S-15c). **Stood in for over the whole range by `tests/unit/sweep/every_civil_date.npk`'s weekday rider since cycle 0.1.3** |
 | after ISO week computation | the week is `1 … 53` and the week-year is within one of the calendar year — **written as comments at 0.1.3 (Q-6, TM-164)**; **stood in for over the whole range by `tests/unit/sweep/every_iso_week_date.npk` since cycle 0.1.3**, which compares every week and week-year with a walk of ISO 8601's rule |
@@ -370,6 +389,9 @@ the bound is stated:
 | the decimal writer | the value, divided by ten each step |
 | `Period` normalisation | none: one division (it said four steps until cycle 0.7 wrote it) |
 | the walks over a zone's changes near a moment | the seconds to the last moment asked, or to the calendar's end |
+| the count of whole months or days to another reading, `most_steps` | the count still to try, one less each time |
+| a zone's name against the one asked, and an abbreviation's bytes | the bytes that are left |
+| a layout's parts, written and read | the parts that are left |
 | the exhaustive sweeps (tests) | the day range — a `for` over it, bounded by construction (the compiler's CONTROL_REFERENCE §2) |
 
 `ntime` has **no unbounded loop and no recursion at all**. That is worth

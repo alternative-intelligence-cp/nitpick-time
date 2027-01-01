@@ -70,14 +70,17 @@ running unlisted since cycle 0.0.6)*:
   a code named once for two sites and three times for two (TM-210). Case 6
   (a generator differing by one line) is **pending until 0.5** and prints as
   pending rather than passing.
-- **One hundred and thirty-five planted violations across the tree checks since
-  cycle 0.4.1** (one hundred and twenty-eight from cycle 0.4.0, one hundred and nineteen from cycle 0.3.3, one hundred and
+- **One hundred and forty-one planted violations across the tree checks since
+  cycle 0.4.2** (one hundred and thirty-five from cycle 0.4.1, one hundred and twenty-eight from cycle 0.4.0, one hundred and nineteen from cycle 0.3.3, one hundred and
   sixteen from cycle 0.3.2, one hundred and
   twelve from cycle 0.3.1, one hundred and six after its first step,
   ninety-five from
   cycle 0.3.0, ninety-two from cycle 0.2.4a, eighty-two from cycle 0.2.3a,
   forty-four from cycle 0.1.5's second half, forty after its first half,
-  twenty-three before it; 0.4.1's seven are `check_emitters_allocate_nothing`'s — a
+  twenty-three before it; 0.4.2's six are `check_no_format_string`'s again — a parser's
+  text read by a function that takes a `Bytes`, that answers a layout, that is handed
+  two texts, that builds, that sits outside `fmt`, or whose text may be written
+  (TM-286); 0.4.1's seven are `check_emitters_allocate_nothing`'s — a
   `string` built in an emitter, an allocation in a function it calls, one in a
   method that shares its name with a function, a layout's builder that allocates nothing,
   nothing growing a sink, the growth allocating nothing, and a function the
@@ -200,10 +203,10 @@ against the summary line rather than left to review.
   its `Timestamp` since 0.2.1, the conversions between a `Timestamp` and its
   civil reading since 0.2.2, and the `Duration` interop since 0.2.3 — and
   about `src/host/`'s clocks since 0.3.0, and `src/fmt/`'s layout type since
-  0.4.0 and its printer since 0.4.1; the other `src/` directory,
+  0.4.0, its printer since 0.4.1 and its parsers since 0.4.2; the other `src/` directory,
   `src/zone/`, is
-  still a placeholder, so nothing here converts a time to a zone, and
-  nothing reads a time out of a text yet. *(It said two placeholders until cycle 0.4.0, three until cycle 0.3.0,
+  still a placeholder, so nothing here converts a time to a zone. *(It said that
+  nothing reads a time out of a text until cycle 0.4.2, two placeholders until cycle 0.4.0, three until cycle 0.3.0,
   "a timestamp to a date" too until cycle 0.2.2, and four placeholders until
   cycle 0.2.0. This read "there is none yet; `src/` is
   placeholders" for two subcycles after `src/core/` landed — C6. And until
@@ -643,6 +646,17 @@ cases and **135** tree-check violations, seven more, `check_emitters_allocate_no
 **471 719 B**, the instances' 46 666 B still. Library + repro + suite at **127**
 (**67 probe**, **48 unit**, **8 sweep**, **3 golden**, and the conformance
 member). `166 = 39 + 127`. A full invocation about 180 s.
+
+**At cycle 0.4.2, the same pin, 172 units**: the parsers' three goldens,
+`parse_named`, `parse_layout` and `parse_damaged`, two units, `parse_refused` and
+`layout_enough`, and a probe, `probe24` (TM-282 … TM-286). The self-check plants 12
+of V-14's 13 cases and **141** tree-check violations, six more, `check_no_format_string`'s
+for a parser's text (TM-286); parse over 189 files, `131 + 56 + 2`; the defect corpus
+at 40 still; **230** functions of `src/`'s modules in the emissions, 212 of them outside
+`src/host/`, reach 18 runtime symbols; and the library's IR is **898 309 B**, the
+instances' 46 666 B still. Library + repro + suite at **133** (**68 probe**, **50
+unit**, **8 sweep**, **6 golden**, and the conformance member). `172 = 39 + 133`. A
+full invocation about 210 s.
 
 The floor under all of it is still TM-117's: every root re-emits the prelude,
 so a `npkc` invocation on anything that compiles costs a fixed amount and the

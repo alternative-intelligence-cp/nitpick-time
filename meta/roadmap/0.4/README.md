@@ -15,7 +15,8 @@ keep a scratch buffer. Recommendation on file: no, and the benchmark at 0.8
 decides if it is ever reopened. *(Dated at cycle 0.3's close:
 `meta/OPEN_QUESTIONS.md` says O-X4 is open by design until cycle 0.8's
 benchmark, so it blocks nothing here — until then the formatters follow its
-recommendation, F-10's caller-supplied `Bytes` and no scratch buffer.)*
+recommendation, F-10's caller-supplied `Bytes` and no scratch buffer. Since cycle
+0.4.1 there is no such formatter: TM-281.)*
 
 **And two questions this cycle's planning settles**, found at cycle 0.3's
 close by reading this README against the documents it names
@@ -59,7 +60,7 @@ means writing a parser with nothing to feed it.
 | 0.4.0c | **The adoption of compiler `374cc0bb`** — landings F440 and F541 over the `f3143f65` of 2026-12-24 (`0d73c5e`), time alone: the unchanged tree measured at both pins, CI pinned, no code moved — **[`0.4.0c.md`](0.4.0c.md)**, planned and DONE 2026-12-31; it runs before 0.4.0 | the tree green at `374cc0bb` |
 | 0.4.0 | **The layout type** — `FmtPart`, `Layout`, `layout_validate` — **[`0.4.0.md`](0.4.0.md)**, written at cycle 0.3's close at `7e91730` (its §8 says whether it was rehearsed); its §1 was re-measured at `374cc0bb` over 0.4.0c's tree on 2026-12-31 (its §1.12), and PD-149 … PD-154 are accepted, three with a term (its §2.1); **DONE 2026-12-31**, TM-271 … TM-276 | a layout is a value the type checker sees |
 | 0.4.1 | **The printer** — `format_with`, and the named emitters — **[`0.4.1.md`](0.4.1.md)**, **DONE 2027-01-01**, TM-277 … TM-281 | goldens for every format |
-| 0.4.2 | **The parser** — `parse_with`, the named parsers, `Parsed`, `ParseError` | every format read back |
+| 0.4.2 | **The parser** — `parse_with`, the named parsers, `Parsed`, `ParseError` — **[`0.4.2.md`](0.4.2.md)**, **DONE 2027-01-01**, TM-282 … TM-286 | every format read back |
 | 0.4.3 | **The round trip** — the generated corpus and the fixed-point gate | the cycle's gate |
 | 0.4.4 | **The standards corpus** — RFC 3339's, RFC 9110's and ISO 8601's own examples | agreement with the documents |
 | 0.4.5 | **Close** | `done/0.4/`, `0.5.0.md` written |
@@ -112,21 +113,23 @@ means writing a parser with nothing to feed it.
 - [x] a golden per format at: both range extremes, the epoch, a leap day, zero nanos, maximal nanos, and a negative offset — `formats_named` and `formats_layout`, twenty-nine readings each, Python's text
 
 ### 0.4.2 — the parser
-- [ ] **F-14's list of lenient departures corrected first**: lowercase `t` and `z` are in RFC 3339 §5.6's own grammar, so a strict parser takes them (`../../research/format-standards.md`)
-- [ ] `parse_with(src, layout)` and the named parsers
-- [ ] `Parsed` with `has_offset`, `folded_leap`, `folded_hour24` and `consumed` (F-13)
-- [ ] `ParseError { at, expected }` and `ParseExpect` (F-15); `parse_error_text` is **the library's only prose** and lives in one place
-- [ ] **strict by default; `_lenient` as a separate name** (F-14), with each accepted departure listed in the lenient function's documentation comment
-- [ ] `_prefix` variants where trailing input is allowed (F-18)
-- [ ] **bounded and non-recursive** (F-16): `NTIME_PARSE_MAX`, a straight-line scan, and a `prove`-shaped comment that the cursor strictly increases
-- [ ] ASCII only (F-17): a non-ASCII byte is a parse error at its offset, and there is no Unicode dependency anywhere in the module
-- [ ] `:60` folds to `:59` and `24:00:00` folds to the next day, each setting its flag (TM-029)
+*(Each box's commit is the one `0.4.2.md`'s REPORT names as the parsers'.)*
+- [x] **F-14's list of lenient departures corrected first**: lowercase `t` and `z` are in RFC 3339 §5.6's own grammar, so a strict parser takes them (`../../research/format-standards.md`) — **TM-284**
+- [x] `parse_with(src, layout)` and the named parsers — twelve named ones, `parse_with` and `parse_with_prefix`; a layout that gives part of a date or a time is refused, and parts that deny each other are: **TM-285**
+- [x] `Parsed` with `has_offset`, `folded_leap`, `folded_hour24` and `consumed` (F-13) — and `has_date`, `has_time` and `offset_unknown`: **TM-282**
+- [x] `ParseError { at, expected }` and `ParseExpect` (F-15); `parse_error_text` is **the library's only prose** and lives in one place — handed back through a pointer the caller lends: **TM-283**
+- [x] **strict by default; `_lenient` as a separate name** (F-14), with each accepted departure listed in the lenient function's documentation comment — two departures, `parse_rfc3339_lenient`
+- [x] `_prefix` variants where trailing input is allowed (F-18) — RFC 3339's and the layout's: **TM-284**
+- [x] **bounded and non-recursive** (F-16): `NTIME_PARSE_MAX`, a straight-line scan, and a `prove`-shaped comment that the cursor strictly increases — each loop that scans has a live measure, `decreases src.len - k`, and the comment is the parser's heading
+- [x] ASCII only (F-17): a non-ASCII byte is a parse error at its offset, and there is no Unicode dependency anywhere in the module — `parse_damaged` makes every byte of 26 texts each of the 256
+- [x] `:60` folds to `:59` and `24:00:00` folds to the next day, each setting its flag (TM-029) — `parse_named` and `parse_layout`
 
 ### 0.4.3 — the round trip — THE GATE
 - [ ] `tools/gen_fmt_corpus.py` emitting the corpus of `FORMAT_MODEL.md` F-19's shape: both extremes, the epoch, every month, leap and common Februaries, zero and maximal nanos, every offset in ±18:00 at 15-minute granularity
 - [ ] `parse_with(format_with(v, l), l) == v` for every value × every layout
 - [ ] **the exception list is a committed file with exactly two entries**, and a test asserts it has exactly two (TM-029) — a third arriving is a red run, not a quiet edit
-- [ ] the parse-first direction too, `format(parse(t)) == t`, where the exceptions are the two folds
+- [ ] the parse-first direction too, `format(parse(t)) == t`, for a text in the library's own spelling (F-20), where the exceptions are the two folds
+- *(From 0.4.2:)* a layout with `UnixSecs` beside a part of a date or a time, and no offset part, reads back only what was written at offset 0: at another it is refused, or read as the same instant at offset 0 with nothing said (F-6)
 
 ### 0.4.4 — the standards corpus
 - [ ] RFC 3339's own examples, committed verbatim as `(text, expected)` pairs
@@ -162,6 +165,22 @@ waits for a read.)*
 7. **A comment in `src/core/bytes.npk`, over `bytes_take`, is out of date**: it says a
    formatter cannot hand its answer out of its frame, which was so at `c3bdae2`. The file is
    not this cycle's to edit.
+8. **Three fields more in `Parsed`** than F-13 had: `has_date`, `has_time` and
+   `offset_unknown` (TM-282).
+9. **No function turns a `Parsed` into a `Timestamp`.** A caller writes it in two lines, and
+   the sign of the offset is the one thing to get wrong there. Worth a public name?
+10. **The detail of a failure goes through `ParseError->:why`**, the last parameter of every
+    parser, and `ParseExpect`'s names differ from F-15's list in four places (TM-283).
+11. **What a parser refuses where its standard leaves a choice** (TM-284): a fraction's
+    nonzero tenth digit, an offset past eighteen hours, and in an email's date any zone name
+    outside the RFC's list, `UTC` among them, and a control character in its comments.
+12. **`layout_validate` is false of a layout that gives part of a date or a time** (TM-285).
+    It was true of one at 0.4.0, which no release has had.
+13. **`check_no_format_string` lets a parser read its `src`** (TM-286).
+14. **`format_with_offset` writes by a layout that has `UnixSecs` beside part of a date or a
+    time and never names the offset.** What it writes may be read back as another wall
+    reading of the same instant (F-6). Refusing such a layout is possible, and would also
+    refuse one that is only ever printed.
 
 **Texts that wait for a read before the merge:** every commit of the branch to
 `meta/specs/` and to the root `README.md` after `220cba7`. Each step's record lists its own.
@@ -280,7 +299,8 @@ documented exceptions and a test that counts them.
   `FORMAT_MODEL.md` §1 rather than in anybody's memory.
 - **Truncation, not rounding, on fractional seconds** (F-12). Rounding
   `.9999` up to `1.000` while printing changes which second is displayed.
-- **The two folds are the only non-injective inputs**, and they are the reason
+- **The two folds are the only inputs read as another time than their digits say**
+  (F-20; "the only non-injective inputs" until 0.4.2), and they are the reason
   the round-trip test needs an exception list at all. Keep the list at two.
 - **`in` is a keyword** and a parser wants it for its input constantly; `src` is
   the reserved spelling.

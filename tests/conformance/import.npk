@@ -40,9 +40,25 @@ func:main = int32(cstring[]:_~argv) {
     exit 0i32;
 };
 
-// THE MOVE PREDICTED BY THIS COMMENT HAS HAPPENED FOUR TIMES NOW -- AT CYCLE
-// 0.0.4, AT 0.1.0, AT 0.1.0b AND AT 0.1.0c -- AND EVERY PREVIOUS TEXT IS KEPT
-// SO THE WHOLE BEFORE-AND-AFTER IS ONE READ. (It said THREE until 0.1.0c.)
+// THE MOVE PREDICTED BY THIS COMMENT HAS HAPPENED FIVE TIMES NOW -- AT CYCLE
+// 0.0.4, AT 0.1.0, AT 0.1.0b, AT 0.1.0c AND AT 0.4.2 -- AND EVERY PREVIOUS TEXT
+// IS KEPT SO THE WHOLE BEFORE-AND-AFTER IS ONE READ. (It said THREE until 0.1.0c,
+// and FOUR until 0.4.2.)
+//
+// ===========================================================================
+// CYCLE 0.4.2: FOURTEEN, AND THE NEW ARM IS THE SECOND IDENTITY
+// ===========================================================================
+//
+// `src/fmt/` declares `ETimeParse` and its parsers raise it, the second of the
+// three identities the library is allowed (TM-017, S-1). This file went red, with
+// every other root that imports the umbrella, `NITPICK-REACH-002` naming one arm.
+// **The bill is now FOURTEEN:**
+//
+//     14 = 13 (the cycle-0.1.0c bill below, unchanged)
+//        + 1 fmt.ETimeParse     -- the `fail` sites in `fmt`'s parsers; this
+//                                  repository's tests give it 86
+//
+// The parsers divide, index and loop like the rest, and added no arm for it.
 //
 // ===========================================================================
 // CYCLE 0.1.0c: THIRTEEN, AND THE NEW ARM IS MACHINERY, NOT AN IDENTITY
@@ -168,6 +184,7 @@ func:failsafe = int32(Error:e) {
         (DivByZero)      { exit 97i32; },
         (DivOverflow)    { exit 98i32; },
         (ETimeValue)     { exit 87i32; },
+        (ETimeParse)     { exit 86i32; },
         (StackExhausted) { exit 106i32; },
         (MachineFault)   { exit 107i32; },
         (DecreasesViolated) { exit 108i32; },

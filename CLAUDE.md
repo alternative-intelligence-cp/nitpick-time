@@ -25,7 +25,10 @@ functions (TM-272 … TM-276), 162 units green at `374cc0bb`.)* *(and 0.4.1, the
 printer, DONE (2027-01-01): `format_with`, `format_with_offset` and the eleven
 named formats (TM-277 … TM-281), 166 units. A refused call writes nothing to the
 sink, and no emitter allocates but by growing a `Bytes`: `check_emitters_allocate_nothing`
-reads that in the library's emission. Nothing reads a text back yet: 0.4.2, the parser, is next.
+reads that in the library's emission.)* *(and 0.4.2, the parsers, DONE (2027-01-01):
+twelve for the named formats, `parse_with` and `parse_with_prefix` for a layout
+(TM-282 … TM-286), 172 units. `ETimeParse` is declared, so the umbrella owes 14 arms. 0.4.3,
+the round trip, is next.
 Since 2027-01-01 the cycle's steps are all made on one branch, `team/time-0.4.0`,
 and reviewed at its end; what waits for that review is `meta/roadmap/0.4/README.md`'s
 "For the last gate".)*.
@@ -220,8 +223,8 @@ descriptor an `OwnedFd` closed by its drop on every path — or `NotFound`,
 0.5's and 0.6's, so the lookup is the caller's, `zone_by_name` at 0.6, which
 refuses a rule string and the empty `TZ` as names no table holds; `host`
 imports nothing from `zone` and raises nothing, and still owes **11** arms,
-the umbrella **13**, re-exporting 104 <!-- [[sweep: lib_reexports=104]] -->
-names since cycle 0.4.1's thirteen for the printer, 91 since 0.4.0's seven for the layout type, 84 until then (TM-256). **Its tests make their own machine** (TM-255, `TESTING.md`
+the umbrella **13** then, re-exporting 123 <!-- [[sweep: lib_reexports=123]] -->
+names since cycle 0.4.2's nineteen for the parsers, 104 since 0.4.1's thirteen for the printer, 91 since 0.4.0's seven for the layout type, 84 until then (TM-256). **Its tests make their own machine** (TM-255, `TESTING.md`
 V-1m): `tests/unit/system_zone_etc.npk` enters a user and a mount namespace of
 its own and mounts an empty `tmpfs` over `/etc`, by its own syscalls, and asks
 thirty machines in one run — none of the three, a dangling link, a regular
@@ -476,8 +479,8 @@ could not see**: exit 14 read only a `Monotonic` clock — tag 0, the vacant
 value — so an `instant_add` that hard-coded `Monotonic` passed it; a `Boottime`
 reading goes through `instant_add` and through the `Vec` now, and every exit
 of the unit has been seen red on a mutant. `span` owes **11**
-<!-- [[sweep: arms_span=11]] --> arms and the umbrella **13**
-<!-- [[sweep: arms_lib=13]] --> still — no new identity — and the umbrella
+<!-- [[sweep: arms_span=11]] --> arms and the umbrella **14**
+<!-- [[sweep: arms_lib=14]] -->, 13 until cycle 0.4.2 — no new identity here — and the umbrella
 re-exports 66 names. A full invocation is
 **122 units green** at pin `5fbaf4a`.
 
@@ -554,8 +557,8 @@ each to the module `SAFETY.md` S-4 names for it (TM-203); S-22 names its one
 exemption, `bytes_view`, whose lifetime is S-18e's, and its check is cycle
 0.2.3's (TM-204); and `VERIFICATION.md` no longer says every index traps. Every
 arm bill a page writes is tagged and held to the generated one — the calendar
-costs 11 <!-- [[sweep: arms_cal=11]] --> and the umbrella 13
-<!-- [[sweep: arms_lib=13]] --> (TM-205); the two whole-tree scanners read the
+costs 11 <!-- [[sweep: arms_cal=11]] --> and the umbrella 14
+<!-- [[sweep: arms_lib=14]] --> (TM-205), 13 until cycle 0.4.2; the two whole-tree scanners read the
 same under either decoding (TM-206); and `CALENDAR.md` C-12's totality is
 asserted at its edges by `tests/unit/civil_total_edges.npk`, seen red on an
 `int32` mutant and on nothing else. The self-check plants 44 tree-check
@@ -985,7 +988,8 @@ what to do when a cross-stream gate is not ready yet.
   `layout_from_pattern`. A layout is a typed value, and
   `check_no_format_string` makes adding one a red run **since cycle 0.4.0**: a
   function of `src/` outside `src/host/` copies a text parameter or measures
-  it, and does nothing else with it (TM-271, which names shapes it does not
+  it, and does nothing else with it, but a parser, which reads its `src` and
+  writes nothing (TM-271 and TM-286, which name the shapes it does not
   see, a copy read back and a text inside a `Bytes` or a struct among them). *(It was a `PENDING` name until
   then, and nothing enforced the rule: the cycle audit's C8.)*
 - **No dependencies** (TM-027). Not the compiler's `src/`, not its `lib/`, not

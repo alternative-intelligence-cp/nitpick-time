@@ -51,14 +51,15 @@
 # 0.2.1 `Timestamp` and its constructor, since 0.2.2 the two conversions
 # between a `Timestamp` and its civil reading, and since 0.2.3 the `Duration`
 # interop -- and `src/host/` since 0.3.0, the clocks --
-# and `src/fmt/` since 0.4.0, the layout type, and since 0.4.1 the printer --
-# re-exported together as 104 public names [[sweep: lib_reexports=104]] (91
-# until cycle 0.4.1 added the printer's thirteen, 84
+# and `src/fmt/` since 0.4.0, the layout type, and since 0.4.1 the printer,
+# and since 0.4.2 the parsers --
+# re-exported together as 123 public names [[sweep: lib_reexports=123]] (104
+# until cycle 0.4.2 added the parsers' nineteen, 91 until 0.4.1 added the printer's thirteen, 84
 # until cycle 0.4.0 added the layout type's seven, 81
 # until cycle 0.3.2 added the system zone's three),
-# so this IS evidence about behaviour, of the 166 units the runner reports at
-# compiler `374cc0bb` since cycle 0.4.1 (the printer's two goldens and two units
-# added), of the 162 it reported there at cycle 0.4.0 (the layout type's three units and five
+# so this IS evidence about behaviour, of the 172 units the runner reports at
+# compiler `374cc0bb` since cycle 0.4.2 (the parsers' three goldens, two units and a
+# probe added), of the 166 at cycle 0.4.1 (the printer's two goldens and two units), of the 162 it reported there at cycle 0.4.0 (the layout type's three units and five
 # probes added), of the 154 it reported at
 # compiler `84f79d41` since cycle 0.4.0b (step 7's figure as run, 2026-12-17, 152 of
 # them passing where a shell refuses a user namespace; six files added since
@@ -267,12 +268,12 @@
 #
 # WHAT IT IS STILL NOT EVIDENCE OF. One of the six `src/` directories is
 # still a placeholder -- `zone/` (two until cycle 0.4.0 gave `fmt/` the layout
-# type, which the printer writes with since 0.4.1; three, `host/` among them, until
+# type, which the printer writes with since 0.4.1 and the parsers read by since 0.4.2; three, `host/` among them, until
 # cycle 0.3.0 gave it the clocks) -- and `span/` holds `Instant`
 # since cycle 0.2.0, `Timestamp` since 0.2.1, the conversions between a
 # `Timestamp` and its civil reading since 0.2.2 and the `Duration` interop
 # since 0.2.3, so nothing here converts a
-# time to a zone, and nothing reads a time out of a text yet. (It said "a timestamp to a date"
+# time to a zone. (It said too, until cycle 0.4.2, that nothing reads a time out of a text. It said "a timestamp to a date"
 # too, and "no conversion between the scales", until cycle 0.2.2; it said
 # `Instant` alone until cycle
 # 0.2.1, and four placeholders, `span/` among them, until cycle 0.2.0. This

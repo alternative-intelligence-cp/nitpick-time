@@ -1562,11 +1562,46 @@ PLANTED = [
           "{ drop bytes_extend_str(@b.x, p); pass NIL; };"),
      "`f` uses its text parameter `p`"),
     (checks_mod.check_no_format_string,
-     _fmt("pub func:f = int64(fixed uint8[]:src) never fails "
-          "{ pass src[0i64] => int64; };"),
-     _fmt("pub func:f = int64(fixed uint8[]:src) never fails "
-          "{ pass src.len; };"),
-     "uses its text parameter `src` (`fixed uint8[]`)"),
+     _fmt("pub func:f = int64(fixed uint8[]:pat) never fails "
+          "{ pass pat[0i64] => int64; };"),
+     _fmt("pub func:f = int64(fixed uint8[]:pat) never fails "
+          "{ pass pat.len; };"),
+     "uses its text parameter `pat` (`fixed uint8[]`)"),
+    # AND A PARSER'S INPUT IS READ, BY A PARSER (cycle 0.4.2, TM-286). Each plant
+    # misses one part of what makes a function one, beside the function that has
+    # them all: the file, the type, a second text, a sink, the answer, a layout
+    # built.
+    (checks_mod.check_no_format_string,
+     [("src/span/span.npk", "mod:span;\nfunc:f = uint8(fixed uint8[]:src) never fails "
+       "{ pass src[0i64]; };\n")],
+     _fmt("func:f = uint8(fixed uint8[]:src) never fails { pass src[0i64]; };"),
+     "span.npk:2 `f` uses its text parameter `src`"),
+    (checks_mod.check_no_format_string,
+     _fmt("func:f = uint8(uint8[]:src) never fails { pass src[0i64]; };"),
+     _fmt("func:f = uint8(fixed uint8[]:src) never fails { pass src[0i64]; };"),
+     "`f` uses its text parameter `src` (`uint8[]`)"),
+    (checks_mod.check_no_format_string,
+     _fmt("func:f = bool(fixed uint8[]:src, string:p) never fails "
+          "{ pass src[0i64] == string_bytes(p)[0i64]; };"),
+     _fmt("func:f = bool(fixed uint8[]:src, uint8:p) never fails "
+          "{ pass src[0i64] == p; };"),
+     "`f` uses its text parameter `p`"),
+    (checks_mod.check_no_format_string,
+     _fmt("func:f = NIL(fixed uint8[]:src, Bytes->:sink) never fails "
+          "{ if (src[0i64] == 37u8) { drop g(sink); } pass NIL; };"),
+     _fmt("func:f = NIL(fixed uint8[]:src, int64:sink) never fails "
+          "{ if (src[0i64] == 37u8) { drop g(sink); } pass NIL; };"),
+     "`f` uses its text parameter `src`"),
+    (checks_mod.check_no_format_string,
+     _fmt("func:f = Layout(fixed uint8[]:src) never fails { pass raw g(src[0i64]); };"),
+     _fmt("func:f = Parsed(fixed uint8[]:src) never fails { pass raw g(src[0i64]); };"),
+     "`f` uses its text parameter `src`"),
+    (checks_mod.check_no_format_string,
+     _fmt("func:f = NIL(fixed uint8[]:src, Layout->:l) never fails "
+          "{ if (src[0i64] == 89u8) { drop layout_push(l, FmtPart.Year4); } pass NIL; };"),
+     _fmt("func:f = NIL(fixed uint8[]:src, Layout->:l) never fails "
+          "{ if (src[0i64] == 89u8) { drop read_part(l, FmtPart.Year4); } pass NIL; };"),
+     "`f` uses its text parameter `src`"),
     # AN `int128` WHERE §5 MARKS NO SITE -- the control is the same function,
     # marked.
     (checks_mod.check_int128_sites,

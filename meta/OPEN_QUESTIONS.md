@@ -710,7 +710,9 @@ performance question with a purity cost.
 requires to be pure, and the caller-supplied form already solves the problem
 for anybody who measured. **Open by design until cycle 0.8's benchmark** says
 whether it matters; if it does, the answer is documentation pointing at the
-`Bytes` form, not hidden state.
+`Bytes` form, not hidden state. *(Cycle 0.4.1, TM-281: no emitter hands back a `string`,
+so there is no wrapper to give a buffer to. What is left for 0.8 is whether a caller's
+own three lines are too slow for it.)*
 
 ### ~~O-X5 — the `sweep` stage under `--quick`~~ — **SETTLED, TM-125**
 ~~`BUILD.md` B-9 makes the exhaustive sweeps skippable under `--quick` with a
@@ -792,6 +794,10 @@ payload** (`tests/probe/probe14_error_payload_refused.npk`,
 is therefore no mechanism in the language that delivers the fault alongside
 the refusal, and `civil_date` today returns `Result<CivilDate>` whose error
 half says `ETimeValue` and nothing finer.
+
+*(2027-01-01, cycle 0.4.2.)* The parsers had the same need and answered it for
+themselves: `ParseError->:why`, a local the caller lends (TM-283). That is a
+third shape for this question, and not an answer to it.
 
 *Why it is open rather than decided.* Every candidate adds a **public name**,
 which by TM-013 is a thing a MAJOR version is needed to take away. Neither the

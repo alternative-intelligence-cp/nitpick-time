@@ -462,10 +462,10 @@ def check_error_budget(tree, **_):
       budgeted name IS a fourth identity to every consumer.
 
       REPORTS the identities the table names and the library has not declared
-      yet -- two since cycle 0.1.0 declared `ETimeValue` in `cal`: `ETimeZone`
-      and `ETimeParse`, each declared by the cycle `SAFETY.md` S-4's table
-      names for its module, and held to that module when it arrives. Failing on
-      them would make the check red until the last of those cycles, and a red
+      yet -- one since cycle 0.4.2 declared `ETimeParse` in `fmt`: `ETimeZone`,
+      declared by the cycle `SAFETY.md` S-4's table names for its module, and
+      held to that module when it arrives (two from cycle 0.1.0, which declared
+      `ETimeValue` in `cal`). Failing on it would make the check red until that cycle, and a red
       that means "not written yet" is a red people learn to ignore. (Until cycle
       0.1.5 this said "Today that is all three, because no module computes
       anything", and the report below said "no module raises anything before
@@ -2983,6 +2983,35 @@ FORMAT_STRING_EXEMPT = {
     "bytes_extend": ("src/core/bytes.npk", "NIL", "Bytes->"),
 }
 
+# AND A PARSER'S INPUT (cycle 0.4.2, TM-286). A parser reads bytes: that is what it
+# is. What it may not have is a PATTERN in those bytes, so a function of `fmt`
+# reads a text only as the thing being parsed, and the shape says which:
+#
+#   * the text is `fixed uint8[]:src`, that type and that name, and the one text
+#     it reads (a second one is held to the copy or the length as before);
+#   * it takes no sink, so it writes nothing it was told how to write by a text;
+#   * it answers with one of the types below, never a `Layout`;
+#   * it builds no layout and fills no buffer.
+#
+# A function that misses one of the four is no parser here, and every use of its
+# text is judged as anybody's. So `f(value, pattern, sink)` and
+# `layout_from_pattern(src)` are findings still, whatever they are called.
+PARSER_FILE = "src/fmt/fmt.npk"
+PARSER_TEXT = ("fixed uint8[]", "src")
+PARSER_ANSWERS = ("NIL", "bool", "int64", "uint8", "Number", "Offset", "Clock",
+                  "CivilDate", "Parsed")
+_BUILDS = re.compile(r"(?<![A-Za-z0-9_])(?:layout_(?!validate)\w+|bytes_(?!view)\w+"
+                     r"|vec_(?!at)\w+)(?:%s)*\(" % _W)
+
+
+def _is_parser(rel, result, params, body):
+    """Does this function read its `src` as a parser reads its input?"""
+    names = _parameters(params)
+    return (rel == PARSER_FILE and PARSER_TEXT in names
+            and result in PARSER_ANSWERS
+            and not any("Bytes" in ty for ty, _p in names)
+            and not _BUILDS.search(body))
+
 
 def _text_uses(name):
     """The five uses of a text parameter that decide on none of its bytes."""
@@ -3024,7 +3053,8 @@ def check_no_format_string(tree, exempt=None, **_):
 
     Every use of a text parameter -- a `string`, a `cstring`, a byte slice,
     `fixed` or not, a pointer to one or an optional of one -- is an argument of
-    a copy or a length. A text read through a second binding is a finding too,
+    a copy or a length, or the text is a parser's input (`_is_parser`, TM-286). A
+    text read through a second binding is a finding too,
     since binding it is a use outside the five. What this cannot see: a pattern
     that is no parameter, held in a `fixed` table -- F-1's tables are review's --
     and a text reached another way: a copy read back, or one inside a `Bytes`, a
@@ -3039,7 +3069,8 @@ def check_no_format_string(tree, exempt=None, **_):
     code = {rel: blank_code(lexical.read(os.path.join(tree, rel)))
             for rel in files}
     problems, texts, takers, excused, read = [], 0, set(), 0, set()
-    for rel, _lineno, name, _result, params, start, end in funcs:
+    inputs = 0
+    for rel, _lineno, name, result, params, start, end in funcs:
         for ty, param in _parameters(params):
             if not _TEXT_TYPE.match("".join(ty.split())):
                 continue
@@ -3050,6 +3081,10 @@ def check_no_format_string(tree, exempt=None, **_):
                 continue
             at = code[rel].find("{", start + 1, end)
             body = "" if at < 0 else code[rel][at:end]
+            if ((ty, param) == PARSER_TEXT
+                    and _is_parser(rel, result, params, body)):
+                inputs += 1
+                continue
             fine = [m.span() for rx in _text_uses(param)
                     for m in rx.finditer(body)]
             for m in re.finditer(r"(?<![A-Za-z0-9_.])%s(?![A-Za-z0-9_])"
@@ -3064,9 +3099,10 @@ def check_no_format_string(tree, exempt=None, **_):
                     "string here (FORMAT_MODEL.md F-5, TM-009, TM-023): a "
                     "layout is a typed value. Copy it with "
                     "`bytes_extend_str(<sink>, %s)` or read "
-                    "`string_bytes(%s).len`; a parser's text is a decision of "
-                    "its own." % (rel, _line(code[rel], at + m.start()), name,
-                                  param, ty, param, param))
+                    "`string_bytes(%s).len`. A parser's input is "
+                    "`fixed uint8[]:src` in %s, with no sink beside it and "
+                    "no layout built from it (TM-286)." % (rel, _line(code[rel], at + m.start()), name,
+                                  param, ty, param, param, PARSER_FILE))
     for name in sorted(exempt):
         rel, result, first = exempt[name]
         mine = [f for f in funcs if f[2] == name and f[0] == rel]
@@ -3090,10 +3126,10 @@ def check_no_format_string(tree, exempt=None, **_):
                 "it is no longer a copy into a sink (TM-137)."
                 % (name, rel, lineno, first))
     headline = ("%d text parameter(s) in %d function(s) of %d over %d file(s) "
-                "in src/ outside src/host/: %d copied or measured, %d excused "
-                "by name (the copier, re-derived)"
+                "in src/ outside src/host/: %d copied or measured, %d a "
+                "parser's input, %d excused by name (the copier, re-derived)"
                 % (texts, len(takers), len(funcs), len(files),
-                   texts - excused - len(read), excused))
+                   texts - excused - inputs - len(read), inputs, excused))
     return Result("check_no_format_string", headline, problems)
 
 

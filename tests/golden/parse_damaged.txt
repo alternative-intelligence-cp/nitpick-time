@@ -1,0 +1,52 @@
+rfc3339 [2024-02-29T23:59:60.120Z]
+    6342 tried, 129 read, mixed 313898226
+rfc3339 [1996-12-19T16:39:57-00:30]
+    6606 tried, 139 read, mixed 797664365
+rfc3339_lenient [2024-02-29 20:19:10]
+    5022 tried, 100 read, mixed 371980728
+rfc3339_prefix [1999-12-31T23:59:59.9+17:59]
+    7134 tried, 150 read, mixed 806909191
+iso_date [2023-12-31]
+    2646 tried, 51 read, mixed 851743342
+iso_date_expanded [-000400-02-29]
+    3438 tried, 45 read, mixed 191542116
+iso_time [24:00:00,000]
+    3174 tried, 29 read, mixed 489300401
+iso_datetime [9999-12-31T20:10:30.000000001]
+    7662 tried, 205 read, mixed 942672480
+iso_week_date [2020-W53-7]
+    2646 tried, 34 read, mixed 50654893
+iso_ordinal_date [2024-366]
+    2118 tried, 47 read, mixed 572280336
+rfc5322 [Sat, 29 Feb 2020 (a) 19:59:10 +0130]
+    9246 tried, 248 read, mixed 707216918
+rfc5322 [1 Mar 49 10:00 (b)EST]
+    5550 tried, 239 read, mixed 483195784
+http_date [Sun, 06 Nov 1994 08:49:37 GMT]
+    7662 tried, 72 read, mixed 622070612
+http_date [Sunday, 06-Nov-94 08:49:37 GMT]
+    7926 tried, 69 read, mixed 902619031
+http_date [Sun Nov  6 08:49:37 1994]
+    6342 tried, 68 read, mixed 703105879
+unix_secs [-377705116800]
+    3438 tried, 80 read, mixed 740272527
+unix_secs [253402300799]
+    3174 tried, 80 read, mixed 298720700
+0 [2026-12-31T24:00:00.000000000+05:30]
+    9246 tried, 107 read, mixed 28047227
+1 [+00202609 31405+0530]
+    5286 tried, 125 read, mixed 132659467
+2 [Thursday,  3 September 2026 12:05 PM]
+    9510 tried, 63 read, mixed 67912604
+4 [2026-W53-7 23]
+    3438 tried, 41 read, mixed 108021060
+6 [1402PM0500123123456123456789]
+    7398 tried, 84 read, mixed 274907247
+9 [20262609SeptemberSep03 3246ThuThursday4202636]
+    11886 tried, 46 read, mixed 817628096
+13 [17884443000900007-]
+    4758 tried, 4 read, mixed 862476927
+14 [-1 +00:00 1969-12-31 23:59:60]
+    7662 tried, 30 read, mixed 263602857
+17 [-00:00 14]
+    2382 tried, 45 read, mixed 201837280

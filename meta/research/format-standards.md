@@ -116,7 +116,7 @@ before it is tested.
   and `Z` may alternatively be lower case `t` and `z`, that a specification using the format may require upper case,
   and that a generator SHOULD write upper case. So lowercase is **in** the grammar, and F-14 is wrong to list it among
   the lenient departures: a strict parser accepts it. A second NOTE lets applications choose a space in place of `T`
-  for readability; whether that is strict or lenient is cycle 0.4.2's to settle.
+  for readability; whether that is strict or lenient is cycle 0.4.2's to settle. *(Settled: lenient, TM-284.)*
 - **RFC 5322 §3.3.** The year is any numeric year 1900 or later, a rule of the prose: the grammar takes four digits or more. `+0000` SHOULD mark Universal Time; `-0000` says the
   time carries no information about the local zone. The day of the week MUST be the one the date implies. The time is
   00:00:00 to 23:59:60, and the last two digits of the zone are 00 to 59.

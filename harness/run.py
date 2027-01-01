@@ -42,10 +42,11 @@ WHAT A GREEN RUN HERE IS, AND IS NOT.
   0.2.1 its `Timestamp`, since 0.2.2 the conversions between a
   `Timestamp` and its civil reading, and since 0.2.3 the `Duration`
   interop -- and since 0.3.0 about `src/host/`'s clocks, and since 0.4.0
-  about `src/fmt/`'s layout type, and since 0.4.1 about its printer.
+  about `src/fmt/`'s layout type, since 0.4.1 about its printer, and since
+  0.4.2 about its parsers.
   The other `src/` directory, `src/zone/`, is still a placeholder, so nothing
-  here converts a time to a zone, and nothing reads a time out of a text yet.
-  (It said two
+  here converts a time to a zone. (It said, until cycle 0.4.2, that nothing
+  reads a time out of a text. It said two
   until cycle 0.4.0. It said three until cycle 0.3.0
   gave `host/` its clocks. It said "a timestamp to a date"
   too until cycle 0.2.2. It said four until
@@ -649,10 +650,10 @@ def run_parse(rep, root, bld):
     """Every `.npk` in the tree in front of the real parser, each exactly once.
 
     THE DENOMINATOR IS THE WHOLE TREE AND THAT IS WHY THE STAGE IS WORTH ITS
-    COST. Re-measured at cycle 0.4.1 (`[6/9] parse -- 183 .npk`): of the 183 `.npk`
-    files here [[sweep: npk_total=183]] the library build roots 8
-    [[sweep: lib_reach=8]], the suite roots 127 [[sweep: suite_roots=127]]
-    (179 and 123 until cycle 0.4.1 added the printer's two goldens and two units; 171, 7 and 115 until cycle 0.4.0 gave `fmt` a body the library reaches and
+    COST. Re-measured at cycle 0.4.2 (`[6/9] parse -- 189 .npk`): of the 189 `.npk`
+    files here [[sweep: npk_total=189]] the library build roots 8
+    [[sweep: lib_reach=8]], the suite roots 133 [[sweep: suite_roots=133]]
+    (183 and 127 until cycle 0.4.2 added the parsers' three goldens, two units and a probe; 179 and 123 until cycle 0.4.1 added the printer's two goldens and two units; 171, 7 and 115 until cycle 0.4.0 gave `fmt` a body the library reaches and
     added its three units and five probes; 169 until cycle 0.4.0b's step 4b wrote `case1b` and `case5b`; 166 and 114 until cycle 0.4.0b's step 4 added `tests/probe/probe03b_timespec_uncrossed_refused.npk`
     and two crossed defect rows; 165 and 113 until cycle 0.4.0b added `tests/unit/bytes_range_traps.npk`;
     163 and 111 from cycle 0.3.3 until cycle 0.4.0a added two refusal
@@ -676,8 +677,8 @@ def run_parse(rep, root, bld):
     a suite root -- and since cycle 0.1.4 so is the civil cross-oracle's
     corpus, which only its member imports, and since cycle 0.3.3 the double,
     `tests/double/host_double.npk`, which its three tests import (TM-261) --
-    so 43 are put in front of the compiler by NOTHING ELSE (cycle 0.4.1, by this
-    docstring's own formula: 183 - 8 - 127 - 3 - 1 - 1 = 43, which is 2
+    so 43 are put in front of the compiler by NOTHING ELSE (cycle 0.4.2, by this
+    docstring's own formula: 189 - 8 - 133 - 3 - 1 - 1 = 43, which is 2
     placeholders + 40 reproductions + the relay specimen; 44 with three
     placeholders at cycle 0.4.0b; it read 40 until cycle 0.4.0b added two crossed defect rows at step 4 and
     two more at step 4b). Two of those are the remaining `src/`
@@ -692,9 +693,9 @@ def run_parse(rep, root, bld):
     a support module no suite root imports, which only its part C compiles
     (TM-217).
 
-        183 = 8 (library) + 127 (suite roots) + 3 + 1 + 1 (reached by `use`) + 43
+        189 = 8 (library) + 133 (suite roots) + 3 + 1 + 1 (reached by `use`) + 43
 
-    (`179 = 8 + 123 + 3 + 1 + 1 + 43` at cycle 0.4.0; `171 = 7 + 115 + 3 + 1 + 1 + 44` from cycle 0.4.0b until cycle 0.4.0; `165 = 7 + 113 + 3 + 1 + 1 + 40` from cycle 0.4.0a until cycle 0.4.0b; step 7's
+    (`183 = 8 + 127 + 3 + 1 + 1 + 43` at cycle 0.4.1; `179 = 8 + 123 + 3 + 1 + 1 + 43` at cycle 0.4.0; `171 = 7 + 115 + 3 + 1 + 1 + 44` from cycle 0.4.0b until cycle 0.4.0; `165 = 7 + 113 + 3 + 1 + 1 + 40` from cycle 0.4.0a until cycle 0.4.0b; step 7's
     parse stage reads 171, the library 7, the suite 62 + 43 + 8 + 1 + 1 = 115.)
 
     (It read `116 = 5 + 66 + 3 + 1 + 41` from cycle 0.1.4c until cycle 0.1.3c
@@ -855,8 +856,8 @@ def select(root, entry):
     """The files a `[[test]]` entry selects: `<path>/*.npk`, non-recursive.
 
     NOT recursive, and the omission is load-bearing (the manifest says so at
-    length): a plain glob over `tests/probe/` is exactly the 67
-    [[sweep: probe_dir=67]] probe programs (62 until cycle 0.4.0, 61 until cycle 0.4.0b's step 4 added `probe03b`, 59 until cycle 0.4.0a, 58 until
+    length): a plain glob over `tests/probe/` is exactly the 68
+    [[sweep: probe_dir=68]] probe programs (67 until cycle 0.4.2, 62 until cycle 0.4.0, 61 until cycle 0.4.0b's step 4 added `probe03b`, 59 until cycle 0.4.0a, 58 until
     cycle 0.3.2, 57 until cycle 0.2.4b) and
     excludes `support/` -- four
     library modules with no `main`, three until cycle 0.2.0 -- and `defect/`, whose files are

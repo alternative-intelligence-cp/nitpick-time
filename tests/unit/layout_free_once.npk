@@ -18,7 +18,7 @@ use "../../src/lib.npk".*;
 func:main = int32(cstring[]:_~argv) {
     Layout:a = raw layout_new();
     drop layout_push(@a, FmtPart.Year4);
-    drop layout_push(@a, FmtPart.Month2);
+    drop layout_push(@a, FmtPart.DayOfYear3);
     if (!(raw layout_validate(@a))) { exit 10i32; }
     drop layout_free(move(a));
     exit 0i32;
@@ -27,6 +27,7 @@ func:main = int32(cstring[]:_~argv) {
 func:failsafe = int32(Error:e) {
     pick (e) {
         (ETimeValue)        { exit 87i32; },
+        (ETimeParse)        { exit 86i32; },
         (HeapBadRequest)    { exit 91i32; },
         (HeapOom)           { exit 92i32; },
         (IntOverflow)       { exit 93i32; },

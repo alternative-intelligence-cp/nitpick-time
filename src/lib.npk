@@ -19,8 +19,9 @@
 // deliberate. Adding a line here is the moment a name becomes public and, by
 // TM-013, a thing a MAJOR version is needed to take away.
 //
-// IT WAS EMPTY UNTIL CYCLE 0.0.4 AND THAT WAS THE POINT; it re-exports 104
-// names now [[sweep: lib_reexports=104]], below -- 91 until cycle 0.4.1 added
+// IT WAS EMPTY UNTIL CYCLE 0.0.4 AND THAT WAS THE POINT; it re-exports 123
+// names now [[sweep: lib_reexports=123]], below -- 104 until cycle 0.4.2 added
+// `fmt`'s parsers, nineteen names, 91 until cycle 0.4.1 added
 // `fmt`'s printer, 84 until cycle 0.4.0 added its layout type's seven, 81 until cycle 0.3.2 added
 // `host`'s system zone, its function and its two types, 76 until cycle 0.3.0
 // added `host`'s five, 68 until cycle 0.2.3 added
@@ -248,8 +249,8 @@ pub use "./cal/cal.npk".weekday_number_sunday_first;
 // MAJOR version to take away (TM-013), and none carries `cal_`: `BUILD.md` B-15, as
 // amended at cycle 0.1.3, says a public name is the one its specification gives
 // it, and `CALENDAR.md` C-13 ... C-15 give these. They move the arm bill by
-// nothing -- measured, 11 for `cal` [[sweep: arms_cal=11]] and 13 here
-// [[sweep: arms_lib=13]], as before.
+// nothing -- measured, 11 for `cal` [[sweep: arms_cal=11]] and 14 here
+// [[sweep: arms_lib=14]].
 pub use "./cal/cal.npk".weekday;
 pub use "./cal/cal.npk".day_of_year;
 pub use "./cal/cal.npk".ordinal_to_date;
@@ -268,8 +269,8 @@ pub use "./cal/cal.npk".iso_week_to_date;
 // raises `cal`'s `ETimeValue` -- a pair from two clocks, `ClockMismatch`, and
 // since cycle 0.2.4b a difference past `Duration`'s range, `Overflow` (TM-242)
 // -- and declares none of its own, so importing it costs what importing `cal`
-// costs: 11 arms for `span` alone [[sweep: arms_span=11]], 13 still here
-// [[sweep: arms_lib=13]], measured from `NITPICK-REACH-003`'s
+// costs: 11 arms for `span` alone [[sweep: arms_span=11]], 14 here
+// [[sweep: arms_lib=14]], measured from `NITPICK-REACH-003`'s
 // own list (`SAFETY.md` S-4). Both fields of `Instant` are `sealed`: a consumer
 // reads `i.ns` and `i.clock` and builds one only through `instant_of`, so a
 // reading of the realtime clock cannot become an `Instant` by a struct
@@ -293,7 +294,7 @@ pub use "./span/span.npk".instant_cmp;
 // refuses a `secs` outside the supported range and a `nanos` outside one second
 // rather than carry it: one spelling per instant (M-7). It raises `cal`'s
 // `ETimeValue`, as `instant_since` does, so the bill does not move -- 11 for
-// `span` alone [[sweep: arms_span=11]] and 13 here [[sweep: arms_lib=13]],
+// `span` alone [[sweep: arms_span=11]] and 14 here [[sweep: arms_lib=14]],
 // measured. TWO NAMES, each a MAJOR version to take away (TM-013).
 pub use "./span/span.npk".Timestamp;
 pub use "./span/span.npk".timestamp_of;
@@ -307,7 +308,7 @@ pub use "./span/span.npk".timestamp_of;
 // through `timestamp_of`, so it fails `cal`'s `ETimeValue` -- and only for a
 // reading forged through the language's opt-out, since one from the
 // constructors always converts. Neither moves the bill: 11 for `span` alone
-// [[sweep: arms_span=11]] and 13 here [[sweep: arms_lib=13]], measured. TWO
+// [[sweep: arms_span=11]] and 14 here [[sweep: arms_lib=14]], measured. TWO
 // NAMES, each a MAJOR version to take away (TM-013).
 pub use "./span/span.npk".timestamp_to_utc;
 pub use "./span/span.npk".civil_to_utc;
@@ -319,8 +320,8 @@ pub use "./span/span.npk".civil_to_utc;
 // one, through `timestamp_of`, and `timestamp_since` gives the nominal span
 // between two, refusing one past `Duration`'s ±292 years (`TIME_MODEL.md`
 // M-18) -- each fallible one raising `cal`'s `ETimeValue`, so the bill does
-// not move: 11 for `span` alone [[sweep: arms_span=11]] and 13 here
-// [[sweep: arms_lib=13]], measured. SIX NAMES, each a MAJOR version to take
+// not move: 11 for `span` alone [[sweep: arms_span=11]] and 14 here
+// [[sweep: arms_lib=14]], measured. SIX NAMES, each a MAJOR version to take
 // away (TM-013).
 pub use "./span/span.npk".duration_mins;
 pub use "./span/span.npk".duration_hours;
@@ -333,7 +334,7 @@ pub use "./span/span.npk".timestamp_since;
 // fmt -- the layout type (cycle 0.4.0). A layout is a VALUE the checker sees
 // (`FORMAT_MODEL.md` F-4, F-7): built part by part and never failing, asked
 // once whether it can parse, and released by its own function. It raises
-// nothing, so the bill does not move: 13 here [[sweep: arms_lib=13]]. SEVEN
+// nothing, so the bill does not move: 14 here [[sweep: arms_lib=14]]. SEVEN
 // NAMES, each a MAJOR version to take away (TM-013).
 pub use "./fmt/fmt.npk".FmtPart;
 pub use "./fmt/fmt.npk".Layout;
@@ -346,9 +347,8 @@ pub use "./fmt/fmt.npk".layout_free;
 // fmt -- the printer (cycle 0.4.1). Two functions write a layout, for a reading
 // with no offset and for one whose offset is known, and eleven write the named
 // formats; each writes into the caller's `Bytes` and writes nothing when it
-// refuses (`FORMAT_MODEL.md` F-2, F-3, F-10). They raise `cal`'s `ETimeValue`, so
-// `fmt` alone owes 13 [[sweep: arms_fmt=13]], 12 until then, and the umbrella's
-// bill does not move. THIRTEEN NAMES, each a MAJOR version to take away
+// refuses (`FORMAT_MODEL.md` F-2, F-3, F-10). They raise `cal`'s `ETimeValue`, which
+// every importer of the umbrella owed already. THIRTEEN NAMES, each a MAJOR version to take away
 // (TM-013). The ISO 8601 duration is cycle 0.7's, with the type it writes.
 pub use "./fmt/fmt.npk".format_with;
 pub use "./fmt/fmt.npk".format_with_offset;
@@ -364,6 +364,33 @@ pub use "./fmt/fmt.npk".to_rfc5322;
 pub use "./fmt/fmt.npk".to_http_date;
 pub use "./fmt/fmt.npk".to_unix_secs;
 
+// fmt -- the parsers (cycle 0.4.2). Each takes the text as a read-only view and
+// hands back a `Parsed`, or fails `ETimeParse` and says in a `ParseError` the
+// caller lends where, and what was expected (`FORMAT_MODEL.md` F-13 ... F-18). THE
+// LIBRARY'S SECOND IDENTITY, AND ONE MORE ARM FOR EVERY IMPORTER OF THE
+// UMBRELLA: 14 here [[sweep: arms_lib=14]] and 14 for `fmt` alone
+// [[sweep: arms_fmt=14]], 13 each until then (`SAFETY.md` S-4). NINETEEN NAMES,
+// each a MAJOR version to take away (TM-013).
+pub use "./fmt/fmt.npk".ETimeParse;
+pub use "./fmt/fmt.npk".ParseExpect;
+pub use "./fmt/fmt.npk".ParseError;
+pub use "./fmt/fmt.npk".Parsed;
+pub use "./fmt/fmt.npk".parse_rfc3339;
+pub use "./fmt/fmt.npk".parse_rfc3339_lenient;
+pub use "./fmt/fmt.npk".parse_rfc3339_prefix;
+pub use "./fmt/fmt.npk".parse_iso_date;
+pub use "./fmt/fmt.npk".parse_iso_date_expanded;
+pub use "./fmt/fmt.npk".parse_iso_time;
+pub use "./fmt/fmt.npk".parse_iso_datetime;
+pub use "./fmt/fmt.npk".parse_iso_week_date;
+pub use "./fmt/fmt.npk".parse_iso_ordinal_date;
+pub use "./fmt/fmt.npk".parse_rfc5322;
+pub use "./fmt/fmt.npk".parse_http_date;
+pub use "./fmt/fmt.npk".from_unix_secs;
+pub use "./fmt/fmt.npk".parse_with;
+pub use "./fmt/fmt.npk".parse_with_prefix;
+pub use "./fmt/fmt.npk".parse_error_text;
+
 // ===========================================================================
 // host -- the clocks (cycle 0.3.0). THE ONE IMPURE MODULE, AND NO NEW
 // IDENTITY.
@@ -375,8 +402,8 @@ pub use "./fmt/fmt.npk".to_unix_secs;
 // declares no error: it relays `cal`'s `ETimeValue` from `timestamp_of` --
 // H-8's range check -- and from its own `timespec_ns`, and forwards the
 // kernel's errno, which arms nothing (`SAFETY.md` S-5). So it costs what
-// importing `span` costs: 11 for `host` alone [[sweep: arms_host=11]] and 13
-// here [[sweep: arms_lib=13]], measured. This file is the only one in the
+// importing `span` costs: 11 for `host` alone [[sweep: arms_host=11]] and 14
+// here [[sweep: arms_lib=14]], measured. This file is the only one in the
 // library that imports `host` (B-17). FIVE NAMES, each a MAJOR version to take
 // away (TM-013).
 pub use "./host/host.npk".HostClock;

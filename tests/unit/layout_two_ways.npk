@@ -6,7 +6,8 @@
 // `1111111` by `UnixSecs`, `Month2`, `UnixSecs` is 1, 11, 1111 and is 11, 11,
 // 111. Two numbers of no fixed width may not stand with only digits between
 // them, whatever writes those digits. REFUSED, here, is `layout_validate`
-// answering false; refusing to read such a layout is the parser's (F-7).
+// answering false; `parse_with` asks it of every layout it is handed
+// (`parse_refused.npk`).
 //
 // EACH EXIT NAMES WHAT WENT WRONG:
 //
@@ -20,11 +21,15 @@
 //         width is what the others leave, so it reads one way
 //     17  a number in an earlier run was counted against a later one, or two in
 //         a later run were let through
+//     18  a day with a space in front was let in after such a number, in its run
+//     19  the control: it was refused before one, or in another run
 //     96  a layout was not released (`WildLeak`)
 //
-// 10 AND 15 ASK EVERY PART BUT FOUR: the sixteen numbers of a fixed width and
-// the ten parts that are no number. The four are `Literal`, 11 to 14 here, and
-// `YearExpanded`, `UnixSecs` and `NanosAuto`, `layout_build.npk`'s 17 to 19.
+// 10 AND 15 ASK EVERY PART BUT SIX: the sixteen numbers of a fixed width and
+// the eight parts that are no number. The six are `Literal`, 11 to 14 here;
+// `YearExpanded`, `UnixSecs` and `NanosAuto`, `layout_build.npk`'s 17 to 19; and
+// `ZoneAbbr` and `ZoneName`, which no layout can be read by until cycle 0.6
+// (`layout_enough.npk`).
 mod:layout_two_ways;
 
 use "../../src/lib.npk".*;
@@ -96,8 +101,6 @@ func:main = int32(cstring[]:_~argv) {
     if (!(raw between(FmtPart.OffsetColon)))   { exit 15i32; }
     if (!(raw between(FmtPart.OffsetCompact))) { exit 15i32; }
     if (!(raw between(FmtPart.OffsetOrZ)))     { exit 15i32; }
-    if (!(raw between(FmtPart.ZoneAbbr)))      { exit 15i32; }
-    if (!(raw between(FmtPart.ZoneName)))      { exit 15i32; }
 
     Layout:b = raw layout_new();
     drop layout_push(@b, FmtPart.Day2);
@@ -119,12 +122,28 @@ func:main = int32(cstring[]:_~argv) {
     drop layout_push(@c, FmtPart.UnixSecs);
     if (raw layout_validate(@c))    { exit 17i32; }
     drop layout_free(move(c));
+
+    Layout:d = raw layout_new();
+    drop layout_push(@d, FmtPart.UnixSecs);
+    drop layout_push(@d, FmtPart.Month2);
+    drop layout_push(@d, FmtPart.DaySpace2);
+    if (raw layout_validate(@d))    { exit 18i32; }
+    drop layout_free(move(d));
+
+    Layout:e = raw layout_new();
+    drop layout_push(@e, FmtPart.DaySpace2);
+    drop layout_push(@e, FmtPart.UnixSecs);
+    drop layout_lit(@e, ",");
+    drop layout_push(@e, FmtPart.DaySpace2);
+    if (!(raw layout_validate(@e))) { exit 19i32; }
+    drop layout_free(move(e));
     exit 0i32;
 };
 
 func:failsafe = int32(Error:e) {
     pick (e) {
         (ETimeValue)        { exit 87i32; },
+        (ETimeParse)        { exit 86i32; },
         (HeapBadRequest)    { exit 91i32; },
         (HeapOom)           { exit 92i32; },
         (IntOverflow)       { exit 93i32; },

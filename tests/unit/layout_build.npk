@@ -7,7 +7,7 @@
 // that one place, both legs, but 10 and 15, which say a good layout was
 // refused:
 //
-//     10  a year, a dash and a month cannot parse
+//     10  a year, a dash and a day of the year cannot parse
 //     11  a `Literal` pushed by hand was kept, or `refused` was not read
 //     12  an empty literal was kept
 //     13  a literal of exactly `NTIME_PARSE_MAX` bytes was refused
@@ -36,7 +36,7 @@ func:main = int32(cstring[]:_~argv) {
     Layout:a = raw layout_new();
     drop layout_push(@a, FmtPart.Year4);
     drop layout_lit(@a, "-");
-    drop layout_push(@a, FmtPart.Month2);
+    drop layout_push(@a, FmtPart.DayOfYear3);
     if (!(raw layout_validate(@a)))   { exit 10i32; }
     drop layout_free(move(a));
 
@@ -68,12 +68,12 @@ func:main = int32(cstring[]:_~argv) {
     int64:j = 0i64;
     while (j < NTIME_PARSE_MAX) decreases NTIME_PARSE_MAX - j {
         drop layout_lit(@e, full);
-        drop layout_push(@f, FmtPart.Day2);
+        drop layout_push(@f, FmtPart.Hour24_2);
         j = j + 1i64;
     }
     if (!(raw layout_validate(@e)))   { exit 15i32; }
     if (!(raw layout_validate(@f)))   { exit 15i32; }
-    drop layout_push(@e, FmtPart.Day2);
+    drop layout_push(@e, FmtPart.Hour24_2);
     drop layout_lit(@f, "-");
     if (raw layout_validate(@e))      { exit 16i32; }
     if (raw layout_validate(@f))      { exit 20i32; }
@@ -81,6 +81,8 @@ func:main = int32(cstring[]:_~argv) {
     drop layout_free(move(f));
 
     Layout:g = raw layout_new();
+    drop layout_push(@g, FmtPart.Hour24_2);
+    drop layout_push(@g, FmtPart.Minute2);
     drop layout_push(@g, FmtPart.Second2);
     drop layout_lit(@g, ".");
     drop layout_push(@g, FmtPart.NanosAuto);
@@ -107,6 +109,7 @@ func:main = int32(cstring[]:_~argv) {
 func:failsafe = int32(Error:e) {
     pick (e) {
         (ETimeValue)        { exit 87i32; },
+        (ETimeParse)        { exit 86i32; },
         (HeapBadRequest)    { exit 91i32; },
         (HeapOom)           { exit 92i32; },
         (IntOverflow)       { exit 93i32; },

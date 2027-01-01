@@ -3,8 +3,7 @@
 //
 // The IANA time zone database, `meta/specs/ZONE_MODEL.md` Z-7's four flat tables and two
 // pools, compiled in (TM-007). What a row holds is said where its type is declared, in
-// `rows.npk`. `SAFETY.md` S-17 says who may read one: `src/zone/`, by functions that check
-// every index first (cycle 0.6), and the tests.
+// `rows.npk`. `SAFETY.md` S-17 says who may read one: `src/zone/zone.npk`, and the tests.
 //
 // WHAT IS IN IT. 440 zones and 158 other names for them, sorted by name as bytes:
 // 18673 changes, 1906 types and 94 rules for after the last change. A zone's

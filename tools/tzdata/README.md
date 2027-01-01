@@ -2,7 +2,8 @@
 
 `tzdata.zi` is the IANA time zone database, release **2026f** of 2026-10-27, in the one-file
 text form its own Makefile makes. It is in the public domain. `../gen_tzdb.py` reads it and
-nothing else, so the tables can be made again on any machine that has `zic`.
+no other data, so the tables can be made again on any machine that has `zic`. And
+`../gen_zone_oracle.py` reads it, for the corpus the tables' lookup is held to.
 
 ## Where it came from
 
@@ -38,4 +39,6 @@ measured, another offset, last in 1996, and `MET` another abbreviation still. An
 
 It is a decision and not a refresh (`ZONE_MODEL.md` Z-5), and a minor version (`COMPAT.md` K-4).
 Check the signature, make the file by the line above, run
-`python3 tools/gen_tzdb.py src/zone`, and read which zones changed, and when.
+`python3 tools/gen_tzdb.py src/zone`, and read which zones changed, and when. Then run
+`python3 tools/gen_zone_oracle.py tests/fixtures/zone/zone_oracle.npk`, and put the counts its
+`--count` prints in the headers of `every_zone_change` and `every_zone_hour`.

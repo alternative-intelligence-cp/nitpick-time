@@ -349,12 +349,13 @@ def check_layering(tree, **_):
                        ", which is neither `src/` nor the double",
                        ", ".join(sorted(HOST_MAY_IMPORT)), DOUBLE_DIR))
 
-    # The umbrella's reach, reported rather than asserted. It is 8 since cycle
+    # The umbrella's reach, reported rather than asserted. It is 12 since cycle
+    # 0.6, whose lookup imports the zone tables and their rows, 10 from cycle 0.5, and was 8 from
     # 0.4.0 -- `src/lib.npk`, the three `src/core/` modules, `src/cal/cal.npk`,
     # `src/span/span.npk`, `src/fmt/fmt.npk` and `src/host/host.npk`; 7 from
     # cycle 0.3.0 until `fmt` had a body, 6 from cycle 0.2.0 until
-    # `host` had a body, 5 from cycle 0.1.0 until `span` had one -- and the one
-    # remaining placeholder, `zone`'s, with `core.npk`'s layer note, is
+    # `host` had a body, 5 from cycle 0.1.0 until `span` had one -- and
+    # `core.npk`'s layer note (and, until cycle 0.5, `zone`'s placeholder) is
     # reached by no root at all,
     # which is exactly why the `parse` stage roots every file in the tree rather
     # than trusting the module graph. (It said "4 today" and "five remaining"
@@ -463,9 +464,8 @@ def check_error_budget(tree, **_):
       budgeted name IS a fourth identity to every consumer.
 
       REPORTS the identities the table names and the library has not declared
-      yet -- one since cycle 0.4.2 declared `ETimeParse` in `fmt`: `ETimeZone`,
-      declared by the cycle `SAFETY.md` S-4's table names for its module, and
-      held to that module when it arrives (two from cycle 0.1.0, which declared
+      yet -- none since cycle 0.6 declared `ETimeZone` in `zone` (one from cycle 0.4.2,
+      which declared `ETimeParse` in `fmt`; two from cycle 0.1.0, which declared
       `ETimeValue` in `cal`). Failing on it would make the check red until that cycle, and a red
       that means "not written yet" is a red people learn to ignore. (Until cycle
       0.1.5 this said "Today that is all three, because no module computes
@@ -3024,6 +3024,36 @@ def _is_parser(rel, result, params, body):
             and not _BUILDS.search(body))
 
 
+# AND A ZONE'S NAME (cycle 0.6, TM-297). Looking a name up compares its bytes with the
+# table's, and that is all it may do. In this one file a text may be handed whole to this
+# one function, and there a byte of it may only be held below or above `b`, which has to be
+# a byte of the table's pool. It is written down for no other byte: one held to a literal
+# is a finding, as it is anywhere.
+LOOKUP_FILE = "src/zone/zone.npk"
+LOOKUP = "name_against"
+#
+# The function takes the name and a row's number and nothing else, and answers a number, so
+# it has no sink to write by what it reads.
+LOOKUP_SHAPE = ("int64", [("fixed uint8[]", "name"), ("int64", "k")])
+_TABLE_BYTE = re.compile(r"(?<![A-Za-z0-9_])uint8:b = NAME_POOL\[at \+ i\];")
+_B = re.compile(r"(?<![A-Za-z0-9_.])b(?![A-Za-z0-9_])")
+
+
+def _lookup_uses(rel, func, result, params, name, body):
+    """What else a text may do in the lookup's file."""
+    if rel != LOOKUP_FILE:
+        return []
+    n = re.escape(name)
+    if func != LOOKUP:
+        return [re.compile(r"(?<![A-Za-z0-9_.])%s\(string_bytes\(%s\)," % (LOOKUP, n))]
+    test = r"(?<![A-Za-z0-9_.])%s\[i\] [<>] b\)" % n
+    # `b` is named where it is bound and where it is asked about, and nowhere else.
+    if ((result, _parameters(params)) != LOOKUP_SHAPE or len(_TABLE_BYTE.findall(body)) != 1
+            or len(_B.findall(body)) != 1 + len(re.findall(test, body))):
+        return []
+    return [re.compile(test)]
+
+
 def _text_uses(name):
     """The five uses of a text parameter that decide on none of its bytes."""
     n, w = re.escape(name), _W + "*"
@@ -3064,7 +3094,8 @@ def check_no_format_string(tree, exempt=None, **_):
 
     Every use of a text parameter -- a `string`, a `cstring`, a byte slice,
     `fixed` or not, a pointer to one or an optional of one -- is an argument of
-    a copy or a length, or the text is a parser's input (`_is_parser`, TM-286). A
+    a copy or a length, or the text is a parser's input (`_is_parser`, TM-286), or a
+    name held to the zone table's (`_lookup_uses`, TM-297). A
     text read through a second binding is a finding too,
     since binding it is a use outside the five. What this cannot see: a pattern
     that is no parameter, held in a `fixed` table -- F-1's tables are review's --
@@ -3096,7 +3127,7 @@ def check_no_format_string(tree, exempt=None, **_):
                     and _is_parser(rel, result, params, body)):
                 inputs += 1
                 continue
-            fine = [m.span() for rx in _text_uses(param)
+            fine = [m.span() for rx in _text_uses(param) + _lookup_uses(rel, name, result, params, param, body)
                     for m in rx.finditer(body)]
             for m in re.finditer(r"(?<![A-Za-z0-9_.])%s(?![A-Za-z0-9_])"
                                  % re.escape(param), body):
@@ -3137,7 +3168,7 @@ def check_no_format_string(tree, exempt=None, **_):
                 "it is no longer a copy into a sink (TM-137)."
                 % (name, rel, lineno, first))
     headline = ("%d text parameter(s) in %d function(s) of %d over %d file(s) "
-                "in src/ outside src/host/: %d copied or measured, %d a "
+                "in src/ outside src/host/: %d copied, measured or looked up, %d a "
                 "parser's input, %d excused by name (the copier, re-derived)"
                 % (texts, len(takers), len(funcs), len(files),
                    texts - excused - inputs - len(read), inputs, excused))
@@ -3575,6 +3606,7 @@ GENERATED = (
     ("tools/gen_tzdb.py", "src/zone", ("tzdb.npk", "version.npk")),
     ("tools/gen_civil_oracle.py", "tests/fixtures/civil", ("civil_oracle.npk",)),
     ("tools/gen_fmt_corpus.py", "tests/fixtures/fmt", ("fmt_corpus.npk", "fmt_texts.npk")),
+    ("tools/gen_zone_oracle.py", "tests/fixtures/zone", ("zone_oracle.npk",)),
 )
 _SAYS_GENERATED = re.compile(r"^// .*\bGENERATED by `tools/(\w+\.py)`", re.M)
 

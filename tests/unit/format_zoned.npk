@@ -1,0 +1,128 @@
+// expect-exit: 0
+//
+// A READING IN A ZONE, WRITTEN BY A LAYOUT (cycle 0.6, TM-296; `FORMAT_MODEL.md` F-6):
+// `format_zoned`, the one function that can write `ZoneAbbr` and `ZoneName`. The texts are
+// Python's `zoneinfo`'s and `strftime`'s, but for the two fixed offsets', whose zones Python
+// has no name for.
+//
+// EXIT CODES, clear of every arm code (V-1j): 10 to 19 a text that is another, or refused; 20
+// one written with an offset that has seconds; 21 by another error than `ETimeValue`, or with
+// something written; 22 the same reading refused by a layout with no offset in it; 23 and 24
+// the functions that are given no zone wrote one; 25 a layout with either part is called fit
+// to read by; 26 one that had refused a part was written by; 27 one that
+// begins with the offset was; 96 a layout was not released.
+mod:format_zoned;
+
+use "../../src/lib.npk".*;
+
+// `Sun 2026-10-25 01:30:00 BST Europe/London +0100 1792888200`, or without the offset.
+func:lay = NIL(Layout->:l, bool:offset) never fails {
+    drop layout_push(l, FmtPart.WeekdayAbbr); drop layout_lit(l, " ");
+    drop layout_push(l, FmtPart.Year4);   drop layout_lit(l, "-");
+    drop layout_push(l, FmtPart.Month2);  drop layout_lit(l, "-");
+    drop layout_push(l, FmtPart.Day2);    drop layout_lit(l, " ");
+    drop layout_push(l, FmtPart.Hour24_2); drop layout_lit(l, ":");
+    drop layout_push(l, FmtPart.Minute2); drop layout_lit(l, ":");
+    drop layout_push(l, FmtPart.Second2); drop layout_lit(l, " ");
+    drop layout_push(l, FmtPart.ZoneAbbr); drop layout_lit(l, " ");
+    drop layout_push(l, FmtPart.ZoneName);
+    if (offset) {
+        drop layout_lit(l, " "); drop layout_push(l, FmtPart.OffsetCompact);
+        drop layout_lit(l, " "); drop layout_push(l, FmtPart.UnixSecs);
+    }
+    pass NIL;
+};
+
+func:wrote = bool(ZoneId:z, int64:secs, Layout->:l, string:want) never fails {
+    Timestamp:t = timestamp_of(secs, 0i64) ?| #unreachable();
+    ZonedDateTime:d = zone_at(t, z) ?| #unreachable();
+    Bytes:sink = raw bytes_init(64i64);
+    Result<NIL>:r = format_zoned(d, l, @sink);
+    if (r.is_error) { pass false; }
+    fixed uint8[]:a = raw bytes_view(@sink);
+    fixed uint8[]:b = string_bytes(want);
+    bool:same = a.len == b.len;
+    if (same) { for (int64:i in 0i64...a.len) { if (a[i] != b[i]) { same = false; } } }
+    pass same;
+};
+
+func:main = int32(cstring[]:argv) {
+    Layout:full = raw layout_new();
+    drop lay(@full, true);
+    Layout:bare = raw layout_new();
+    drop lay(@bare, false);
+    ZoneId:london = zone_by_name("Europe/London") ?! ETimeZone;
+    ZoneId:kathmandu = zone_by_name("Asia/Kathmandu") ?! ETimeZone;
+    ZoneId:new_york = zone_by_name("America/New_York") ?! ETimeZone;
+    ZoneId:longest = zone_by_name("America/Argentina/ComodRivadavia") ?! ETimeZone;
+    ZoneId:utc = zone_by_name("UTC") ?! ETimeZone;
+    ZoneId:half = zone_fixed(19800i64) ?! ETimeValue;
+
+    if (!(raw wrote(london, 1792888200i64, @full, "Sun 2026-10-25 01:30:00 BST Europe/London +0100 1792888200"))) { exit 10i32; }
+    if (!(raw wrote(london, 1792891800i64, @full, "Sun 2026-10-25 01:30:00 GMT Europe/London +0000 1792891800"))) { exit 11i32; }
+    if (!(raw wrote(kathmandu, 0i64, @full, "Thu 1970-01-01 05:30:00 +0530 Asia/Kathmandu +0530 0"))) { exit 12i32; }
+    if (!(raw wrote(kathmandu, 1783000000i64, @full, "Thu 2026-07-02 19:31:40 +0545 Asia/Kathmandu +0545 1783000000"))) { exit 13i32; }
+    if (!(raw wrote(new_york, 0i64 - 1i64, @full, "Wed 1969-12-31 18:59:59 EST America/New_York -0500 -1"))) { exit 14i32; }
+    if (!(raw wrote(longest, 1783000000i64, @full, "Thu 2026-07-02 10:46:40 -03 America/Argentina/ComodRivadavia -0300 1783000000"))) { exit 15i32; }
+    if (!(raw wrote(utc, 1783000000i64, @full, "Thu 2026-07-02 13:46:40 UTC UTC +0000 1783000000"))) { exit 16i32; }
+    if (!(raw wrote(half, 1783000000i64, @full, "Thu 2026-07-02 19:16:40 +05:30 +05:30 +0530 1783000000"))) { exit 17i32; }
+    if (!(raw wrote(ZONE_UTC, 1783000000i64, @full, "Thu 2026-07-02 13:46:40 UTC UTC +0000 1783000000"))) { exit 18i32; }
+
+    // London's first offset is 75 seconds behind UTC, which no offset part can spell (F-3).
+    Timestamp:early = timestamp_of(0i64 - 5364662400i64, 0i64) ?! ETimeValue;
+    ZonedDateTime:sun = zone_at(early, london) ?! ETimeValue;
+    Bytes:sink = raw bytes_init(64i64);
+    Result<NIL>:r = format_zoned(sun, @full, @sink);
+    if (!r.is_error) { exit 20i32; }
+    if (r.err != ETimeValue || raw bytes_len(@sink) != 0i64) { exit 21i32; }
+    if (!(raw wrote(london, 0i64 - 5364662400i64, @bare, "Tue 1799-12-31 23:58:45 LMT Europe/London"))) { exit 22i32; }
+
+    // An offset is not a zone, and a reading alone is less.
+    Result<NIL>:o = format_with_offset(sun.civil, 3600i64, @bare, @sink);
+    if (!o.is_error) { exit 23i32; }
+    Result<NIL>:w = format_with(sun.civil, @bare, @sink);
+    if (!w.is_error) { exit 24i32; }
+    if (raw layout_validate(@bare)) { exit 25i32; }
+
+    // The first part is asked as the others are.
+    Layout:begins = raw layout_new();
+    drop layout_push(@begins, FmtPart.OffsetColon);
+    drop layout_push(@begins, FmtPart.ZoneName);
+    Result<NIL>:y = format_zoned(sun, @begins, @sink);
+    if (!y.is_error || raw bytes_len(@sink) != 0i64) { exit 27i32; }
+    drop layout_free(move(begins));
+
+    // A layout that refused a step is refused here too (F-4): a literal of no bytes.
+    Layout:broken = raw layout_new();
+    drop layout_push(@broken, FmtPart.ZoneName);
+    drop layout_lit(@broken, "");
+    Result<NIL>:x = format_zoned(sun, @broken, @sink);
+    if (!x.is_error || raw bytes_len(@sink) != 0i64) { exit 26i32; }
+    drop layout_free(move(broken));
+
+    drop layout_free(move(full));
+    drop layout_free(move(bare));
+    exit 0i32;
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)     { exit 87i32; },
+        (ETimeZone)      { exit 85i32; },
+        (ETimeParse)     { exit 86i32; },
+        (HeapBadRequest) { exit 91i32; },
+        (HeapOom)        { exit 92i32; },
+        (IntOverflow)    { exit 93i32; },
+        (DivByZero)      { exit 97i32; },
+        (DivOverflow)    { exit 98i32; },
+        (OutOfBounds)    { exit 94i32; },
+        (Unreachable)    { exit 95i32; },
+        (WildLeak)       { exit 96i32; },
+        (LimitViolated)  { exit 109i32; },
+        (StackExhausted) { exit 106i32; },
+        (MachineFault)   { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (*)              { exit 99i32; }
+    }
+    exit 9i32;
+};

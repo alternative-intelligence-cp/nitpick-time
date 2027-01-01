@@ -1084,6 +1084,16 @@ def _emit(body, params="Bytes->:sink", help_="", func="put", name=None, more="",
 # documentation, and two of them would have on their first run: `mono_now()`
 # appears in `src/host/host.npk`'s header and `host_now_utc` in
 # `src/lib.npk`'s, both in PROSE. The clean column is where that is asserted.
+def _lookup(test="name[i] < b", table="NAME_POOL[at + i]", more="",
+            ask="name_against(string_bytes(name), mid) == 0i64", where="src/zone/zone.npk",
+            takes="fixed uint8[]:name, int64:k", gives="int64"):
+    """The zone lookup's shape, or one part of it otherwise."""
+    return [(where, "mod:zone;\nfunc:name_against = %s(%s) never fails {\n"
+                    "    uint8:b = %s; %sif (%s) { pass -1i64; }\n    pass name.len;\n};\n"
+                    "pub func:zone_by_name = bool(string:name) never fails {\n    pass %s;\n};\n"
+             % (gives, takes, table, more, test, ask))]
+
+
 PLANTED = [
     # A TAGGED DENOMINATOR THAT NO LONGER MATCHES THE TREE (TM-142). The
     # mini-tree holds two `.npk` -- `src/lib.npk` and the plant -- so the
@@ -1674,6 +1684,42 @@ PLANTED = [
      _fmt("func:f = NIL(fixed uint8[]:src, Layout->:l) never fails "
           "{ if (src[0i64] == 89u8) { drop read_part(l, FmtPart.Year4); } pass NIL; };"),
      "`f` uses its text parameter `src`"),
+    # AND A ZONE'S NAME IS HELD TO THE TABLE'S (cycle 0.6, TM-297). The lookup's own
+    # shape is the control each time. The plants: a byte held to a literal; to a `b` that
+    # is no byte of the pool, or one byte of it that is written down; to one bound a second
+    # time, changed by `-=`, or lent; a sink beside the name, and an answer that is no number;
+    # a function beside the lookup that reads the name itself; and the lookup's shape in
+    # another file.
+    (checks_mod.check_no_format_string,
+     _lookup(test="name[i] < 58u8"), _lookup(),
+     "`name_against` uses its text parameter `name`"),
+    (checks_mod.check_no_format_string,
+     _lookup(table="BLOCK[i]"), _lookup(),
+     "`name_against` uses its text parameter `name`"),
+    (checks_mod.check_no_format_string,
+     _lookup(more="b = 47u8; "), _lookup(),
+     "`name_against` uses its text parameter `name`"),
+    (checks_mod.check_no_format_string,
+     _lookup(table="NAME_POOL[6i64]"), _lookup(),
+     "`name_against` uses its text parameter `name`"),
+    (checks_mod.check_no_format_string,
+     _lookup(more="b -= b; "), _lookup(),
+     "`name_against` uses its text parameter `name`"),
+    (checks_mod.check_no_format_string,
+     _lookup(more="drop g(@b); "), _lookup(),
+     "`name_against` uses its text parameter `name`"),
+    (checks_mod.check_no_format_string,
+     _lookup(takes="fixed uint8[]:name, int64:k, Bytes->:sink"), _lookup(),
+     "`name_against` uses its text parameter `name`"),
+    (checks_mod.check_no_format_string,
+     _lookup(gives="Layout"), _lookup(),
+     "`name_against` uses its text parameter `name`"),
+    (checks_mod.check_no_format_string,
+     _lookup(ask="string_bytes(name)[0i64] == 47u8"), _lookup(),
+     "`zone_by_name` uses its text parameter `name`"),
+    (checks_mod.check_no_format_string,
+     _lookup(where="src/cal/zone.npk"), _lookup(),
+     "`name_against` uses its text parameter `name`"),
     # AN `int128` WHERE §5 MARKS NO SITE -- the control is the same function,
     # marked.
     (checks_mod.check_int128_sites,

@@ -1,0 +1,155 @@
+// expect-exit: 0
+//
+// A WALL READING THAT HAPPENED TWICE, OR NEVER, AND THE FOUR ANSWERS (cycle 0.6;
+// `ZONE_MODEL.md` §5, `TIME_MODEL.md` M-14, M-15). London's two readings are the
+// specification's own. `every_zone_change` asks the same of every change; this has real
+// ones a reader can look up, the fraction of a second, and the calendar's two ends.
+//
+// EXIT CODES, clear of every arm code (V-1j): 10 to 14 and 20 to 24 London's spring and
+// autumn; 30 and 40 Lord Howe's; 50 Samoa's lost day; 60 an ordinary reading; 70 to 79 the
+// calendar's ends; 80 and 83 the two furthest offsets; and with each, one more for each of the four functions in Z-16's order.
+mod:zone_edges;
+
+use "../../src/lib.npk".*;
+
+func:reading = CivilDateTime(int64:y, int64:mo, int64:d, int64:h, int64:mi) never fails {
+    CivilDate:cd = civil_date(y, mo, d) ?| #unreachable();
+    CivilTime:ct = civil_time(h, mi, 30i64, 5i64) ?| #unreachable();
+    pass CivilDateTime{ date: cd, time: ct };
+};
+
+// Did it answer this second, with the reading's fraction, and a reading that is that
+// second's in its zone?
+func:is_at = bool(Result<ZonedDateTime>:r, int64:secs) never fails {
+    if (r.is_error) { pass false; }
+    ZonedDateTime:d = r.value;
+    if (d.timestamp.secs != secs || d.timestamp.nanos != 5u32) { pass false; }
+    Timestamp:wall = civil_to_utc(d.civil) ?| #unreachable();
+    if (wall.nanos != 5u32) { pass false; }
+    if (wall.secs - secs != (d.offset_secs => int64)) { pass false; }
+    pass ((d.offset_secs => int64) == raw zone_offset_at(d.zone, d.timestamp));
+};
+
+// The four functions in order: what `zoned_strict` says, or `Unknown` where it answers
+// `first`; and the other three's seconds. 0, or the one that is wrong, from 1.
+func:four = int32(CivilDateTime:c, ZoneId:z, ZoneFault:fault, int64:early, int64:late,
+                  int64:comp) never fails {
+    ZoneFault:why = ZoneFault.Unknown;
+    Result<ZonedDateTime>:s = zoned_strict(c, z, @why);
+    if (why != fault) { pass 1i32; }
+    if (fault == ZoneFault.Unknown) {
+        if (!(raw is_at(s, early))) { pass 1i32; }
+    } else {
+        if (!s.is_error) { pass 1i32; }
+        if (s.err != ETimeZone) { pass 1i32; }
+    }
+    if (!(raw is_at(zoned_earlier(c, z), early)))   { pass 2i32; }
+    if (!(raw is_at(zoned_later(c, z), late)))      { pass 3i32; }
+    if (!(raw is_at(zoned_compatible(c, z), comp))) { pass 4i32; }
+    pass 0i32;
+};
+
+// All four refuse, with `ETimeValue`, and `why` is not written: the moment is outside the
+// calendar, and no fault of the zone's.
+func:outside = bool(CivilDateTime:c, ZoneId:z) never fails {
+    ZoneFault:why = ZoneFault.Unknown;
+    Result<ZonedDateTime>:s = zoned_strict(c, z, @why);
+    if (!s.is_error) { pass false; }
+    if (s.err != ETimeValue || why != ZoneFault.Unknown) { pass false; }
+    Result<ZonedDateTime>:e = zoned_earlier(c, z);
+    if (!e.is_error) { pass false; }
+    if (e.err != ETimeValue) { pass false; }
+    Result<ZonedDateTime>:l = zoned_later(c, z);
+    if (!l.is_error) { pass false; }
+    if (l.err != ETimeValue) { pass false; }
+    Result<ZonedDateTime>:m = zoned_compatible(c, z);
+    if (!m.is_error) { pass false; }
+    pass (m.err == ETimeValue);
+};
+
+func:main = int32(cstring[]:argv) {
+    ZoneId:london = zone_by_name("Europe/London") ?! ETimeZone;
+    ZoneId:howe = zone_by_name("Australia/Lord_Howe") ?! ETimeZone;
+    ZoneId:apia = zone_by_name("Pacific/Apia") ?! ETimeZone;
+
+    // 2026-03-29 01:30: the clocks went from one to two. Half an hour before, half an hour
+    // after, and `zoned_compatible` is the after.
+    int32:bad = raw four(raw reading(2026i64, 3i64, 29i64, 1i64, 30i64), london, ZoneFault.Nonexistent,
+                         1774744230i64, 1774747830i64, 1774747830i64);
+    if (bad != 0i32) { exit 10i32 + bad; }
+    // 2026-10-25 01:30: twice, and `zoned_compatible` is the first.
+    bad = raw four(raw reading(2026i64, 10i64, 25i64, 1i64, 30i64), london, ZoneFault.Ambiguous,
+                   1792888230i64, 1792891830i64, 1792888230i64);
+    if (bad != 0i32) { exit 20i32 + bad; }
+
+    // Lord Howe's half hour: 02:15 on 4 October never was, and 01:45 on 5 April was twice.
+    bad = raw four(raw reading(2026i64, 10i64, 4i64, 2i64, 15i64), howe, ZoneFault.Nonexistent,
+                   1791040530i64, 1791042330i64, 1791042330i64);
+    if (bad != 0i32) { exit 30i32 + bad; }
+    bad = raw four(raw reading(2026i64, 4i64, 5i64, 1i64, 45i64), howe, ZoneFault.Ambiguous,
+                   1775313930i64, 1775315730i64, 1775313930i64);
+    if (bad != 0i32) { exit 40i32 + bad; }
+
+    // Samoa had no 30 December 2011. Its noon is the noon of the day before or after.
+    bad = raw four(raw reading(2011i64, 12i64, 30i64, 12i64, 0i64), apia, ZoneFault.Nonexistent,
+                   1325196030i64, 1325282430i64, 1325282430i64);
+    if (bad != 0i32) { exit 50i32 + bad; }
+
+    bad = raw four(raw reading(2026i64, 7i64, 1i64, 12i64, 0i64), london, ZoneFault.Unknown,
+                   1782903630i64, 1782903630i64, 1782903630i64);
+    if (bad != 0i32) { exit 60i32 + bad; }
+
+    // The furthest a zone can be from UTC, whose moments are eighteen hours from the reading.
+    bad = raw four(raw reading(2026i64, 7i64, 1i64, 12i64, 0i64), zone_fixed(64800i64) ?! ETimeValue,
+                   ZoneFault.Unknown, 1782842430i64, 1782842430i64, 1782842430i64);
+    if (bad != 0i32) { exit 80i32; }
+    bad = raw four(raw reading(2026i64, 7i64, 1i64, 12i64, 0i64),
+                   zone_fixed(0i64 - 64800i64) ?! ETimeValue,
+                   ZoneFault.Unknown, 1782972030i64, 1782972030i64, 1782972030i64);
+    if (bad != 0i32) { exit 83i32; }
+
+    // The calendar's last reading, an hour behind UTC, is a moment in the year 10000; its
+    // first, an hour ahead, is before it begins. By UTC both are there.
+    CivilDateTime:last = raw reading(9999i64, 12i64, 31i64, 23i64, 59i64);
+    CivilDateTime:first = raw reading(-9999i64, 1i64, 1i64, 0i64, 0i64);
+    ZoneId:behind = zone_fixed(0i64 - 3600i64) ?! ETimeValue;
+    ZoneId:ahead = zone_fixed(3600i64) ?! ETimeValue;
+    if (!(raw outside(last, behind)))  { exit 70i32; }
+    if (!(raw outside(first, ahead)))  { exit 71i32; }
+    bad = raw four(last, ZONE_UTC, ZoneFault.Unknown, 253402300770i64, 253402300770i64, 253402300770i64);
+    if (bad != 0i32) { exit 72i32; }
+    bad = raw four(first, ZONE_UTC, ZoneFault.Unknown, 0i64 - 377705116770i64,
+                   0i64 - 377705116770i64, 0i64 - 377705116770i64);
+    if (bad != 0i32) { exit 73i32; }
+    // And so is the last moment's reading an hour ahead, which has no spelling in the calendar.
+    Timestamp:end_t = timestamp_of(253402300799i64, 0i64) ?! ETimeValue;
+    Result<ZonedDateTime>:r = zone_at(end_t, ahead);
+    if (!r.is_error)          { exit 74i32; }
+    if (r.err != ETimeValue)  { exit 75i32; }
+    ZonedDateTime:ok = zone_at(end_t, behind) ?! ETimeValue;
+    if (ok.civil.time.hour != 22u8 || ok.civil.date.year != 9999i32) { exit 76i32; }
+
+    exit 0i32;
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)     { exit 87i32; },
+        (ETimeZone)      { exit 85i32; },
+        (ETimeParse)     { exit 86i32; },
+        (HeapBadRequest) { exit 91i32; },
+        (HeapOom)        { exit 92i32; },
+        (IntOverflow)    { exit 93i32; },
+        (DivByZero)      { exit 97i32; },
+        (DivOverflow)    { exit 98i32; },
+        (OutOfBounds)    { exit 94i32; },
+        (Unreachable)    { exit 95i32; },
+        (WildLeak)       { exit 96i32; },
+        (LimitViolated)  { exit 109i32; },
+        (StackExhausted) { exit 106i32; },
+        (MachineFault)   { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (*)              { exit 99i32; }
+    }
+    exit 9i32;
+};

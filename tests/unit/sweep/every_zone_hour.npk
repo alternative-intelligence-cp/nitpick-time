@@ -1,0 +1,118 @@
+// expect-exit: 0
+// sweep-count: 4908864
+//
+// EVERY HOUR FROM 1970 TO 2040 READS BACK (`ZONE_MODEL.md` Z-22): 613 608 of them in each of
+// eight zones. `zone_at` gives the wall reading, and `zoned_compatible` has to give the hour
+// back. Where clocks read the same twice it gives the first of the two, and then
+// `zoned_later` has to give the hour, and `zoned_strict` to say why it will not.
+//
+// THE ZONES: New York and London; Lord Howe, whose summer is half an hour; Troll, two hours;
+// Apia, which lost a day in 2011; Casablanca, whose clocks go back for Ramadan; Gaza, whose
+// changes the release lists for years ahead; and Kathmandu, a quarter of an hour off the
+// hour.
+//
+// WHAT IT IS FOR is the search: a step wrong at the end of a zone's rows, or at its rule's
+// first second, moves hours here. It is held to itself and to no one else's answer;
+// `every_zone_change` is that.
+//
+// THE COUNT IS THE EVIDENCE (V-16), and so is the other: 368 of the hours are the second of
+// two. `tools/gen_zone_oracle.py --count` works both out from the release.
+//
+// EXIT CODES, clear of every arm code (V-1j): 10 a name was not found; 11 `zone_at` refused;
+// 12 `zoned_compatible` did; 13 it gave a later moment than the hour; 14 an earlier one that
+// reads otherwise; 15 `zoned_later` refused, or gave another than the hour; 16 `zoned_strict`
+// answered; 17 with the wrong error or fault; 18 the hours that come second are not 368; 50,
+// 51 and 52 the `swept` line could not be built, could not be written, or was written short.
+mod:every_zone_hour;
+
+use "../../../src/lib.npk".*;
+
+func:hours_of = int32(string:name, int64->:count, int64->:second) never fails {
+    Result<ZoneId>:r = zone_by_name(name);
+    if (r.is_error) { pass 10i32; }
+    ZoneId:z = r.value;
+    for (int64:h in 0i64...613608i64) {
+        Timestamp:t = timestamp_of(h * 3600i64, 0i64) ?| #unreachable();
+        Result<ZonedDateTime>:a = zone_at(t, z);
+        if (a.is_error) { pass 11i32; }
+        ZonedDateTime:d = a.value;
+        Result<ZonedDateTime>:b = zoned_compatible(d.civil, z);
+        if (b.is_error) { pass 12i32; }
+        ZonedDateTime:back = b.value;
+        if (back.timestamp.secs != t.secs) {
+            if (back.timestamp.secs > t.secs) { pass 13i32; }
+            if (!(back.civil.eq(d.civil) ?| false)) { pass 14i32; }
+            Result<ZonedDateTime>:l = zoned_later(d.civil, z);
+            if (l.is_error) { pass 15i32; }
+            if (l.value.timestamp.secs != t.secs) { pass 15i32; }
+            ZoneFault:why = ZoneFault.Unknown;
+            Result<ZonedDateTime>:s = zoned_strict(d.civil, z, @why);
+            if (!s.is_error) { pass 16i32; }
+            if (s.err != ETimeZone || why != ZoneFault.Ambiguous) { pass 17i32; }
+            <-second = (<-second) + 1i64;
+        }
+        <-count = (<-count) + 1i64;
+    }
+    pass 0i32;
+};
+
+func:main = int32(cstring[]:argv) {
+    int64:count = 0i64;
+    int64:second = 0i64;
+    int32:bad = raw hours_of("Africa/Casablanca", @count, @second);
+    if (bad != 0i32) { exit bad; }
+    bad = raw hours_of("America/New_York", @count, @second);
+    if (bad != 0i32) { exit bad; }
+    bad = raw hours_of("Antarctica/Troll", @count, @second);
+    if (bad != 0i32) { exit bad; }
+    bad = raw hours_of("Asia/Gaza", @count, @second);
+    if (bad != 0i32) { exit bad; }
+    bad = raw hours_of("Asia/Kathmandu", @count, @second);
+    if (bad != 0i32) { exit bad; }
+    bad = raw hours_of("Australia/Lord_Howe", @count, @second);
+    if (bad != 0i32) { exit bad; }
+    bad = raw hours_of("Europe/London", @count, @second);
+    if (bad != 0i32) { exit bad; }
+    bad = raw hours_of("Pacific/Apia", @count, @second);
+    if (bad != 0i32) { exit bad; }
+    if (second != 368i64) { exit 18i32; }
+    int32:said = raw say_swept(count);
+    if (said != 0i32) { exit said; }
+    exit 0i32;
+};
+
+// `swept <count>` and a newline, on stdout, exactly once: `every_day_number.npk`'s helper.
+func:say_swept = int32(int64:count) never fails {
+    string:digits = int_to_string(count);
+    string:head = string_concat("swept ", digits);
+    string:line = string_concat(head, "\n");
+    Result<cstring>:c = to_cstring(line);
+    if (c.is_error) { pass 50i32; }
+    cstring:s = move(c.value);         // a `cstring` is move-only (TM-208)
+    Result<int64>:w = sys(1i64, 1i64, s.ptr, s.len);
+    if (w.is_error) { pass 51i32; }
+    if (w.value != s.len) { pass 52i32; }
+    pass 0i32;
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)     { exit 87i32; },
+        (ETimeZone)      { exit 85i32; },
+        (ETimeParse)     { exit 86i32; },
+        (HeapBadRequest) { exit 91i32; },
+        (HeapOom)        { exit 92i32; },
+        (IntOverflow)    { exit 93i32; },
+        (DivByZero)      { exit 97i32; },
+        (DivOverflow)    { exit 98i32; },
+        (OutOfBounds)    { exit 94i32; },
+        (Unreachable)    { exit 95i32; },
+        (WildLeak)       { exit 96i32; },
+        (LimitViolated)  { exit 109i32; },
+        (StackExhausted) { exit 106i32; },
+        (MachineFault)   { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (*)              { exit 99i32; }
+    }
+    exit 9i32;
+};

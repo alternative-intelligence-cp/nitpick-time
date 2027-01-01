@@ -1,0 +1,151 @@
+// expect-exit: 0
+//
+// A NAME TO A ZONE, AND A ZONE AND A MOMENT TO AN OFFSET (cycle 0.6; `ZONE_MODEL.md` Z-9 to
+// Z-13, Z-18 to Z-20). `every_zone_change` and `every_zone_row` ask it of every name and
+// every change. This is what those cannot ask: names no table holds, fixed offsets, two
+// zones compared, and the two ends of the calendar.
+//
+// EXIT CODES, clear of every arm code (V-1j): 10 to 19 names; 20 to 29 fixed offsets; 30 to
+// 39 what is the same zone; 40 to 59 offsets at a moment; 60 to 69 names written.
+mod:zone_lookup;
+
+use "../../src/lib.npk".*;
+
+// Is `name` refused, as a name no table holds?
+func:unknown = bool(string:name) never fails {
+    Result<ZoneId>:r = zone_by_name(name);
+    if (!r.is_error) { pass false; }
+    pass (r.err == ETimeZone);
+};
+
+func:at = int64(ZoneId:z, int64:secs) never fails {
+    Timestamp:t = timestamp_of(secs, 0i64) ?| #unreachable();
+    pass raw zone_offset_at(z, t);
+};
+
+func:dst = bool(ZoneId:z, int64:secs) never fails {
+    Timestamp:t = timestamp_of(secs, 0i64) ?| #unreachable();
+    pass raw zone_is_dst_at(z, t);
+};
+
+func:wrote = bool(Bytes->:sink, string:want) never fails {
+    fixed uint8[]:a = raw bytes_view(sink);
+    fixed uint8[]:b = string_bytes(want);
+    bool:same = a.len == b.len;
+    if (same) { for (int64:i in 0i64...a.len) { if (a[i] != b[i]) { same = false; } } }
+    pass same;
+};
+
+// The name of the zone always `secs` ahead of UTC, and what it calls its time, which is the
+// same.
+func:named = bool(int64:secs, string:want) never fails {
+    ZoneId:z = zone_fixed(secs) ?| #unreachable();
+    Timestamp:t = timestamp_of(0i64, 0i64) ?| #unreachable();
+    Bytes:sink = raw bytes_init(16i64);
+    drop zone_name(z, @sink);
+    if (!(raw wrote(@sink, want))) { pass false; }
+    drop bytes_clear(@sink);
+    drop zone_abbr_at(z, t, @sink);
+    pass raw wrote(@sink, want);
+};
+
+func:main = int32(cstring[]:argv) {
+    ZoneId:london = zone_by_name("Europe/London") ?! ETimeZone;
+    ZoneId:howe = zone_by_name("Australia/Lord_Howe") ?! ETimeZone;
+    ZoneId:apia = zone_by_name("Pacific/Apia") ?! ETimeZone;
+    ZoneId:sydney = zone_by_name("Australia/Sydney") ?! ETimeZone;
+    ZoneId:kathmandu = zone_by_name("Asia/Kathmandu") ?! ETimeZone;
+
+    // A name is its letters, all of them, in their case. What `$TZ` can hold that is no name
+    // is refused here and nowhere earlier (TM-256).
+    if (!(raw unknown("")))                  { exit 10i32; }
+    if (!(raw unknown("europe/london")))     { exit 11i32; }
+    if (!(raw unknown("Europe/Londo")))      { exit 12i32; }
+    if (!(raw unknown("Europe/Londonn")))    { exit 13i32; }
+    if (!(raw unknown(" Europe/London")))    { exit 14i32; }
+    if (!(raw unknown("GMT0BST,M3.5.0/1,M10.5.0"))) { exit 15i32; }
+    if (!(raw unknown("/usr/share/zoneinfo/Europe/London"))) { exit 16i32; }
+    if (!(raw unknown("A")))                 { exit 17i32; }      // before every name
+    if (!(raw unknown("zzz")))               { exit 18i32; }      // and after
+    if (!(raw unknown("Europe/Lond\u{f3}n"))) { exit 19i32; }
+
+    // Eighteen hours on each side, and no further.
+    ZoneId:most = zone_fixed(64800i64) ?! ETimeValue;
+    ZoneId:least = zone_fixed(0i64 - 64800i64) ?! ETimeValue;
+    if (raw at(most, 0i64) != 64800i64)         { exit 20i32; }
+    if (raw at(least, 0i64) != 0i64 - 64800i64) { exit 21i32; }
+    Result<ZoneId>:past = zone_fixed(64801i64);
+    if (!past.is_error)        { exit 22i32; }
+    if (past.err != ETimeValue) { exit 23i32; }
+    Result<ZoneId>:under = zone_fixed(0i64 - 64801i64);
+    if (!under.is_error)       { exit 24i32; }
+    if (under.err != ETimeValue) { exit 25i32; }
+    if (raw dst(most, 0i64))   { exit 26i32; }
+
+    // The same name is the same zone, and the same offset is. A zone and its alias are two,
+    // whatever they answer, and so are the zone named `UTC` and the offset of zero (Z-20).
+    ZoneId:again = zone_by_name("Europe/London") ?! ETimeZone;
+    ZoneId:jersey = zone_by_name("Europe/Jersey") ?! ETimeZone;
+    ZoneId:utc = zone_by_name("UTC") ?! ETimeZone;
+    ZoneId:zero = zone_fixed(0i64) ?! ETimeValue;
+    if (!(london.eq(again) ?| false))  { exit 30i32; }
+    if (london.eq(jersey) ?| true)     { exit 31i32; }
+    if (!(zero.eq(ZONE_UTC) ?| false)) { exit 32i32; }
+    if (utc.eq(ZONE_UTC) ?| true)      { exit 33i32; }
+    if (most.eq(least) ?| true)        { exit 34i32; }
+    if (raw at(ZONE_UTC, 0i64) != 0i64) { exit 35i32; }
+
+    // London in January and July of 2026, and in July 2500, which no table lists.
+    if (raw at(london, 1768435200i64) != 0i64)     { exit 40i32; }
+    if (raw dst(london, 1768435200i64))            { exit 41i32; }
+    if (raw at(london, 1784073600i64) != 3600i64)  { exit 42i32; }
+    if (!(raw dst(london, 1784073600i64)))         { exit 43i32; }
+    if (raw at(london, 16740864000i64) != 3600i64) { exit 44i32; }
+    // Before its first change it is the sun's time there, 75 seconds behind (Z-13).
+    if (raw at(london, 0i64 - 5364662400i64) != 0i64 - 75i64) { exit 45i32; }
+    if (raw at(london, 0i64 - 377705116800i64) != 0i64 - 75i64) { exit 46i32; }
+
+    // Nothing is an hour because it is usual (Z-18). Lord Howe's summer is half of one; Nepal
+    // is 5:45 ahead; and Samoa went from ten hours behind to fourteen ahead in one second.
+    if (raw at(howe, 1768435200i64) != 39600i64)      { exit 47i32; }
+    if (raw at(howe, 1784073600i64) != 37800i64)      { exit 48i32; }
+    if (raw at(kathmandu, 1784073600i64) != 20700i64) { exit 49i32; }
+    if (raw at(apia, 1325239199i64) != 0i64 - 36000i64) { exit 50i32; }
+    if (raw at(apia, 1325239200i64) != 50400i64)      { exit 51i32; }
+
+    // The calendar's last second is in Sydney's summer, and its last July was not.
+    if (raw at(sydney, 253402300799i64) != 39600i64) { exit 52i32; }
+    if (raw at(sydney, 253386403200i64) != 36000i64) { exit 53i32; }
+
+    // A fixed offset's name.
+    if (!(raw named(0i64, "UTC")))               { exit 60i32; }
+    if (!(raw named(19800i64, "+05:30")))        { exit 61i32; }
+    if (!(raw named(0i64 - 75i64, "-00:01:15"))) { exit 62i32; }
+    if (!(raw named(64800i64, "+18:00")))        { exit 63i32; }
+    if (!(raw named(0i64 - 34200i64, "-09:30"))) { exit 64i32; }
+    if (!(raw named(7i64, "+00:00:07")))         { exit 65i32; }
+
+    exit 0i32;
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)     { exit 87i32; },
+        (ETimeZone)      { exit 85i32; },
+        (ETimeParse)     { exit 86i32; },
+        (HeapBadRequest) { exit 91i32; },
+        (HeapOom)        { exit 92i32; },
+        (IntOverflow)    { exit 93i32; },
+        (DivByZero)      { exit 97i32; },
+        (DivOverflow)    { exit 98i32; },
+        (OutOfBounds)    { exit 94i32; },
+        (Unreachable)    { exit 95i32; },
+        (WildLeak)       { exit 96i32; },
+        (LimitViolated)  { exit 109i32; },
+        (StackExhausted) { exit 106i32; },
+        (MachineFault)   { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (*)              { exit 99i32; }
+    }
+    exit 9i32;
+};

@@ -1,20 +1,435 @@
-// Time zones: the release the tables were made from, and from cycle 0.6 the lookup.
+// Time zones: a name to a zone, a zone and a moment to an offset, and a wall reading to a moment.
+// Governed by `meta/specs/ZONE_MODEL.md` and `TIME_MODEL.md` §6.
 //
 // THE TABLES ARE BESIDE THIS FILE since cycle 0.5: `tzdb.npk` and `version.npk`, which
 // `tools/gen_tzdb.py` writes from the pinned release in `tools/tzdata/`, and `rows.npk`,
 // their row types, written by hand. They are SOURCE: a build needs the compiler, never the
 // generator, a network or `/usr/share/zoneinfo` (TM-007, TM-027).
 //
-// NOTHING READS A TABLE YET. The search for an offset, the rule past the last change and the
-// four ways to place a wall reading are cycle 0.6's, with `ETimeZone`, the error this module
-// will declare then (TM-017). Governed by `meta/specs/ZONE_MODEL.md`.
+// NOTHING HERE READS A CLOCK OR THE MACHINE, and there is no default zone (`SAFETY.md` S-11).
 mod:zone;
 
 use "./version.npk".{TZDB_VERSION};
+use "./rows.npk".{ZoneTransition, ZoneType, ZoneEntry, PosixRule};
+use "./tzdb.npk".{TRANSITIONS, TYPES, ZONES, POSIX_RULES, NAME_POOL, ABBR_POOL};
+use "../cal/cal.npk".{ETimeValue, CivilDate, CivilDateTime};
+use "../cal/cal.npk".{civil_date, date_to_days, days_in_month, weekday, weekday_number_sunday_first};
+use "../span/span.npk".{Timestamp, timestamp_of, timestamp_to_utc, civil_to_utc};
+use "../core/bytes.npk".{Bytes, bytes_push};
+use "../core/limits.npk".{NTIME_SECS_MIN, NTIME_SECS_MAX, NTIME_SECS_PER_DAY};
+use "../core/limits.npk".{NTIME_OFFSET_MIN, NTIME_OFFSET_MAX, NTIME_YEAR_MIN, NTIME_YEAR_MAX};
+
+// The third of the library's three errors (TM-017): a zone's name that no table holds, or,
+// from `zoned_strict` alone, a wall reading that happened twice or never.
+pub error:ETimeZone;
+
+// What an `ETimeZone` was about. `zoned_strict` writes the last two through the pointer it is
+// lent; `zone_by_name` has the first alone to say, and says it by failing.
+#[derive(Eq, Clone, Debug, Copy)]
+pub enum:ZoneFault = { Unknown; Ambiguous; Nonexistent; };
+
+// A zone: one of the table's names, or a fixed offset (Z-19). Two are equal when they are the
+// same name or the same offset, and never by what they answer: `US/Eastern` and
+// `America/New_York` are two, and so are the zone called `UTC` and `ZONE_UTC`.
+//
+// `row` is a row of `ZONES`, or -1 for a fixed offset, and then `offset_secs` is it.
+#[derive(Eq, Clone, Debug, Copy)]
+pub struct:ZoneId = { sealed int32:row; sealed int32:offset_secs; };
+
+// UTC, the offset of zero (Z-20).
+pub fixed ZoneId:ZONE_UTC = ZoneId{ row: -1i32, offset_secs: 0i32 };
+
+// A moment, and the wall reading of it in a zone. THE TIMESTAMP IS THE TRUTH and the rest is
+// what it looks like (M-14): every function that makes one works the rest out from it, and no
+// other module can write a field.
+#[derive(Eq, Clone, Debug)]
+pub struct:ZonedDateTime = {
+    sealed Timestamp:timestamp;
+    sealed CivilDateTime:civil;
+    sealed int32:offset_secs;
+    sealed ZoneId:zone;
+};
+
+// ===========================================================================
+// The release
+// ===========================================================================
 
 // The name of the IANA release the zone tables were made from, as IANA writes it: `2026f`.
 // A program built with one release believes it until it is rebuilt (`ZONE_MODEL.md` Z-2), and
 // this is how it can say which. Fails `HeapOom` when the copy it hands back has no memory.
 pub func:ntime_tzdb_version = string() {
     pass (relay TZDB_VERSION.clone());
+};
+
+// ===========================================================================
+// The tables, each slice behind one function (S-17)
+// ===========================================================================
+
+// The `i`-th transition of a zone. Outside the zone's own slice is a stop and never another
+// zone's row, which the array's own bound would let through.
+func:zone_trans_at = ZoneTransition(ZoneEntry:z, int64:i) never fails {
+    if (i < 0i64)                          { #unreachable(); }
+    if (i >= (z.trans_count => int64))     { #unreachable(); }
+    // `prove(i >= 0i64 && i < (z.trans_count => int64));` -- P-2
+    pass TRANSITIONS[(z.trans_first => int64) + i];
+};
+
+// The `i`-th type of a zone, the same way.
+func:zone_type_at = ZoneType(ZoneEntry:z, int64:i) never fails {
+    if (i < 0i64)                          { #unreachable(); }
+    if (i >= (z.type_count => int64))      { #unreachable(); }
+    // `prove(i >= 0i64 && i < (z.type_count => int64));` -- P-2
+    pass TYPES[(z.type_first => int64) + i];
+};
+
+// How many of a zone's transitions are at or before second `t`: by halving, over a slice that
+// is strictly increasing (`check_table_invariants`).
+func:trans_through = int64(ZoneEntry:z, int64:t) never fails {
+    int64:lo = 0i64;
+    int64:hi = (z.trans_count => int64);
+    // Every one before `lo` is at or before `t`, and every one from `hi` on is after it.
+    // `invariant 0i64 <= lo && lo <= hi && hi <= (z.trans_count => int64)` -- P-2
+    while (lo < hi) decreases hi - lo {
+        int64:mid = lo + ((hi - lo) / 2i64);
+        ZoneTransition:at = raw zone_trans_at(z, mid);
+        if (at.at_utc <= t) { lo = mid + 1i64; } else { hi = mid; }
+    }
+    pass lo;
+};
+
+// ===========================================================================
+// A zone's rule, in force from its last transition on (Z-11)
+// ===========================================================================
+
+// The second, in Unix seconds, of the rule's date in year `y`: the `week`-th `dow` of `month`,
+// a week of 5 being the last one, and `secs` after that day's midnight on a clock `before`
+// seconds ahead of UTC.
+func:rule_second = int64(int64:y, int64:month, int64:week, int64:dow, int64:secs,
+                         int64:before) never fails {
+    CivilDate:first = civil_date(y, month, 1i64) ?| #unreachable();
+    int64:days = days_in_month(y, month) ?| #unreachable();
+    int64:lead = (dow + 7i64) - raw weekday_number_sunday_first(raw weekday(first));
+    int64:day = (lead % 7i64) + (7i64 * (week - 1i64));        // from 0, the month's first
+    if (day >= days) { day = day - 7i64; }                     // a fifth that is not there
+    pass (((raw date_to_days(first) + day) * NTIME_SECS_PER_DAY) + secs) - before;
+};
+
+// The rule's change nearest second `t` on one side of it: with `next` the first one after it,
+// without it the last at or before it. `found` is false where the calendar has none there.
+struct:RuleTurn = { bool:found; int64:at; bool:to_dst; };
+
+func:rule_turn = RuleTurn(PosixRule:r, int64:t, bool:next) never fails {
+    RuleTurn:best = RuleTurn{ found: false, at: 0i64, to_dst: false };
+    if (r.has_dst == 0u8) { pass best; }
+    // No zone with daylight time in its rule is without a transition (`check_table_invariants`),
+    // so the year -9999 never asks this what was in force before its first change.
+    // The year of `t` by UTC, and one on each side: an offset is under a day, and a rule's
+    // hour a week at most, so the nearest change is in one of the three.
+    Timestamp:near = timestamp_of(t, 0i64) ?| #unreachable();
+    CivilDateTime:c = raw timestamp_to_utc(near);
+    int64:y = (c.date.year => int64) - 1i64;
+    for (int64:k in 0i64..2i64) {
+        if ((y + k) >= NTIME_YEAR_MIN && (y + k) <= NTIME_YEAR_MAX) {
+            int64:start = raw rule_second(y + k, r.start_month => int64, r.start_week => int64,
+                                          r.start_dow => int64, r.start_secs => int64,
+                                          r.std_offset_secs => int64);
+            int64:stop = raw rule_second(y + k, r.end_month => int64, r.end_week => int64,
+                                        r.end_dow => int64, r.end_secs => int64,
+                                        r.dst_offset_secs => int64);
+            best = raw nearer(best, start, true, t, next);
+            best = raw nearer(best, stop, false, t, next);
+        }
+    }
+    pass best;
+};
+
+func:nearer = RuleTurn(RuleTurn:best, int64:at, bool:to_dst, int64:t, bool:next) never fails {
+    if (next) {
+        if (at <= t) { pass best; }
+        if (best.found && best.at <= at) { pass best; }
+    } else {
+        if (at > t) { pass best; }
+        if (best.found && best.at >= at) { pass best; }
+    }
+    pass RuleTurn{ found: true, at: at, to_dst: to_dst };
+};
+
+// ===========================================================================
+// A zone and a moment: always one answer
+// ===========================================================================
+
+func:entry_of = ZoneEntry(ZoneId:z) never fails {
+    if (z.row < 0i32)                     { #unreachable(); }
+    if ((z.row => int64) >= ZONES.len)    { #unreachable(); }
+    pass ZONES[z.row => int64];
+};
+
+func:rule_of = PosixRule(ZoneEntry:e) never fails {
+    if (e.posix_rule < 0i32)                        { #unreachable(); }
+    if ((e.posix_rule => int64) >= POSIX_RULES.len) { #unreachable(); }
+    pass POSIX_RULES[e.posix_rule => int64];
+};
+
+// The type in force in a zone at second `t`. Before the first transition it is the zone's
+// first type (Z-13); from the last one on it is the rule's, where there is a rule (Z-11); and
+// nothing here knows how large a change is, or which way, or whether it is daylight's (Z-18).
+// A fixed offset has no abbreviation, and the field is not read for one.
+func:type_then = ZoneType(ZoneId:z, int64:t) never fails {
+    if (z.row < 0i32) {
+        pass ZoneType{ offset_secs: z.offset_secs, is_dst: 0u8, abbr_offset: 0u16 };
+    }
+    ZoneEntry:e = raw entry_of(z);
+    int64:k = raw trans_through(e, t);
+    if (k < (e.trans_count => int64) || e.posix_rule < 0i32) {
+        if (k == 0i64) { pass raw zone_type_at(e, 0i64); }
+        ZoneTransition:at = raw zone_trans_at(e, k - 1i64);
+        pass raw zone_type_at(e, at.type_index => int64);
+    }
+    PosixRule:r = raw rule_of(e);
+    RuleTurn:turn = raw rule_turn(r, t, false);
+    if (turn.to_dst) {
+        pass ZoneType{ offset_secs: r.dst_offset_secs, is_dst: 1u8, abbr_offset: r.dst_abbr_offset };
+    }
+    pass ZoneType{ offset_secs: r.std_offset_secs, is_dst: 0u8, abbr_offset: r.std_abbr_offset };
+};
+
+// The first second after `t` at which the zone has a transition or its rule a change. It can
+// be one that changes nothing, and `found` is false where there is none.
+func:turn_after = RuleTurn(ZoneId:z, int64:t) never fails {
+    if (z.row < 0i32) { pass RuleTurn{ found: false, at: 0i64, to_dst: false }; }
+    ZoneEntry:e = raw entry_of(z);
+    int64:k = raw trans_through(e, t);
+    if (k < (e.trans_count => int64)) {
+        ZoneTransition:at = raw zone_trans_at(e, k);
+        pass RuleTurn{ found: true, at: at.at_utc, to_dst: false };
+    }
+    if (e.posix_rule < 0i32) { pass RuleTurn{ found: false, at: 0i64, to_dst: false }; }
+    pass raw rule_turn(raw rule_of(e), t, true);
+};
+
+// The seconds a zone's clocks are AHEAD of UTC at a moment: below zero to the west. For a
+// moment before the zone's first transition it is the first offset the database has, most
+// often local mean time, which is nobody's record of that day (Z-13).
+pub func:zone_offset_at = int64(ZoneId:z, Timestamp:t) never fails {
+    ZoneType:k = raw type_then(z, t.secs);
+    pass (k.offset_secs => int64);
+};
+
+// Whether a zone is on daylight time at a moment. It is the database's word for it, in the
+// form where daylight time is always the later clock (TM-289); a fixed offset never is.
+pub func:zone_is_dst_at = bool(ZoneId:z, Timestamp:t) never fails {
+    ZoneType:k = raw type_then(z, t.secs);
+    pass (k.is_dst != 0u8);
+};
+
+// What a zone's time is called at a moment, `BST` or `+0530`, added to `sink`. It is not a
+// name: `IST` is three countries' time, and nothing turns one back into a zone. A fixed offset
+// writes what `zone_name` does.
+pub func:zone_abbr_at = NIL(ZoneId:z, Timestamp:t, Bytes->:sink) never fails {
+    if (z.row < 0i32) { drop put_fixed(z.offset_secs => int64, sink); pass NIL; }
+    ZoneType:k = raw type_then(z, t.secs);
+    int64:i = (k.abbr_offset => int64);
+    while (ABBR_POOL[i] != 0u8) decreases ABBR_POOL.len - i {
+        drop bytes_push(sink, ABBR_POOL[i]);
+        i = i + 1i64;
+    }
+    pass NIL;
+};
+
+// ===========================================================================
+// A name and a zone
+// ===========================================================================
+
+// A name against `ZONES[k]`'s, by bytes: below it -1, the same 0, above it 1.
+func:name_against = int64(fixed uint8[]:name, int64:k) never fails {
+    ZoneEntry:e = ZONES[k];
+    int64:at = (e.name_offset => int64);
+    int64:n = (e.name_len => int64);
+    int64:i = 0i64;
+    while (i < n && i < name.len) decreases n - i {
+        uint8:b = NAME_POOL[at + i];
+        if (name[i] < b) { pass -1i64; }
+        if (name[i] > b) { pass 1i64; }
+        i = i + 1i64;
+    }
+    if (name.len < n) { pass -1i64; }
+    if (name.len > n) { pass 1i64; }
+    pass 0i64;
+};
+
+// The zone of an IANA name, in the letters IANA writes it in: `Europe/London`. A name no table
+// holds fails `ETimeZone`, and so do an empty one, a rule such as `GMT0BST` and a path: this is
+// where what `host_system_zone` read is found to be a zone or not (TM-256).
+pub func:zone_by_name = ZoneId(string:name) {
+    int64:lo = 0i64;
+    int64:hi = ZONES.len;
+    // Every row before `lo` is below `name`, and every one from `hi` on is above it (Z-9).
+    while (lo < hi) decreases hi - lo {
+        int64:mid = lo + ((hi - lo) / 2i64);
+        int64:side = raw name_against(string_bytes(name), mid);
+        if (side == 0i64) { pass ZoneId{ row: mid =>! int32, offset_secs: 0i32 }; }
+        if (side < 0i64) { hi = mid; } else { lo = mid + 1i64; }
+    }
+    fail ETimeZone;                                                // ZoneFault.Unknown
+};
+
+// The zone that is always `offset_secs` ahead of UTC, from 18 hours behind it to 18 hours
+// ahead (Z-19). Outside those it fails `ETimeValue`.
+pub func:zone_fixed = ZoneId(int64:offset_secs) {
+    if (offset_secs < NTIME_OFFSET_MIN) { fail ETimeValue; }       // ValueFault.OffsetRange
+    if (offset_secs > NTIME_OFFSET_MAX) { fail ETimeValue; }       // ValueFault.OffsetRange
+    pass ZoneId{ row: -1i32, offset_secs: offset_secs =>! int32 };
+};
+
+// Two digits of a number below 100.
+func:put_two = NIL(int64:v, Bytes->:sink) never fails {
+    drop bytes_push(sink, ((v / 10i64) + 48i64) =>! uint8);
+    drop bytes_push(sink, ((v % 10i64) + 48i64) =>! uint8);
+    pass NIL;
+};
+
+func:put_fixed = NIL(int64:offset_secs, Bytes->:sink) never fails {
+    if (offset_secs == 0i64) {
+        drop bytes_push(sink, 85u8); drop bytes_push(sink, 84u8); drop bytes_push(sink, 67u8);
+        pass NIL;
+    }
+    int64:s = offset_secs;
+    if (s < 0i64) { s = 0i64 - s; drop bytes_push(sink, 45u8); } else { drop bytes_push(sink, 43u8); }
+    drop put_two(s / 3600i64, sink);
+    drop bytes_push(sink, 58u8);
+    drop put_two((s / 60i64) % 60i64, sink);
+    if ((s % 60i64) != 0i64) { drop bytes_push(sink, 58u8); drop put_two(s % 60i64, sink); }
+    pass NIL;
+};
+
+// A zone's name, added to `sink`, as `zone_by_name` reads it. A fixed offset has none, and
+// writes `UTC` where it is zero and its offset where it is not, `+05:30` or `-00:01:15`.
+pub func:zone_name = NIL(ZoneId:z, Bytes->:sink) never fails {
+    if (z.row < 0i32) { drop put_fixed(z.offset_secs => int64, sink); pass NIL; }
+    ZoneEntry:e = raw entry_of(z);
+    int64:at = (e.name_offset => int64);
+    int64:n = (e.name_len => int64);
+    for (int64:i in 0i64...n) { drop bytes_push(sink, NAME_POOL[at + i]); }
+    pass NIL;
+};
+
+// ===========================================================================
+// A moment in a zone: always one reading
+// ===========================================================================
+
+// What clocks in a zone read at a moment. Fails `ETimeValue` where the reading is outside the
+// calendar's years, which is the last hours of year 9999 to the east and the first of -9999 to
+// the west.
+pub func:zone_at = ZonedDateTime(Timestamp:t, ZoneId:z) {
+    int64:off = raw zone_offset_at(z, t);
+    Timestamp:wall = relay timestamp_of(t.secs + off, t.nanos => int64);   // ValueFault.YearRange
+    pass ZonedDateTime{ timestamp: t, civil: raw timestamp_to_utc(wall),
+                        offset_secs: off =>! int32, zone: z };
+};
+
+// ===========================================================================
+// A wall reading in a zone: one moment, or two, or none (Z-14 to Z-16)
+// ===========================================================================
+
+// Every moment a zone's clocks read `wall`, which is the reading's seconds as if it were UTC's.
+// `hits` is how many, `first` and `last` the two ends. Where there is none because the clocks
+// went past it, `gap` is true, and then `back` and `fore` are the moments the reading would have
+// been by the clock after the gap and by the clock before it: one on each side of the gap.
+struct:Moments = { int64:hits; int64:first; int64:last; bool:gap; int64:back; int64:fore; };
+
+func:moments_of = Moments(int64:wall, ZoneId:z) never fails {
+    Moments:m = Moments{ hits: 0i64, first: 0i64, last: 0i64, gap: false, back: 0i64, fore: 0i64 };
+    // No offset is past 18 hours, so every moment it could be is in these 36, less what of
+    // them the calendar does not have.
+    int64:from = wall + NTIME_OFFSET_MIN;
+    int64:to = wall + NTIME_OFFSET_MAX;
+    if (from < NTIME_SECS_MIN) { from = NTIME_SECS_MIN; }
+    if (to > NTIME_SECS_MAX) { to = NTIME_SECS_MAX; }
+    ZoneType:k = raw type_then(z, from);
+    int64:off = (k.offset_secs => int64);
+    bool:more = true;
+    // Each time round is one stretch with one offset, from `from` to before the next turn.
+    while (more && from <= to) decreases to - from {
+        RuleTurn:turn = raw turn_after(z, from);
+        more = turn.found && turn.at <= to;
+        int64:t = wall - off;
+        bool:inside = t >= from && t <= to;
+        if (more && t >= turn.at) { inside = false; }
+        if (inside) {
+            if (m.hits == 0i64) { m.first = t; }
+            m.last = t;
+            m.hits = m.hits + 1i64;
+        }
+        if (more) {
+            ZoneType:k2 = raw type_then(z, turn.at);
+            int64:new = (k2.offset_secs => int64);
+            if (!m.gap && wall >= (turn.at + off) && wall < (turn.at + new)) {
+                m.gap = true;
+                m.back = wall - new;
+                m.fore = wall - off;
+            }
+            from = turn.at;
+            off = new;
+        }
+    }
+    pass m;
+};
+
+// A wall reading's seconds, as if it were UTC's.
+func:wall_secs = int64(CivilDateTime:c) {
+    Timestamp:t = relay civil_to_utc(c);
+    pass t.secs;
+};
+
+// The moment a reading was, WHEN THERE IS EXACTLY ONE. Where the clocks went back and it
+// happened twice, and where they went forward and it never did, this fails `ETimeZone`, with
+// which in `why`. `why` is not written otherwise. Fails `ETimeValue` where the one moment is
+// outside the years a `Timestamp` has.
+pub func:zoned_strict = ZonedDateTime(CivilDateTime:c, ZoneId:z, ZoneFault->:why) {
+    int64:wall = relay wall_secs(c);
+    Moments:m = raw moments_of(wall, z);
+    if (m.hits > 1i64) { <-why = ZoneFault.Ambiguous; fail ETimeZone; }
+    if (m.hits == 1i64) { pass (relay at_second(m.first, c, z)); }
+    if (m.gap) { <-why = ZoneFault.Nonexistent; fail ETimeZone; }
+    fail ETimeValue;                                               // ValueFault.YearRange
+};
+
+// The FIRST moment of a reading that happened twice. Of one that never happened, the moment
+// before the gap it names by the clock after it: half past one, where one o'clock became two,
+// is half past twelve. Fails `ETimeValue` where that moment is outside the years a
+// `Timestamp` has, or its reading outside the calendar's.
+pub func:zoned_earlier = ZonedDateTime(CivilDateTime:c, ZoneId:z) {
+    int64:wall = relay wall_secs(c);
+    Moments:m = raw moments_of(wall, z);
+    if (m.hits > 0i64) { pass (relay at_second(m.first, c, z)); }
+    if (m.gap) { pass (relay at_second(m.back, c, z)); }
+    fail ETimeValue;                                               // ValueFault.YearRange
+};
+
+// The LAST moment of a reading that happened twice. Of one that never happened, the moment
+// after the gap it names by the clock before it: half past one, where one o'clock became two,
+// is half past two. Fails as `zoned_earlier` does.
+pub func:zoned_later = ZonedDateTime(CivilDateTime:c, ZoneId:z) {
+    int64:wall = relay wall_secs(c);
+    Moments:m = raw moments_of(wall, z);
+    if (m.hits > 0i64) { pass (relay at_second(m.last, c, z)); }
+    if (m.gap) { pass (relay at_second(m.fore, c, z)); }
+    fail ETimeValue;                                               // ValueFault.YearRange
+};
+
+// What most software wants, and what ICU and Temporal call compatible: the FIRST moment of a
+// reading that happened twice, and a reading that never happened moved FORWARD by the gap.
+// Fails as `zoned_earlier` does.
+pub func:zoned_compatible = ZonedDateTime(CivilDateTime:c, ZoneId:z) {
+    int64:wall = relay wall_secs(c);
+    Moments:m = raw moments_of(wall, z);
+    if (m.hits > 0i64) { pass (relay at_second(m.first, c, z)); }
+    if (m.gap) { pass (relay at_second(m.fore, c, z)); }
+    fail ETimeValue;                                               // ValueFault.YearRange
+};
+
+// The moment at a second, with the reading's own fraction of one.
+func:at_second = ZonedDateTime(int64:secs, CivilDateTime:c, ZoneId:z) {
+    Timestamp:t = relay timestamp_of(secs, c.time.nanos => int64);
+    pass (relay zone_at(t, z));
 };

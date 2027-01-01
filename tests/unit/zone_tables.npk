@@ -14,7 +14,8 @@ mod:zone_tables;
 
 use "../../src/zone/rows.npk".{ZoneTransition, ZoneType, ZoneEntry, PosixRule};
 use "../../src/zone/tzdb.npk".{TRANSITIONS, TYPES, ZONES, POSIX_RULES, NAME_POOL, ABBR_POOL};
-use "../../src/zone/zone.npk".{ntime_tzdb_version};
+use "../../src/zone/zone.npk".{ntime_tzdb_version, ETimeZone};
+use "../../src/cal/cal.npk".{ETimeValue};
 
 // Is the name at `k` this one: below it -1, equal 0, above it 1, by the bytes.
 func:name_cmp = int64(int64:k, fixed uint8[]:want) never fails {
@@ -173,6 +174,9 @@ func:failsafe = int32(Error:e) {
         (DivByZero)      { exit 97i32; },
         (DivOverflow)    { exit 98i32; },
         (OutOfBounds)    { exit 94i32; },
+        (LimitViolated)  { exit 109i32; },
+        (ETimeValue)     { exit 87i32; },
+        (ETimeZone)      { exit 85i32; },
         (Unreachable)    { exit 95i32; },
         (WildLeak)       { exit 96i32; },
         (StackExhausted) { exit 106i32; },

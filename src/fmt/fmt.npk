@@ -4,15 +4,15 @@
 //
 // WHAT IS HERE: `FmtPart`, the thirty parts of a layout; `Layout`, a value
 // holding them and its own text pool; `layout_new`, `layout_push`,
-// `layout_lit`, `layout_validate` and `layout_free`; `format_with` and
-// `format_with_offset`, which write a layout; the eleven named formats,
+// `layout_lit`, `layout_validate` and `layout_free`; `format_with`,
+// `format_with_offset` and `format_zoned`, which write a layout; the eleven named formats,
 // `to_rfc3339` ... `to_unix_secs`; `ETimeParse`, `ParseError`, `ParseExpect` and
 // `Parsed`; the twelve parsers of a named format, `parse_rfc3339` ...
 // `from_unix_secs`; `parse_with` and `parse_with_prefix`, which read by a layout; and
 // `parse_error_text`.
 //
-// WHAT IT MAY IMPORT: `zone`, `span`, `cal` and `core` (`BUILD.md` B-17) --
-// all but `zone` today, which has nothing to give until cycle 0.6.
+// WHAT IT MAY IMPORT: `zone`, `span`, `cal` and `core` (`BUILD.md` B-17), and since
+// cycle 0.6 it imports all four.
 //
 // CONSTRUCTION NEVER FAILS, AND A STEP A LAYOUT CANNOT TAKE IS RECORDED: F-4's
 // own example calls `layout_push` and `layout_lit` by `drop`, which only a
@@ -60,6 +60,9 @@ use "../cal/cal.npk".ordinal_to_date;
 use "../cal/cal.npk".days_to_date;
 use "../cal/cal.npk".civil_date;
 use "../cal/cal.npk".civil_time;
+use "../zone/zone.npk".ZonedDateTime;
+use "../zone/zone.npk".zone_abbr_at;
+use "../zone/zone.npk".zone_name;
 use "../core/vec.npk".Vec;
 use "../core/vec.npk".vec_init;
 use "../core/vec.npk".vec_push;
@@ -183,8 +186,9 @@ func:only_digits = bool(Layout->:l, FmtPart:p) never fails {
 // 11, 11, 111. And `DaySpace2` may not follow `UnixSecs` in its run: `112 5` could
 // begin with 112 or with 1.
 //
-// CAN EVERY PART BE READ? Not `NanosAuto`, whose width is the value's; and not
-// `ZoneAbbr` and `ZoneName` until `zone` can say what they mean (cycle 0.6).
+// CAN EVERY PART BE READ? Not `NanosAuto`, whose width is the value's. Not `ZoneAbbr`:
+// `IST` is the time of three countries. And not `ZoneName`, which a `Parsed` has no
+// field for: a program cuts a name off itself and asks `zone_by_name` (TM-296).
 //
 // IS THERE ENOUGH? `fields_enough` says what makes a date and what makes a time. A
 // layout of a month and a day alone can be written by, and no date can be read by
@@ -453,8 +457,8 @@ func:unix_secs_of = int64(CivilDateTime:c, int64:offset_secs) never fails {
 //   * `UnixSecs`, for a reading with no offset -- a wall reading is not a point
 //     in time (M-9) -- or outside a `Timestamp`'s range (`PartAbsent`,
 //     `YearRange`);
-//   * `ZoneAbbr` and `ZoneName`, always: no reading here knows its zone until
-//     `zone` has a body (`PartAbsent`; cycle 0.6).
+//   * `ZoneAbbr` and `ZoneName`: an offset is not a zone (`PartAbsent`).
+//     `format_zoned` has one, and does not ask this of either.
 //
 // EVERY OTHER PART IS WRITTEN FOR EVERY READING, `Literal` among them: a layout's
 // literals were checked as they were added.
@@ -549,7 +553,7 @@ func:put_part = NIL(Bytes->:sink, Layout->:l, CivilDateTime:c, int64:offset_secs
     pass NIL;
 };
 
-// The walk both public functions share: ask of every part, then write every part.
+// The walk the first two public functions share: ask of every part, then write every part.
 func:write_layout = NIL(CivilDateTime:c, bool:has_offset, int64:offset_secs,
                         Layout->:l, Bytes->:sink) {
     if (l.refused) { fail ETimeValue; }             // ValueFault.LayoutRefused
@@ -589,6 +593,46 @@ pub func:format_with_offset = NIL(CivilDateTime:c, int64:offset_secs, Layout->:l
                                   Bytes->:sink) {
     if (!(raw offset_in_range(offset_secs))) { fail ETimeValue; }   // OffsetRange
     relay write_layout(c, true, offset_secs, l, sink);
+    pass NIL;
+};
+
+// IS IT ONE OF THE TWO PARTS THAT NAME A ZONE?
+func:names_zone = bool(FmtPart:p) never fails {
+    pick (p) {
+        (FmtPart.ZoneAbbr) { pass true; },
+        (FmtPart.ZoneName) { pass true; },
+        (*)                { pass false; }
+    }
+    pass false;
+};
+
+// AND FOR A READING IN A ZONE (cycle 0.6, TM-296), the one of the three that can write
+// `ZoneAbbr` and `ZoneName`: what the zone's clocks call that time, and the zone's
+// own name, or for a fixed offset what `zone_name` writes. It refuses what
+// `format_with_offset` does but for those two. An offset part is refused where the offset has seconds,
+// as most zones' first one has, from before they kept a standard time.
+//
+// IT HAS ITS OWN WALK SO THAT THE OTHER TWO CALL NOTHING OF `zone`'S: a linker that
+// drops what nothing calls can then leave the zone tables out of a program that names
+// no zone. This build's keeps them (TM-296).
+pub func:format_zoned = NIL(ZonedDateTime:z, Layout->:l, Bytes->:sink) {
+    if (l.refused) { fail ETimeValue; }             // ValueFault.LayoutRefused
+    int64:off = z.offset_secs => int64;
+    int64:n = l.parts.count;
+    for (int64:i in 0i64...n) {
+        FmtPart:p = raw vec_at(l.parts, i);
+        if (!(raw names_zone(p)) && !(raw part_fits(z.civil, true, off, p))) {
+            fail ETimeValue;                        // `part_fits` says which
+        }
+    }
+    for (int64:j in 0i64...n) {
+        FmtPart:p = raw vec_at(l.parts, j);
+        pick (p) {
+            (FmtPart.ZoneAbbr) { drop zone_abbr_at(z.zone, z.timestamp, sink); },
+            (FmtPart.ZoneName) { drop zone_name(z.zone, sink); },
+            (*)                { drop put_part(sink, l, z.civil, off, p); }
+        }
+    }
     pass NIL;
 };
 
@@ -1609,7 +1653,7 @@ func:has = bool(Fields->:f, int64:k) never fails {
 };
 
 // WHICH SLOT A PART FILLS, and `F_NONE` for a literal and for the three no text is
-// read by: `NanosAuto`, and the two a zone's rules are needed for.
+// read by: `NanosAuto`, and the two that name a zone (TM-296).
 func:slot_of = int64(FmtPart:p) never fails {
     pick (p) {
         (FmtPart.Literal(_))    { pass F_NONE; },

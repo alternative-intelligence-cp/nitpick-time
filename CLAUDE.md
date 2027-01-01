@@ -34,7 +34,10 @@ twelve for the named formats, `parse_with` and `parse_with_prefix` for a layout
 code moved. 0.4.5, the close, is management's. And cycle 0.5, the zone tables, is made on
 `team/time-0.5.0` while that one is read: 0.5.0 to 0.5.3 DONE (2027-01-01), the IANA release
 2026f compiled in, 440 zones and 158 aliases in 343 129 bytes, with `tools/gen_tzdb.py` and the
-last two tree checks (TM-289 … TM-292), 177 units; nothing looks a zone up before cycle 0.6.
+last two tree checks (TM-289 … TM-292), 177 units. And cycle 0.6, zoned time, on
+`team/time-0.6.0`: 0.6.0 to 0.6.4 DONE (2027-01-01), `zone_by_name`, the offset at any moment,
+`ZonedDateTime` and the four `zoned_` functions, and `format_zoned` (TM-293 … TM-298), 185 units.
+`ETimeZone` is declared, so the umbrella owes 15 arms.
 Since 2027-01-01 the cycle's steps are all made on one branch, `team/time-0.4.0`,
 and reviewed at its end; what waits for that review is `meta/roadmap/0.4/README.md`'s
 "For the last gate".)*.
@@ -229,8 +232,8 @@ descriptor an `OwnedFd` closed by its drop on every path — or `NotFound`,
 0.5's and 0.6's, so the lookup is the caller's, `zone_by_name` at 0.6, which
 refuses a rule string and the empty `TZ` as names no table holds; `host`
 imports nothing from `zone` and raises nothing, and still owes **11** arms,
-the umbrella **13** then, re-exporting 124 <!-- [[sweep: lib_reexports=124]] -->
-names since cycle 0.5's one for the zone release, 123 since cycle 0.4.2's nineteen for the parsers, 104 since 0.4.1's thirteen for the printer, 91 since 0.4.0's seven for the layout type, 84 until then (TM-256). **Its tests make their own machine** (TM-255, `TESTING.md`
+the umbrella **13** then, re-exporting 141 <!-- [[sweep: lib_reexports=141]] -->
+names since cycle 0.6's seventeen for zoned time, 124 since cycle 0.5's one for the zone release, 123 since cycle 0.4.2's nineteen for the parsers, 104 since 0.4.1's thirteen for the printer, 91 since 0.4.0's seven for the layout type, 84 until then (TM-256). **Its tests make their own machine** (TM-255, `TESTING.md`
 V-1m): `tests/unit/system_zone_etc.npk` enters a user and a mount namespace of
 its own and mounts an empty `tmpfs` over `/etc`, by its own syscalls, and asks
 thirty machines in one run — none of the three, a dangling link, a regular
@@ -485,8 +488,8 @@ could not see**: exit 14 read only a `Monotonic` clock — tag 0, the vacant
 value — so an `instant_add` that hard-coded `Monotonic` passed it; a `Boottime`
 reading goes through `instant_add` and through the `Vec` now, and every exit
 of the unit has been seen red on a mutant. `span` owes **11**
-<!-- [[sweep: arms_span=11]] --> arms and the umbrella **14**
-<!-- [[sweep: arms_lib=14]] -->, 13 until cycle 0.4.2 — no new identity here — and the umbrella
+<!-- [[sweep: arms_span=11]] --> arms and the umbrella **15**
+<!-- [[sweep: arms_lib=15]] -->, 14 until cycle 0.6 and 13 until cycle 0.4.2 — no new identity here — and the umbrella
 re-exports 66 names. A full invocation is
 **122 units green** at pin `5fbaf4a`.
 
@@ -563,8 +566,8 @@ each to the module `SAFETY.md` S-4 names for it (TM-203); S-22 names its one
 exemption, `bytes_view`, whose lifetime is S-18e's, and its check is cycle
 0.2.3's (TM-204); and `VERIFICATION.md` no longer says every index traps. Every
 arm bill a page writes is tagged and held to the generated one — the calendar
-costs 11 <!-- [[sweep: arms_cal=11]] --> and the umbrella 14
-<!-- [[sweep: arms_lib=14]] --> (TM-205), 13 until cycle 0.4.2; the two whole-tree scanners read the
+costs 11 <!-- [[sweep: arms_cal=11]] --> and the umbrella 15
+<!-- [[sweep: arms_lib=15]] --> (TM-205), 14 until cycle 0.6 and 13 until cycle 0.4.2; the two whole-tree scanners read the
 same under either decoding (TM-206); and `CALENDAR.md` C-12's totality is
 asserted at its edges by `tests/unit/civil_total_edges.npk`, seen red on an
 `int32` mutant and on nothing else. The self-check plants 44 tree-check
@@ -1220,7 +1223,7 @@ src/       the library, Nitpick only, layered per meta/specs/BUILD.md §6
   span/      Instant, Timestamp, the conversions, the Duration interop;
              Period at cycle 0.7 (it said "Duration interop and Period"
              until cycle 0.3.4, the documents audit's TA-8)
-  zone/      the GENERATED tz tables, since cycle 0.5, and the offset lookup from 0.6
+  zone/      the GENERATED tz tables, since cycle 0.5, and zoned time since 0.6
   fmt/       formatting and parsing, and the typed layout
   host/      THE ONLY IMPURE MODULE — five functions, nothing else
 tests/     probe, conformance, unit, golden, rejection, fixtures, and since

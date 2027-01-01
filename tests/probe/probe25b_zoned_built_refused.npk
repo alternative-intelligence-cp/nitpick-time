@@ -1,0 +1,38 @@
+// expect-error: NITPICK-TYPE-079
+//
+// NOTHING BUT THE LIBRARY BUILDS A `ZonedDateTime` (M-14, TM-294). Its timestamp is the
+// truth and its wall reading what that looks like in its zone, and one written by hand
+// could say anything of the two. Every field is `sealed`. `tests/unit/zone_edges.npk` is the
+// control: it reads all four.
+mod:probe25b_zoned_built_refused;
+
+use "../../src/lib.npk".*;
+
+func:main = int32(cstring[]:_~argv) {
+    Timestamp:at = timestamp_of(0i64, 0i64) ?! ETimeValue;
+    CivilDateTime:wall = raw timestamp_to_utc(at);
+    ZonedDateTime:z = ZonedDateTime{ timestamp: at, civil: wall, offset_secs: 3600i32, zone: ZONE_UTC };
+    exit z.offset_secs;
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)        { exit 87i32; },
+        (ETimeParse)        { exit 86i32; },
+        (ETimeZone)         { exit 85i32; },
+        (HeapBadRequest)    { exit 91i32; },
+        (HeapOom)           { exit 92i32; },
+        (IntOverflow)       { exit 93i32; },
+        (OutOfBounds)       { exit 94i32; },
+        (Unreachable)       { exit 95i32; },
+        (WildLeak)          { exit 96i32; },
+        (DivByZero)         { exit 97i32; },
+        (DivOverflow)       { exit 98i32; },
+        (StackExhausted)    { exit 106i32; },
+        (MachineFault)      { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (LimitViolated)     { exit 109i32; },
+        (*)                 { exit 99i32; }
+    }
+    exit 9i32;
+};

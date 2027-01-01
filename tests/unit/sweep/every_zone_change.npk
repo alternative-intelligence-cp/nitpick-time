@@ -1,0 +1,204 @@
+// expect-exit: 0
+// sweep-count: 56337
+//
+// EVERY CHANGE OF EVERY ZONE, AGAINST PYTHON -- cycle 0.6's gate, and the zone cross-oracle
+// (`ZONE_MODEL.md` Z-23, `TESTING.md` V-7). `tests/fixtures/zone/zone_oracle.npk` says what
+// Python's `zoneinfo` answers from the same release, and this asks the library the same of
+// each of the 598 names, an alias of its zone's changes again. Every change a file of the
+// release lists, which is to 2037 or later; each rule's own in sixteen years after that, 9998
+// the last; and sixteen seconds of each zone at which nothing has to happen.
+//
+// AT EACH, AND THE SECOND BEFORE IT: the offset, daylight time, the abbreviation's bytes and
+// `zone_at`'s whole answer, with its wall reading taken back to seconds. Where the offset has
+// no seconds, the moment is written by `to_rfc3339_offset` and read back: V-5 asks for a
+// zone's changes in the round trip, and these are all of them.
+//
+// AND BOTH EDGES (Z-14 to Z-16): the reading before the ones a change doubles or skips, the
+// first and the last of those, and the one after, each by the four functions of Z-16. What is
+// wanted of them is worked out here from the corpus's two offsets, and the generator held
+// `zoneinfo`'s own moments of the same four readings to the same sums.
+//
+// THE COUNT IS THE EVIDENCE (V-16): N is the rows asked of, and
+// `tools/gen_zone_oracle.py --count` counts them from the release.
+//
+// WHAT IT CANNOT SEE is a fault of `zic`'s, which both sides read by (TM-289).
+//
+// EXIT CODES, clear of every arm code (V-1j): 9 no zone's rows were asked of; 10 a name was
+// not found; 11 the offset is wrong; 12 daylight time is; 13 the abbreviation is; 14 `zone_at`
+// refused; 15 its offset or its timestamp is another; 16 its wall reading is; 17, 18 and 19
+// its text in RFC 3339 was refused when written, or when read, or is read as another reading
+// or offset; 41 and 21 `zoned_earlier` refused, or is wrong; 42 and 22 `zoned_later`; 43 and
+// 23 `zoned_compatible`; 44 and 24 `zoned_strict`, of a reading with one moment; 25 it answered
+// one with two or none; 26 and 27 by another error, or with the wrong fault; 31 the corpus is
+// not in order; 50, 51 and 52 the `swept` line could not be built, could not be written, or was
+// written short.
+mod:every_zone_change;
+
+use "../../../src/lib.npk".*;
+use "../../fixtures/zone/zone_oracle.npk".*;
+
+// A moment written with its offset in RFC 3339 and read back, where that can spell the
+// offset.
+func:reads_back = int32(int64:t, int64:off, Bytes->:sink) never fails {
+    if (off % 60i64 != 0i64) { pass 0i32; }
+    Timestamp:ts = timestamp_of(t, 7i64) ?| #unreachable();
+    drop bytes_clear(sink);
+    Result<NIL>:w = to_rfc3339_offset(ts, off, sink);
+    if (w.is_error) { pass 17i32; }
+    ParseError:why = ParseError{ at: 0i64, expected: ParseExpect.EndOfInput };
+    Result<Parsed>:p = parse_rfc3339(raw bytes_view(sink), @why);
+    if (p.is_error) { pass 18i32; }
+    Timestamp:back = civil_to_utc(p.value.civil) ?| #unreachable();
+    if (back.secs != t + off || back.nanos != 7u32) { pass 19i32; }
+    if (p.value.offset_secs != (off =>! int32)) { pass 19i32; }
+    pass 0i32;
+};
+
+// The clocks at second `t` against what the corpus says of it: the offset, daylight time, the
+// abbreviation, and the whole of `zone_at`. 0, or the code of what was wrong.
+func:held = int32(ZoneId:z, int64:t, int64:row, Bytes->:sink) never fails {
+    int64:n = (ORACLE_ROW[row] => int64);
+    if (n >= 1000i64) { n = n - 1000i64; }
+    OracleSays:want = ORACLE_SAYS[n];
+    int64:off = (want.offset_secs => int64);
+    Timestamp:ts = timestamp_of(t, 7i64) ?| #unreachable();
+    if (raw zone_offset_at(z, ts) != off) { pass 11i32; }
+    if (raw zone_is_dst_at(z, ts) != (want.is_dst != 0u8)) { pass 12i32; }
+    drop bytes_clear(sink);
+    drop zone_abbr_at(z, ts, sink);
+    string:abbr = raw oracle_abbr(want.abbr => int64);
+    fixed uint8[]:a = string_bytes(abbr);
+    fixed uint8[]:b = raw bytes_view(sink);
+    if (a.len != b.len) { pass 13i32; }
+    for (int64:i in 0i64...a.len) { if (a[i] != b[i]) { pass 13i32; } }
+    Result<ZonedDateTime>:r = zone_at(ts, z);
+    if (r.is_error) { pass 14i32; }
+    ZonedDateTime:d = r.value;
+    if (d.offset_secs != want.offset_secs) { pass 15i32; }
+    if (d.timestamp.secs != t || d.timestamp.nanos != 7u32) { pass 15i32; }
+    Timestamp:wall = civil_to_utc(d.civil) ?| #unreachable();
+    if (wall.secs != t + off || wall.nanos != 7u32) { pass 16i32; }
+    pass 0i32;
+};
+
+// The four answers for the reading `wall`: it has the moments `first` and `last`, which are
+// one where the clocks did nothing there. `gap` says it has none.
+func:resolved = int32(ZoneId:z, int64:wall, int64:first, int64:last, bool:gap) never fails {
+    Timestamp:w = timestamp_of(wall, 9i64) ?| #unreachable();
+    CivilDateTime:c = raw timestamp_to_utc(w);
+    // In a gap the clock before gives the later moment, so the two change places.
+    int64:low = first;
+    int64:high = last;
+    if (gap) { low = last; high = first; }
+    Result<ZonedDateTime>:e = zoned_earlier(c, z);
+    if (e.is_error) { pass 41i32; }
+    if (e.value.timestamp.secs != low || e.value.timestamp.nanos != 9u32) { pass 21i32; }
+    Result<ZonedDateTime>:l = zoned_later(c, z);
+    if (l.is_error) { pass 42i32; }
+    if (l.value.timestamp.secs != high) { pass 22i32; }
+    Result<ZonedDateTime>:m = zoned_compatible(c, z);
+    if (m.is_error) { pass 43i32; }
+    if (m.value.timestamp.secs != first) { pass 23i32; }
+    ZoneFault:why = ZoneFault.Unknown;
+    Result<ZonedDateTime>:s = zoned_strict(c, z, @why);
+    if (first == last) {
+        if (s.is_error) { pass 44i32; }
+        if (s.value.timestamp.secs != first || why != ZoneFault.Unknown) { pass 24i32; }
+        pass 0i32;
+    }
+    if (!s.is_error) { pass 25i32; }
+    if (s.err != ETimeZone) { pass 26i32; }
+    if (gap) { if (why != ZoneFault.Nonexistent) { pass 27i32; } }
+    else { if (why != ZoneFault.Ambiguous) { pass 27i32; } }
+    pass 0i32;
+};
+
+func:offset_of = int64(int64:row) never fails {
+    int64:n = (ORACLE_ROW[row] => int64);
+    if (n >= 1000i64) { n = n - 1000i64; }
+    pass (ORACLE_SAYS[n].offset_secs => int64);
+};
+
+func:main = int32(cstring[]:argv) {
+    int64:count = 0i64;
+    Bytes:sink = raw bytes_init(16i64);
+    for (int64:k in 0i64...ORACLE_ZONES.len) {
+        string:name = raw oracle_name(k);
+        Result<ZoneId>:r = zone_by_name(name);
+        if (r.is_error) { exit 10i32; }
+        ZoneId:z = r.value;
+        int64:first = (ORACLE_ZONES[k].first => int64);
+        int64:n = (ORACLE_ZONES[k].count => int64);
+        for (int64:i in (first + 1i64)...(first + n)) {
+            int64:t = ORACLE_AT[i];
+            if (t <= ORACLE_AT[i - 1i64]) { exit 31i32; }
+            int32:bad = raw held(z, t - 1i64, i - 1i64, @sink);
+            if (bad != 0i32) { exit bad; }
+            bad = raw held(z, t, i, @sink);
+            if (bad != 0i32) { exit bad; }
+            int64:was = raw offset_of(i - 1i64);
+            int64:now = raw offset_of(i);
+            bad = raw reads_back(t - 1i64, was, @sink);
+            if (bad != 0i32) { exit bad; }
+            bad = raw reads_back(t, now, @sink);
+            if (bad != 0i32) { exit bad; }
+            int64:low = t + was;
+            int64:high = t + now;
+            if (now < was) { low = t + now; high = t + was; }
+            if (ORACLE_ROW[i] < 1000u16) {
+                bad = raw resolved(z, low - 1i64, (low - 1i64) - was, (low - 1i64) - was, false);
+                if (bad != 0i32) { exit bad; }
+                bad = raw resolved(z, high, high - now, high - now, false);
+                if (bad != 0i32) { exit bad; }
+            }
+            if (was != now) {
+                bad = raw resolved(z, low, low - was, low - now, now > was);
+                if (bad != 0i32) { exit bad; }
+                int64:end_w = high - 1i64;
+                bad = raw resolved(z, end_w, end_w - was, end_w - now, now > was);
+                if (bad != 0i32) { exit bad; }
+            }
+            count = count + 1i64;
+        }
+    }
+    if (count == 0i64) { exit 9i32; }
+    int32:said = raw say_swept(count);
+    if (said != 0i32) { exit said; }
+    exit 0i32;
+};
+
+// `swept <count>` and a newline, on stdout, exactly once: `every_day_number.npk`'s helper.
+func:say_swept = int32(int64:count) never fails {
+    string:digits = int_to_string(count);
+    string:head = string_concat("swept ", digits);
+    string:line = string_concat(head, "\n");
+    Result<cstring>:c = to_cstring(line);
+    if (c.is_error) { pass 50i32; }
+    cstring:s = move(c.value);         // a `cstring` is move-only (TM-208)
+    Result<int64>:w = sys(1i64, 1i64, s.ptr, s.len);
+    if (w.is_error) { pass 51i32; }
+    if (w.value != s.len) { pass 52i32; }
+    pass 0i32;
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)     { exit 87i32; },
+        (ETimeZone)      { exit 85i32; },
+        (ETimeParse)     { exit 86i32; },
+        (HeapBadRequest) { exit 91i32; },
+        (HeapOom)        { exit 92i32; },
+        (IntOverflow)    { exit 93i32; },
+        (DivByZero)      { exit 97i32; },
+        (DivOverflow)    { exit 98i32; },
+        (OutOfBounds)    { exit 94i32; },
+        (Unreachable)    { exit 95i32; },
+        (WildLeak)       { exit 96i32; },
+        (LimitViolated)  { exit 109i32; },
+        (StackExhausted) { exit 106i32; },
+        (MachineFault)   { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (*)              { exit 99i32; }
+    }
+    exit 9i32;
+};

@@ -10176,3 +10176,111 @@ the first check holds.*
 
 **What neither sees**: an error of `zic`'s. Cycle 0.6's cross-oracle reads the same TZif files, so
 it will not either. What was done about it once is TM-289's second reader.
+
+### TM-293 — a zone is a row of the table or an offset, and nothing else is one
+
+**2027-01-01, cycle 0.6.** `ZONE_MODEL.md` Z-9, Z-13, Z-19, Z-20; S-17.
+
+**The decision.** *`ZoneId` is two sealed numbers, a row of `ZONES` or a fixed offset.
+`zone_by_name` and `zone_fixed` make one, and `ZONE_UTC` is the offset of zero. Three functions ask
+a zone about a moment, and none of them can fail: `zone_offset_at`, `zone_is_dst_at` and
+`zone_abbr_at`. `zone_name` writes its name.*
+
+- **Two are equal when the name is the same, or the offset.** A zone and its alias are two, and so
+  are the zone named `UTC` and `ZONE_UTC`. Whether two zones answer alike is another question, and
+  its answer changes with a release.
+- **A fixed offset has no name**, so `zone_name` and `zone_abbr_at` write `UTC` for zero, and
+  otherwise the offset, `+05:30`, with its seconds if it has any. `zone_by_name` reads none of
+  these but `UTC`, and gives the table's zone of that name.
+- **A name is matched by its bytes**, in the case IANA writes it. `europe/london` is refused.
+- **Before a zone's first change** the answer is its first type, and nothing says so to the caller
+  (Z-13).
+
+*Alternatives declined:* **one row in the table for each fixed offset**: 129 601 of them. **Case
+set aside in names**, which `zoneinfo` does not do either, and which could be added later.
+
+### TM-294 — `ZonedDateTime`'s moment is its field `timestamp`
+
+**2027-01-01, cycle 0.6.** `TIME_MODEL.md` §6, M-14. Settles the field's name, which
+`GLOSSARY.md`'s note of cycle 0.2.4 left to this cycle.
+
+**The decision.** *The four fields are `timestamp`, `civil`, `offset_secs` and `zone`, each sealed.*
+The specification had `instant`. `Instant` is the type that holds a reading of a clock and is no
+point in time, so the field of that name would have held the one thing an `Instant` is not.
+
+**M-14 holds because nothing else can be built.** `zone_at` is the one place a `ZonedDateTime` is
+made, from a moment and a zone, and the other three fields are worked out there. The four functions
+of Z-16 find a moment and call it. No operation changes one before cycle 0.7.
+
+### TM-295 — what the four functions answer, said exactly
+
+**2027-01-01, cycle 0.6.** Z-14 to Z-16, M-15.
+
+**The decision.** *Every moment whose reading is the one asked for is looked for, in the 36 hours it
+could be in. With one, all four give it. With more, `zoned_earlier` and `zoned_compatible` give the
+first and `zoned_later` the last. With none because clocks went past it, there is a moment by the
+clock before the gap and one by the clock after: `zoned_earlier` gives the second of these, which is
+before the gap, and `zoned_later` and `zoned_compatible` the first, which is after it.*
+
+- **So in a gap `zoned_earlier` moves the reading back by the gap's width**, as `zoned_compatible`
+  moves it forward. Z-16 said "the instant before the gap", which could also be read as the last
+  second before it. This is what Temporal's `earlier` and Python's `fold=1` do.
+- **A reading whose moment is outside the calendar fails `ETimeValue`**, and never `ETimeZone`: the
+  zone had nothing to do with it.
+- **`zoned_strict` says which through a pointer**, as a parser does (TM-283): `ZoneFault.Ambiguous`
+  or `Nonexistent`. `zone_by_name` has the one fault and says it by failing.
+
+*Alternatives declined:* **one function with the choice as an argument**: F-14's reason, and TM-020's.
+**The nearest change alone looked at**: it needs a rule for which is nearest, and looking at every
+one in the 36 hours does not. In release 2026f no zone has two that change anything within them: the
+closest are 95 hours 40 minutes apart (the separate checker's measurement), and it was the checker's
+tables, made up with changes a second apart, that tried this.
+
+### TM-296 — a layout can write a zone's name, and no layout reads one
+
+**2027-01-01, cycle 0.6.** `FORMAT_MODEL.md` F-3, F-6, F-7.
+
+**The decision.** *`format_zoned(ZonedDateTime, Layout->, Bytes->)` writes by a layout, `ZoneAbbr`
+and `ZoneName` with the rest. `layout_validate` stays false of a layout that has either.*
+
+- **An abbreviation is not read because it names no zone**: `IST` is India's time, Israel's and
+  Ireland's.
+- **A name is not read because `Parsed` has nowhere to put it.** A program that has a name beside a
+  time cuts it off and asks `zone_by_name`. A field for it can be added later.
+- **It has a walk of its own, and the other two functions call nothing of `zone`'s.**
+- **Every program that imports the library carries the tables, whatever it calls.** The emitted
+  module has them, and `llc` and `ld.lld` as `nitpick.toml` runs them drop nothing. Measured on
+  `tests/conformance/import.npk`, which calls nothing: 153 304 bytes at cycle 0.5 and 514 520 now,
+  at `-O2`. With `--function-sections`, `--data-sections` and `--gc-sections` the separate checker's
+  program that only writes dates was 68 640 bytes and had no table. Those flags are the program's
+  to choose, and this library's own build has not been moved to them.
+
+### TM-297 — the check on text lets a zone's name be held to the table's
+
+**2027-01-01, cycle 0.6.** F-5; amends TM-271 and TM-286.
+
+**The decision.** *In `src/zone/zone.npk` a text may be handed whole to `name_against`, and there a
+byte of it may be asked whether it is below or above `b`, which has to be `NAME_POOL[at + i]`, bound
+once and never written again. `name_against` takes the name and a row's number and nothing else, and
+answers a number.* A byte held to a literal is a finding there as anywhere. Ten plants in the
+self-check each miss one part of that. The first form of the rule let `b` be changed by `-=` and a
+sink stand beside the name, and the separate checker wrote a pattern reader that it passed.
+
+### TM-298 — cycle 0.6's gate is three sweeps and a corpus
+
+**2027-01-01, cycle 0.6.** Z-21 to Z-23; V-5, V-7.
+
+**The decision.** *`every_zone_row` asks the lookup for every row of the tables and for every change
+of a rule from 2020 to 2100 that is past its zone's last row. `every_zone_hour` takes each hour from 1970 to 2040 in eight zones to its reading
+and back. `every_zone_change` asks it what Python's `zoneinfo` says, of every name.*
+
+- **The corpus is every change the release's files list**, which is to 2037 or later, and each
+  rule's own in sixteen years after that, the last 9998: 30 457 seconds in 440 zones, at 171 of
+  which nothing changes, for a file lists those too. With 7 040 other moments it is a megabyte of
+  source, and `check_tables_regenerate` compares it.
+- **The edges are held to Python too.** The generator asks `zoneinfo` for both its moments of four
+  readings around each change, and refuses to write a corpus where they are not the ones the sweep
+  will ask for.
+- **Each of them is written and read back in RFC 3339** where the offset has no seconds, which is what V-5 asked of cycle 0.4 and
+  TM-287 left to this one.
+- **What none of them sees** is a fault of `zic`'s (TM-289).

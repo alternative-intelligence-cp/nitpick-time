@@ -1,0 +1,39 @@
+// expect-error: NITPICK-RESOLVE-002
+//
+// THERE IS NO WAY FROM A WALL READING TO A MOMENT THAT DOES NOT SAY WHICH (M-15,
+// `TIME_MODEL.md` §6; `ZONE_MODEL.md` Z-16; TM-020). The four functions are
+// `zoned_strict`, `zoned_earlier`, `zoned_later` and `zoned_compatible`, and a program that
+// writes the shorter name is told there is none. `tests/unit/zone_edges.npk` is the
+// control: the same call by each of the four.
+mod:probe25_zoned_no_default_refused;
+
+use "../../src/lib.npk".*;
+
+func:main = int32(cstring[]:_~argv) {
+    CivilDate:d = civil_date(2026i64, 10i64, 25i64) ?! ETimeValue;
+    CivilTime:t = civil_time(1i64, 30i64, 0i64, 0i64) ?! ETimeValue;
+    ZonedDateTime:z = zoned(CivilDateTime{ date: d, time: t }, ZONE_UTC) ?! ETimeZone;
+    exit z.offset_secs;
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)        { exit 87i32; },
+        (ETimeParse)        { exit 86i32; },
+        (ETimeZone)         { exit 85i32; },
+        (HeapBadRequest)    { exit 91i32; },
+        (HeapOom)           { exit 92i32; },
+        (IntOverflow)       { exit 93i32; },
+        (OutOfBounds)       { exit 94i32; },
+        (Unreachable)       { exit 95i32; },
+        (WildLeak)          { exit 96i32; },
+        (DivByZero)         { exit 97i32; },
+        (DivOverflow)       { exit 98i32; },
+        (StackExhausted)    { exit 106i32; },
+        (MachineFault)      { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (LimitViolated)     { exit 109i32; },
+        (*)                 { exit 99i32; }
+    }
+    exit 9i32;
+};

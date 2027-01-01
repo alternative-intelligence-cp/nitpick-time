@@ -1,0 +1,142 @@
+// expect-exit: 0
+// sweep-count: 58694
+//
+// EVERY ROW OF THE TABLES, BY THE LOOKUP (`ZONE_MODEL.md` Z-21). For each of the 598 rows of
+// `ZONES` and each of its transitions, the second before it has to give the type the row
+// above names, or the zone's first, and the second itself the type this one names. The rows
+// are read here straight out of the tables. And the name `zone_name` writes has to be the one
+// in the pool.
+//
+// AND EVERY CHANGE OF A ZONE'S RULE, which is no row (Z-11, TM-290), in the years from 2020 to
+// 2100 that are past its last transition. The seconds are worked out here another way than
+// the library's, by counting a month's days off one at a time with its calendar.
+//
+// THE FIRST AND THE LAST ROW OF A SLICE are where a search by halves goes wrong, and every
+// zone's are here.
+//
+// THE COUNT IS THE EVIDENCE (V-16): N is the transitions and the rules' changes.
+//
+// EXIT CODES, clear of every arm code (V-1j): 10 a name was not found; 15 it was written back as
+// another; 11 the second before a
+// transition is wrong; 12 the transition's own is; 13 the second before a rule's change is; 14
+// the change's own is; 50, 51 and 52 the `swept` line could not be built, could not be
+// written, or was written short.
+mod:every_zone_row;
+
+use "../../../src/lib.npk".*;
+use "../../../src/zone/rows.npk".*;
+use "../../../src/zone/tzdb.npk".*;
+
+// Is second `t` in a zone this offset, and this kind of time?
+func:says = bool(ZoneId:z, int64:t, int32:offset_secs, uint8:is_dst) never fails {
+    Timestamp:ts = timestamp_of(t, 0i64) ?| #unreachable();
+    if (raw zone_offset_at(z, ts) != (offset_secs => int64)) { pass false; }
+    pass (raw zone_is_dst_at(z, ts) == (is_dst != 0u8));
+};
+
+// The day number of a month's `week`-th `dow`, Sunday 0, or its last for a week of 5.
+func:day_of = int64(int64:year, uint8:month, uint8:week, uint8:dow) never fails {
+    int64:m = (month => int64);
+    int64:days = days_in_month(year, m) ?| #unreachable();
+    int64:seen = 0i64;
+    int64:best = 0i64;
+    for (int64:d in 1i64..days) {
+        CivilDate:c = civil_date(year, m, d) ?| #unreachable();
+        if (raw weekday_number_sunday_first(raw weekday(c)) == (dow => int64)) {
+            seen = seen + 1i64;
+            if (seen <= (week => int64)) { best = raw date_to_days(c); }
+        }
+    }
+    pass best;
+};
+
+func:main = int32(cstring[]:argv) {
+    int64:count = 0i64;
+    Bytes:name = raw bytes_init(40i64);
+    for (int64:k in 0i64...ZONES.len) {
+        ZoneEntry:e = ZONES[k];
+        drop bytes_clear(@name);
+        int64:at = (e.name_offset => int64);
+        for (int64:i in 0i64...(e.name_len => int64)) { drop bytes_push(@name, NAME_POOL[at + i]); }
+        string:text = raw bytes_take(@name);
+        Result<ZoneId>:r = zone_by_name(text);
+        if (r.is_error) { exit 10i32; }
+        ZoneId:z = r.value;
+        drop bytes_clear(@name);
+        drop zone_name(z, @name);
+        if (raw bytes_len(@name) != (e.name_len => int64)) { exit 15i32; }
+        string:back = raw bytes_take(@name);
+        for (int64:i in 0i64...(e.name_len => int64)) {
+            if (string_bytes(back)[i] != NAME_POOL[at + i]) { exit 15i32; }
+        }
+        ZoneType:was = TYPES[(e.type_first => int64)];
+        int64:last = -9999999999i64;
+        for (int64:i in 0i64...(e.trans_count => int64)) {
+            ZoneTransition:t = TRANSITIONS[(e.trans_first => int64) + i];
+            ZoneType:now = TYPES[(e.type_first => int64) + (t.type_index => int64)];
+            if (!(raw says(z, t.at_utc - 1i64, was.offset_secs, was.is_dst))) { exit 11i32; }
+            if (!(raw says(z, t.at_utc, now.offset_secs, now.is_dst))) { exit 12i32; }
+            was = now;
+            last = t.at_utc;
+            count = count + 1i64;
+        }
+        PosixRule:p = POSIX_RULES[(e.posix_rule => int64)];
+        if (p.has_dst != 0u8) {
+            for (int64:y in 2020i64..2100i64) {
+                int64:on_at = (raw day_of(y, p.start_month, p.start_week, p.start_dow) * 86400i64)
+                              + (p.start_secs => int64) - (p.std_offset_secs => int64);
+                int64:off_at = (raw day_of(y, p.end_month, p.end_week, p.end_dow) * 86400i64)
+                               + (p.end_secs => int64) - (p.dst_offset_secs => int64);
+                if (on_at > last) {
+                    if (!(raw says(z, on_at - 1i64, p.std_offset_secs, 0u8))) { exit 13i32; }
+                    if (!(raw says(z, on_at, p.dst_offset_secs, 1u8))) { exit 14i32; }
+                    count = count + 1i64;
+                }
+                if (off_at > last) {
+                    if (!(raw says(z, off_at - 1i64, p.dst_offset_secs, 1u8))) { exit 13i32; }
+                    if (!(raw says(z, off_at, p.std_offset_secs, 0u8))) { exit 14i32; }
+                    count = count + 1i64;
+                }
+            }
+        }
+    }
+    int32:said = raw say_swept(count);
+    if (said != 0i32) { exit said; }
+    exit 0i32;
+};
+
+// `swept <count>` and a newline, on stdout, exactly once: `every_day_number.npk`'s helper.
+func:say_swept = int32(int64:count) never fails {
+    string:digits = int_to_string(count);
+    string:head = string_concat("swept ", digits);
+    string:line = string_concat(head, "\n");
+    Result<cstring>:c = to_cstring(line);
+    if (c.is_error) { pass 50i32; }
+    cstring:s = move(c.value);         // a `cstring` is move-only (TM-208)
+    Result<int64>:w = sys(1i64, 1i64, s.ptr, s.len);
+    if (w.is_error) { pass 51i32; }
+    if (w.value != s.len) { pass 52i32; }
+    pass 0i32;
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)     { exit 87i32; },
+        (ETimeZone)      { exit 85i32; },
+        (ETimeParse)     { exit 86i32; },
+        (HeapBadRequest) { exit 91i32; },
+        (HeapOom)        { exit 92i32; },
+        (IntOverflow)    { exit 93i32; },
+        (DivByZero)      { exit 97i32; },
+        (DivOverflow)    { exit 98i32; },
+        (OutOfBounds)    { exit 94i32; },
+        (Unreachable)    { exit 95i32; },
+        (WildLeak)       { exit 96i32; },
+        (LimitViolated)  { exit 109i32; },
+        (StackExhausted) { exit 106i32; },
+        (MachineFault)   { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (*)              { exit 99i32; }
+    }
+    exit 9i32;
+};

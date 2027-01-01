@@ -70,8 +70,8 @@ running unlisted since cycle 0.0.6)*:
   a code named once for two sites and three times for two (TM-210). Case 6,
   a generated table with one line edited by hand, was pending until cycle 0.5 wrote the
   generator, and is planted since (TM-292).
-- **One hundred and eighty-two planted violations across the tree checks since
-  cycle 0.5** (one hundred and forty-one from cycle 0.4.2, one hundred and thirty-five from cycle 0.4.1, one hundred and twenty-eight from cycle 0.4.0, one hundred and nineteen from cycle 0.3.3, one hundred and
+- **One hundred and ninety-two planted violations across the tree checks since
+  cycle 0.6** (one hundred and eighty-two from cycle 0.5, one hundred and forty-one from cycle 0.4.2, one hundred and thirty-five from cycle 0.4.1, one hundred and twenty-eight from cycle 0.4.0, one hundred and nineteen from cycle 0.3.3, one hundred and
   sixteen from cycle 0.3.2, one hundred and
   twelve from cycle 0.3.1, one hundred and six after its first step,
   ninety-five from
@@ -208,7 +208,8 @@ against the summary line rather than left to review.
   civil reading since 0.2.2, and the `Duration` interop since 0.2.3 — and
   about `src/host/`'s clocks since 0.3.0, and `src/fmt/`'s layout type since
   0.4.0, its printer since 0.4.1 and its parsers since 0.4.2, and about `src/zone/`'s
-  tables since 0.5, in which nothing looks a zone up yet. *(It said that `src/zone/` is a
+  tables since 0.5 and its lookup and zoned time since 0.6. *(It said that nothing looks a zone
+  up until cycle 0.6, that `src/zone/` is a
   placeholder until cycle 0.5, that
   nothing reads a time out of a text until cycle 0.4.2, two placeholders until cycle 0.4.0, three until cycle 0.3.0,
   "a timestamp to a date" too until cycle 0.2.2, and four placeholders until
@@ -677,6 +678,14 @@ IR is **900 689 B**: `ntime_tzdb_version` and what it reaches. The tables are in
 until the lookup imports them. Parse over 201 files, `143 + 56 + 2`. Library + repro + suite at
 **138** (**68 probe**, **53 unit**, **10 sweep**, **6 golden**, and the conformance member).
 `177 = 39 + 138`, case 6 having been counted while it was pending. A full invocation about 215 s, 7 of them the three generators.
+
+**At cycle 0.6, the same pin, 185 units**: zoned time's three units, `zone_lookup`,
+`zone_edges` and `format_zoned`, and its three sweeps, `every_zone_change`, `every_zone_row`
+and `every_zone_hour` (TM-298), and two probes, `probe25` and `probe25b`. The library's IR
+is **2 280 919 B**, most of the growth the zone tables, which every program that imports
+the library carries now (TM-296). Parse over 210 files, `150 + 58 + 2`. Library + repro + suite at **146** (**70 probe**, **56 unit**, **13
+sweep**, **6 golden**, and the conformance member). `185 = 39 + 146`. A full invocation about
+360 s where 0.5's was about 230, 7 of them the four generators.
 
 The floor under all of it is still TM-117's: every root re-emits the prelude,
 so a `npkc` invocation on anything that compiles costs a fixed amount and the

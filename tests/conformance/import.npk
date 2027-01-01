@@ -40,10 +40,24 @@ func:main = int32(cstring[]:_~argv) {
     exit 0i32;
 };
 
-// THE MOVE PREDICTED BY THIS COMMENT HAS HAPPENED FIVE TIMES NOW -- AT CYCLE
-// 0.0.4, AT 0.1.0, AT 0.1.0b, AT 0.1.0c AND AT 0.4.2 -- AND EVERY PREVIOUS TEXT
+// THE MOVE PREDICTED BY THIS COMMENT HAS HAPPENED SIX TIMES NOW -- AT CYCLE
+// 0.0.4, AT 0.1.0, AT 0.1.0b, AT 0.1.0c, AT 0.4.2 AND AT 0.6.0 -- AND EVERY PREVIOUS TEXT
 // IS KEPT SO THE WHOLE BEFORE-AND-AFTER IS ONE READ. (It said THREE until 0.1.0c,
-// and FOUR until 0.4.2.)
+// FOUR until 0.4.2 and FIVE until 0.6.0.)
+//
+// ===========================================================================
+// CYCLE 0.6.0: FIFTEEN, AND THE NEW ARM IS THE THIRD IDENTITY AND THE LAST
+// ===========================================================================
+//
+// `src/zone/` declares `ETimeZone`, the third of the three identities the library is
+// allowed (TM-017, S-1). This file went red, with every other root that imports the
+// umbrella, `NITPICK-REACH-002` naming one arm. **The bill is now FIFTEEN:**
+//
+//     15 = 14 (the cycle-0.4.2 bill below, unchanged)
+//        + 1 zone.ETimeZone     -- the `fail` sites in `zone_by_name` and
+//                                  `zoned_strict`; this repository's tests give it 85
+//
+// The lookup divides, indexes and loops like the rest, and added no arm for it.
 //
 // ===========================================================================
 // CYCLE 0.4.2: FOURTEEN, AND THE NEW ARM IS THE SECOND IDENTITY
@@ -185,6 +199,7 @@ func:failsafe = int32(Error:e) {
         (DivOverflow)    { exit 98i32; },
         (ETimeValue)     { exit 87i32; },
         (ETimeParse)     { exit 86i32; },
+        (ETimeZone)      { exit 85i32; },
         (StackExhausted) { exit 106i32; },
         (MachineFault)   { exit 107i32; },
         (DecreasesViolated) { exit 108i32; },

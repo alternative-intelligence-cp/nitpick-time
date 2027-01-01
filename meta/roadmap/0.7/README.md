@@ -70,17 +70,17 @@ spelling and `check_wide_types` its emission (TM-246, TM-251).)*
 - [x] **units above `day` refused for rounding** (N-19), with a rejection test — *`probe26c`: it does not compile*
 
 ### 0.7.4 — the consumers
-*(2027-01-01: not started. Both programs belong in `nitpick-posix` (TM-103), which nobody has asked
-this workstream to write in. It is the last gate's to say who writes them and when.)*
+*(2027-01-01: done, [`0.7.4.md`](0.7.4.md). The programs belong in `nitpick-posix` (TM-103), which is
+not this workstream's to write in, so they are handed on and not committed here.)*
 
 - [x] Q-4 decided and recorded — *TM-103, TM-104*
-- [ ] a `date`-equivalent CLI: parse and format in every supported format, convert between zones, arithmetic on the command line
-- [ ] a small scheduler: "the next N occurrences of this rule in this zone", which is the program that meets every DST edge in anger
-- [ ] **written without changing the library**, so every friction is recorded rather than smoothed over as it appears
-- [ ] every awkwardness written down as it is met, numbered, with the line that caused it
-- [ ] each finding triaged: **defect** (the library is wrong), **gap** (a consumer reasonably needs something absent), or **cost** (the library is right and this is what the design costs)
-- [ ] every `cost` written into the documentation, because an accepted cost nobody warned about is a defect in the documentation
-- [ ] the defects fixed with regression tests; the gaps either closed here or recorded as post-1.0
+- [x] a `date`-equivalent CLI: parse and format in every supported format, convert between zones, arithmetic on the command line — *as handed on*
+- [x] a small scheduler: "the next N occurrences of this rule in this zone", which is the program that meets every DST edge in anger — *as handed on; 18 000 of its commands agree with Python*
+- [x] **written without changing the library**, so every friction is recorded rather than smoothed over as it appears — *and by a session that had not worked on it*
+- [x] every awkwardness written down as it is met, numbered, with the line that caused it — *29*
+- [x] each finding triaged: **defect** (the library is wrong), **gap** (a consumer reasonably needs something absent), or **cost** (the library is right and this is what the design costs) — *`0.7.4.md` §2*
+- [x] every `cost` written into the documentation, because an accepted cost nobody warned about is a defect in the documentation
+- [x] the defects fixed with regression tests; the gaps either closed here or recorded as post-1.0 — *TM-306 … TM-313; O-X13 and O-X8 have the rest*
 
 ## Gate
 
@@ -104,8 +104,9 @@ findings list.
 
 Choices made on the way that a reviewer may want to confirm or change, kept as cycle 0.4's are.
 
-1. **0.7.4's two programs are not written.** They belong in another repository, and its item says
-   the library must not change while they are written, so they wait for a word on both.
+1. **0.7.4's two programs are written and not committed here.** They belong in `nitpick-posix`, and
+   who puts them there and when is for the gate to say. They were written before the library was
+   changed for what they found, and still have their own ways round it.
 2. **The names**: `date_add`, `civil_add` and `zoned_add`, where the specification had `period_add`
    (TM-299); `DateUnit`, `TimeUnit` and `ZoneChoice`, which it had no names for.
 3. **The nanosecond step has no wide integer**, where §5's table had marked one (TM-299).
@@ -114,5 +115,12 @@ Choices made on the way that a reviewer may want to confirm or change, kept as c
 6. **`period_between` stops at eleven months**, and leaves up to 31 days (TM-300).
 7. **A span that goes both ways is written with a minus at each part that goes back** (TM-304). Some
    readers of ISO 8601 know only the one in front.
-8. **Twenty-five new public names.**
+8. **Thirty-five new public names**, ten of them 0.7.4's (TM-306).
 9. **The steps 0.7.0 to 0.7.3 are one commit**, as 0.5's and 0.6's were.
+10. **Two things that could only be changed before 1.0 were left as they are.** `zone_at(t, z)` has the
+    moment first where `zone_offset_at(z, t)` and its two fellows have the zone; the compiler refuses a
+    mistake. And `timestamp_since(later, earlier)` is the other way round from every `_until`, which it
+    cannot refuse, since the two have one type; `SPAN_MODEL.md` N-15 warns of it (0.7.4's findings 4 and 26).
+11. **`ParseExpect` has two more kinds and `FmtPart` five more parts** (TM-310, TM-311), which after
+    1.0 would break a `pick` that names them all.
+12. **O-X8 is still open**, and is what the first outside program felt most of what is left.

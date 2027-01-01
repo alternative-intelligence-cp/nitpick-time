@@ -401,6 +401,24 @@ pub func:timestamp_since = Duration(Timestamp:later, Timestamp:earlier) {
 #[derive(Eq, Clone, Debug, Copy)]
 pub struct:Period = { int32:years; int32:months; int32:days; int64:ns; };
 
+// One part of a span, and none of the others. `date_add(d, raw period_months(3i32))`.
+pub func:period_years = Period(int32:n) never fails {
+    pass Period{ years: n, months: 0i32, days: 0i32, ns: 0i64 };
+};
+
+pub func:period_months = Period(int32:n) never fails {
+    pass Period{ years: 0i32, months: n, days: 0i32, ns: 0i64 };
+};
+
+pub func:period_days = Period(int32:n) never fails {
+    pass Period{ years: 0i32, months: 0i32, days: n, ns: 0i64 };
+};
+
+// An exact span as the exact part of one. Nothing of it becomes a day: 24 hours stay hours.
+pub func:period_from_duration = Period(Duration:d) never fails {
+    pass Period{ years: 0i32, months: 0i32, days: 0i32, ns: d.ns };
+};
+
 fixed int64:INT32_LEAST = -2147483648i64;
 fixed int64:INT32_MOST = 2147483647i64;
 fixed int64:NANOS_PER_DAY = 86400000000000i64;
@@ -419,6 +437,29 @@ pub func:period_neg = Period(Period:p) {
     int32:m = relay narrow32(0i64 - (p.months => int64));
     int32:d = relay narrow32(0i64 - (p.days => int64));
     pass Period{ years: y, months: m, days: d, ns: 0i64 - p.ns };
+};
+
+// A span so many times over: every part of it. Fails `ETimeValue` where a part does not fit.
+//
+// THIS IS HOW TO REPEAT A STEP. The n-th of a series is its FIRST and n steps at once, never
+// the one before it and a step: 31 January 2026 and a month, and a month, is 28 March, and 31
+// January and two months is 31 March (N-10). In a zone it is the clocks as well: where half
+// past two was skipped one day, a day after what stood in for it is not half past two.
+pub func:period_times = Period(Period:p, int64:n) {
+    int64:y = relay times_within(p.years => int64, n, INT32_LEAST, INT32_MOST);
+    int64:m = relay times_within(p.months => int64, n, INT32_LEAST, INT32_MOST);
+    int64:d = relay times_within(p.days => int64, n, INT32_LEAST, INT32_MOST);
+    int64:ns = relay times_within(p.ns, n, NTIME_DURATION_NS_MIN, NTIME_DURATION_NS_MAX);
+    pass Period{ years: y =>! int32, months: m =>! int32, days: d =>! int32, ns: ns };
+};
+
+// A number so many times over, where the two bounds hold it.
+func:times_within = int64(int64:v, int64:n, int64:least, int64:most) {
+    int128:all = (v => int128) * (n => int128);
+    if (all < (least => int128)) { fail ETimeValue; }              // ValueFault.Overflow
+    if (all > (most => int128)) { fail ETimeValue; }               // ValueFault.Overflow
+    // `prove(all >= (least => int128) && all <= (most => int128));` -- P-5
+    pass all =>! int64;
 };
 
 // Twelve months carried as a year: 14 months is a year and 2, and a year less a month is 11.
@@ -552,11 +593,10 @@ pub func:date_until = Period(CivilDate:a, CivilDate:b, DateUnit:by) never fails 
     pass raw whole_of(n, by, raw date_to_days(b) - raw date_to_days(at), 0i64);
 };
 
-// The same of two points in time, by their readings in UTC: whole units, then whole days, and
-// the time that is left.
-pub func:timestamp_until = Period(Timestamp:a, Timestamp:b, DateUnit:by) never fails {
-    CivilDateTime:from = raw timestamp_to_utc(a);
-    CivilDateTime:to = raw timestamp_to_utc(b);
+// The same of two readings, on a calendar where every day has 24 hours: whole units, then whole
+// days, and the time that is left. `civil_add(a, raw civil_until(a, b, by))` is `b`, always. For
+// two readings in a zone it is `zoned_until` that knows better.
+pub func:civil_until = Period(CivilDateTime:from, CivilDateTime:to, DateUnit:by) never fails {
     int64:left = raw nanos_of_day(to.time) - raw nanos_of_day(from.time);
     int64:n = 0i64;
     int64:per = raw per_of(by);
@@ -566,6 +606,15 @@ pub func:timestamp_until = Period(Timestamp:a, Timestamp:b, DateUnit:by) never f
     if (days > 0i64 && left < 0i64) { days = days - 1i64; left = left + NANOS_PER_DAY; }
     if (days < 0i64 && left > 0i64) { days = days + 1i64; left = left - NANOS_PER_DAY; }
     pass raw whole_of(n, by, days, left);
+};
+
+// The same of two points in time, by their readings in UTC, so the days are UTC's too. From
+// midnight in London on 1 March 2026 to midnight on 1 April, with the clocks going forward
+// between, it is 30 days and 23 hours: `zoned_until` is the one that says a month.
+// `timestamp_since` is the exact distance, and takes the two THE OTHER WAY ROUND, the later
+// first.
+pub func:timestamp_until = Period(Timestamp:a, Timestamp:b, DateUnit:by) never fails {
+    pass raw civil_until(raw timestamp_to_utc(a), raw timestamp_to_utc(b), by);
 };
 
 // HOW OLD, IN YEARS, MONTHS AND DAYS: the most years that fit, then the most months, then days.

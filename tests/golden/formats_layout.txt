@@ -29,6 +29,11 @@ OffsetOrZ: [+18:00]
 ZoneAbbr: refused
 ZoneName: refused
 UnixSecs: [-377705116800]
+Month: [1]
+Day: [1]
+Hour24: [18]
+Hour12: [6]
+AmPmSmall: [pm]
 -- and not
 OffsetColon: refused
 OffsetCompact: refused
@@ -68,6 +73,11 @@ OffsetOrZ: [-18:00]
 ZoneAbbr: refused
 ZoneName: refused
 UnixSecs: [253402300799]
+Month: [12]
+Day: [31]
+Hour24: [5]
+Hour12: [5]
+AmPmSmall: [am]
 -- and not
 OffsetColon: refused
 OffsetCompact: refused
@@ -111,6 +121,11 @@ OffsetOrZ: [Z]
 ZoneAbbr: refused
 ZoneName: refused
 UnixSecs: [0]
+Month: [1]
+Day: [1]
+Hour24: [0]
+Hour12: [12]
+AmPmSmall: [am]
 -- and not
 OffsetColon: refused
 OffsetCompact: refused
@@ -150,6 +165,11 @@ OffsetOrZ: [Z]
 ZoneAbbr: refused
 ZoneName: refused
 UnixSecs: [-1]
+Month: [12]
+Day: [31]
+Hour24: [23]
+Hour12: [11]
+AmPmSmall: [pm]
 -- and not
 OffsetColon: refused
 OffsetCompact: refused
@@ -189,6 +209,11 @@ OffsetOrZ: [+05:30]
 ZoneAbbr: refused
 ZoneName: refused
 UnixSecs: [1788444300]
+Month: [9]
+Day: [3]
+Hour24: [19]
+Hour12: [7]
+AmPmSmall: [pm]
 -- and not
 OffsetColon: refused
 OffsetCompact: refused
@@ -228,6 +253,11 @@ OffsetOrZ: [-03:30]
 ZoneAbbr: refused
 ZoneName: refused
 UnixSecs: [1709210096]
+Month: [2]
+Day: [29]
+Hour24: [9]
+Hour12: [9]
+AmPmSmall: [am]
 -- and not
 OffsetColon: refused
 OffsetCompact: refused
@@ -267,6 +297,11 @@ OffsetOrZ: [Z]
 ZoneAbbr: refused
 ZoneName: refused
 UnixSecs: [-62167219201]
+Month: [12]
+Day: [31]
+Hour24: [23]
+Hour12: [11]
+AmPmSmall: [pm]
 -- and not
 OffsetColon: refused
 OffsetCompact: refused
@@ -306,6 +341,11 @@ OffsetOrZ: [Z]
 ZoneAbbr: refused
 ZoneName: refused
 UnixSecs: [-62167219200]
+Month: [1]
+Day: [1]
+Hour24: [0]
+Hour12: [12]
+AmPmSmall: [am]
 -- and not
 OffsetColon: refused
 OffsetCompact: refused
@@ -345,6 +385,11 @@ OffsetOrZ: [Z]
 ZoneAbbr: refused
 ZoneName: refused
 UnixSecs: [-62135596800]
+Month: [1]
+Day: [1]
+Hour24: [0]
+Hour12: [12]
+AmPmSmall: [am]
 -- and not
 OffsetColon: refused
 OffsetCompact: refused
@@ -384,6 +429,11 @@ OffsetOrZ: [Z]
 ZoneAbbr: refused
 ZoneName: refused
 UnixSecs: [-2208988801]
+Month: [12]
+Day: [31]
+Hour24: [23]
+Hour12: [11]
+AmPmSmall: [pm]
 -- and not
 OffsetColon: refused
 OffsetCompact: refused
@@ -423,6 +473,11 @@ OffsetOrZ: [Z]
 ZoneAbbr: refused
 ZoneName: refused
 UnixSecs: [-2208988800]
+Month: [1]
+Day: [1]
+Hour24: [0]
+Hour12: [12]
+AmPmSmall: [am]
 -- and not
 OffsetColon: refused
 OffsetCompact: refused
@@ -462,6 +517,11 @@ OffsetOrZ: [-01:00]
 ZoneAbbr: refused
 ZoneName: refused
 UnixSecs: [-2208988800]
+Month: [12]
+Day: [31]
+Hour24: [23]
+Hour12: [11]
+AmPmSmall: [pm]
 -- and not
 OffsetColon: refused
 OffsetCompact: refused
@@ -501,6 +561,11 @@ OffsetOrZ: [+01:00]
 ZoneAbbr: refused
 ZoneName: refused
 UnixSecs: [-2208988801]
+Month: [1]
+Day: [1]
+Hour24: [0]
+Hour12: [12]
+AmPmSmall: [am]
 -- and not
 OffsetColon: refused
 OffsetCompact: refused
@@ -540,6 +605,11 @@ OffsetOrZ: [-17:59]
 ZoneAbbr: refused
 ZoneName: refused
 UnixSecs: [1609502400]
+Month: [12]
+Day: [31]
+Hour24: [18]
+Hour12: [6]
+AmPmSmall: [pm]
 -- and not
 OffsetColon: refused
 OffsetCompact: refused
@@ -579,6 +649,11 @@ OffsetOrZ: [+17:59]
 ZoneAbbr: refused
 ZoneName: refused
 UnixSecs: [1356912000]
+Month: [12]
+Day: [31]
+Hour24: [17]
+Hour12: [5]
+AmPmSmall: [pm]
 -- and not
 OffsetColon: refused
 OffsetCompact: refused
@@ -618,6 +693,11 @@ OffsetOrZ: [-00:01]
 ZoneAbbr: refused
 ZoneName: refused
 UnixSecs: [951782400]
+Month: [2]
+Day: [28]
+Hour24: [23]
+Hour12: [11]
+AmPmSmall: [pm]
 -- and not
 OffsetColon: refused
 OffsetCompact: refused
@@ -657,6 +737,11 @@ OffsetOrZ: [+01:00]
 ZoneAbbr: refused
 ZoneName: refused
 UnixSecs: [1709204400]
+Month: [2]
+Day: [29]
+Hour24: [12]
+Hour12: [12]
+AmPmSmall: [pm]
 -- and not
 OffsetColon: refused
 OffsetCompact: refused
@@ -696,6 +781,11 @@ OffsetOrZ: [+01:00]
 ZoneAbbr: refused
 ZoneName: refused
 UnixSecs: [-62167219201]
+Month: [1]
+Day: [1]
+Hour24: [0]
+Hour12: [12]
+AmPmSmall: [am]
 -- and not
 OffsetColon: refused
 OffsetCompact: refused
@@ -735,6 +825,11 @@ OffsetOrZ: [Z]
 ZoneAbbr: refused
 ZoneName: refused
 UnixSecs: [1741525200]
+Month: [3]
+Day: [9]
+Hour24: [13]
+Hour12: [1]
+AmPmSmall: [pm]
 -- and not
 OffsetColon: refused
 OffsetCompact: refused
@@ -774,6 +869,11 @@ OffsetOrZ: [+00:15]
 ZoneAbbr: refused
 ZoneName: refused
 UnixSecs: [1775433600]
+Month: [4]
+Day: [6]
+Hour24: [0]
+Hour12: [12]
+AmPmSmall: [am]
 -- and not
 OffsetColon: refused
 OffsetCompact: refused
@@ -813,6 +913,11 @@ OffsetOrZ: [-00:15]
 ZoneAbbr: refused
 ZoneName: refused
 UnixSecs: [1715000000]
+Month: [5]
+Day: [6]
+Hour24: [12]
+Hour12: [12]
+AmPmSmall: [pm]
 -- and not
 OffsetColon: refused
 OffsetCompact: refused
@@ -852,6 +957,11 @@ OffsetOrZ: [+12:45]
 ZoneAbbr: refused
 ZoneName: refused
 UnixSecs: [1750000000]
+Month: [6]
+Day: [16]
+Hour24: [3]
+Hour12: [3]
+AmPmSmall: [am]
 -- and not
 OffsetColon: refused
 OffsetCompact: refused
@@ -891,6 +1001,11 @@ OffsetOrZ: [-12:00]
 ZoneAbbr: refused
 ZoneName: refused
 UnixSecs: [1784000000]
+Month: [7]
+Day: [13]
+Hour24: [15]
+Hour12: [3]
+AmPmSmall: [pm]
 -- and not
 OffsetColon: refused
 OffsetCompact: refused
@@ -930,6 +1045,11 @@ OffsetOrZ: [+14:00]
 ZoneAbbr: refused
 ZoneName: refused
 UnixSecs: [1755000000]
+Month: [8]
+Day: [13]
+Hour24: [2]
+Hour12: [2]
+AmPmSmall: [am]
 -- and not
 OffsetColon: refused
 OffsetCompact: refused
@@ -969,6 +1089,11 @@ OffsetOrZ: [+05:45]
 ZoneAbbr: refused
 ZoneName: refused
 UnixSecs: [1571000000]
+Month: [10]
+Day: [14]
+Hour24: [2]
+Hour12: [2]
+AmPmSmall: [am]
 -- and not
 OffsetColon: refused
 OffsetCompact: refused
@@ -1008,6 +1133,11 @@ OffsetOrZ: [-09:30]
 ZoneAbbr: refused
 ZoneName: refused
 UnixSecs: [1700000000]
+Month: [11]
+Day: [14]
+Hour24: [12]
+Hour12: [12]
+AmPmSmall: [pm]
 -- and not
 OffsetColon: refused
 OffsetCompact: refused
@@ -1047,6 +1177,11 @@ OffsetOrZ: refused
 ZoneAbbr: refused
 ZoneName: refused
 UnixSecs: [-3000000000]
+Month: [12]
+Day: [8]
+Hour24: [0]
+Hour12: [12]
+AmPmSmall: [am]
 -- and not
 OffsetColon: refused
 OffsetCompact: refused
@@ -1056,59 +1191,72 @@ ZoneName: refused
 UnixSecs: refused
 literals: [08 of December, 1874, day 342; 12 o'clock 42]
 == the hours of a day
-[00 is 12 AM]
-[01 is 01 AM]
-[02 is 02 AM]
-[03 is 03 AM]
-[04 is 04 AM]
-[05 is 05 AM]
-[06 is 06 AM]
-[07 is 07 AM]
-[08 is 08 AM]
-[09 is 09 AM]
-[10 is 10 AM]
-[11 is 11 AM]
-[12 is 12 PM]
-[13 is 01 PM]
-[14 is 02 PM]
-[15 is 03 PM]
-[16 is 04 PM]
-[17 is 05 PM]
-[18 is 06 PM]
-[19 is 07 PM]
-[20 is 08 PM]
-[21 is 09 PM]
-[22 is 10 PM]
-[23 is 11 PM]
+[00 is 12 AM, 0 is 12 am]
+[01 is 01 AM, 1 is 1 am]
+[02 is 02 AM, 2 is 2 am]
+[03 is 03 AM, 3 is 3 am]
+[04 is 04 AM, 4 is 4 am]
+[05 is 05 AM, 5 is 5 am]
+[06 is 06 AM, 6 is 6 am]
+[07 is 07 AM, 7 is 7 am]
+[08 is 08 AM, 8 is 8 am]
+[09 is 09 AM, 9 is 9 am]
+[10 is 10 AM, 10 is 10 am]
+[11 is 11 AM, 11 is 11 am]
+[12 is 12 PM, 12 is 12 pm]
+[13 is 01 PM, 13 is 1 pm]
+[14 is 02 PM, 14 is 2 pm]
+[15 is 03 PM, 15 is 3 pm]
+[16 is 04 PM, 16 is 4 pm]
+[17 is 05 PM, 17 is 5 pm]
+[18 is 06 PM, 18 is 6 pm]
+[19 is 07 PM, 19 is 7 pm]
+[20 is 08 PM, 20 is 8 pm]
+[21 is 09 PM, 21 is 9 pm]
+[22 is 10 PM, 22 is 10 pm]
+[23 is 11 PM, 23 is 11 pm]
 == the days of a month
-[01 is  1]
-[02 is  2]
-[03 is  3]
-[04 is  4]
-[05 is  5]
-[06 is  6]
-[07 is  7]
-[08 is  8]
-[09 is  9]
+[01 is  1 is 1]
+[02 is  2 is 2]
+[03 is  3 is 3]
+[04 is  4 is 4]
+[05 is  5 is 5]
+[06 is  6 is 6]
+[07 is  7 is 7]
+[08 is  8 is 8]
+[09 is  9 is 9]
+[10 is 10 is 10]
+[11 is 11 is 11]
+[12 is 12 is 12]
+[13 is 13 is 13]
+[14 is 14 is 14]
+[15 is 15 is 15]
+[16 is 16 is 16]
+[17 is 17 is 17]
+[18 is 18 is 18]
+[19 is 19 is 19]
+[20 is 20 is 20]
+[21 is 21 is 21]
+[22 is 22 is 22]
+[23 is 23 is 23]
+[24 is 24 is 24]
+[25 is 25 is 25]
+[26 is 26 is 26]
+[27 is 27 is 27]
+[28 is 28 is 28]
+[29 is 29 is 29]
+[30 is 30 is 30]
+[31 is 31 is 31]
+== the months of a year
+[01 is 1]
+[02 is 2]
+[03 is 3]
+[04 is 4]
+[05 is 5]
+[06 is 6]
+[07 is 7]
+[08 is 8]
+[09 is 9]
 [10 is 10]
 [11 is 11]
 [12 is 12]
-[13 is 13]
-[14 is 14]
-[15 is 15]
-[16 is 16]
-[17 is 17]
-[18 is 18]
-[19 is 19]
-[20 is 20]
-[21 is 21]
-[22 is 22]
-[23 is 23]
-[24 is 24]
-[25 is 25]
-[26 is 26]
-[27 is 27]
-[28 is 28]
-[29 is 29]
-[30 is 30]
-[31 is 31]

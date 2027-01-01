@@ -10,7 +10,7 @@
 //
 // EACH LAYOUT is one of five beginnings, which make a whole date or time often enough,
 // or none,
-// and one to nine more parts of the twenty-six a parser reads, or a literal, some of
+// and one to nine more parts of the thirty-one a parser reads, or a literal, some of
 // them digits. Each is given one reading, from anywhere in the calendar, at any minute
 // of the eighteen hours on each side of UTC.
 //
@@ -29,7 +29,7 @@
 // generator is `every_sampled_second`'s. THE COUNT IS THE EVIDENCE (V-16): every layout
 // reached one of the four ends above. HOW MANY WERE READ BACK IS HELD TOO, 19: the answer
 // of `layout_validate` is the library's own, and one that refused more than it has to
-// would only make this sweep shorter. 102 424 is what the seed gives; a change to what a
+// would only make this sweep shorter. 87 739 is what the seed gives; a change to what a
 // layout may hold moves it, and is meant to be seen here.
 //
 // EXIT CODES, clear of every arm code (V-1j): 10 a layout that cannot be read by was not
@@ -44,7 +44,7 @@ mod:every_sampled_layout;
 use "../../../src/lib.npk".*;
 
 fixed int64:LAYOUTS = 200000i64;
-fixed int64:READ_BACK = 102424i64;
+fixed int64:READ_BACK = 87739i64;
 
 func:next = uint64(uint64->:s) never fails {
     uint64:x = <-s;
@@ -111,11 +111,16 @@ func:add = NIL(Layout->:l, Says->:s, int64:k) never fails {
         (33i64) { drop layout_lit(l, "x5"); },
         (34i64) { drop layout_lit(l, "Mon"); },
         (35i64) { drop layout_lit(l, "-0"); },
+        (36i64) { drop layout_push(l, FmtPart.Month); s.date = true; },
+        (37i64) { drop layout_push(l, FmtPart.Day); s.date = true; },
+        (38i64) { drop layout_push(l, FmtPart.Hour24); s.clock = true; },
+        (39i64) { drop layout_push(l, FmtPart.Hour12); s.clock = true; },
+        (40i64) { drop layout_push(l, FmtPart.AmPmSmall); s.clock = true; },
         (*) { #unreachable(); }
     }
     pass NIL;
 };
-fixed int64:KINDS = 36i64;
+fixed int64:KINDS = 41i64;
 
 func:build = NIL(Layout->:l, Says->:s, uint64->:seed) never fails {
     int64:style = raw below(seed, 6i64);

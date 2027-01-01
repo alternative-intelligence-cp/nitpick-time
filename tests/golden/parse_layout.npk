@@ -1,8 +1,8 @@
 // expect-exit: 0
 // expect-golden: parse_layout
 //
-// A LAYOUT, READ (cycle 0.4.2; `FORMAT_MODEL.md` F-7, F-13 ... F-18; TM-285): 202
-// texts by 37 layouts, and for each what the text said or where it stopped. A text
+// A LAYOUT, READ (cycle 0.4.2; `FORMAT_MODEL.md` F-7, F-13 ... F-18; TM-285): 285
+// texts by 45 layouts, and for each what the text said or where it stopped. A text
 // written here with `>` in front is read by `parse_with_prefix`, without the `>`.
 //
 // WHAT IT SHOULD PRINT IS WORKED OUT BY A SECOND READING OF EVERY FORMAT, in Python
@@ -267,6 +267,73 @@ func:fill_layout = NIL(Layout->:l, int64:i) never fails {
             drop layout_push(l, FmtPart.OffsetOrZ);
         },
         (36i64) {
+            drop layout_push(l, FmtPart.Day);
+            drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.MonthName);
+            drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.Year4);
+            drop layout_lit(l, ", ");
+            drop layout_push(l, FmtPart.Hour12);
+            drop layout_lit(l, ":");
+            drop layout_push(l, FmtPart.Minute2);
+            drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.AmPmSmall);
+        },
+        (37i64) {
+            drop layout_push(l, FmtPart.Month);
+            drop layout_lit(l, "/");
+            drop layout_push(l, FmtPart.Day);
+            drop layout_lit(l, "/");
+            drop layout_push(l, FmtPart.Year4);
+            drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.Hour24);
+            drop layout_lit(l, ":");
+            drop layout_push(l, FmtPart.Minute2);
+        },
+        (38i64) {
+            drop layout_push(l, FmtPart.Year4);
+            drop layout_push(l, FmtPart.Month);
+            drop layout_push(l, FmtPart.Day2);
+        },
+        (39i64) {
+            drop layout_push(l, FmtPart.Day);
+            drop layout_push(l, FmtPart.Month2);
+            drop layout_push(l, FmtPart.Year4);
+        },
+        (40i64) {
+            drop layout_push(l, FmtPart.Hour24);
+            drop layout_push(l, FmtPart.Minute2);
+        },
+        (41i64) {
+            drop layout_push(l, FmtPart.Hour12);
+            drop layout_push(l, FmtPart.Minute2);
+            drop layout_push(l, FmtPart.AmPm);
+        },
+        (42i64) {
+            drop layout_push(l, FmtPart.Hour24);
+        },
+        (43i64) {
+            drop layout_push(l, FmtPart.Day);
+            drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.Day2);
+            drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.DaySpace2);
+            drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.Month);
+            drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.Month2);
+            drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.Year4);
+            drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.Hour24);
+            drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.Hour12);
+            drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.AmPm);
+            drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.AmPmSmall);
+        },
+        (44i64) {
             drop layout_push(l, FmtPart.Hour24_2);
         },
         (*) { #unreachable(); }
@@ -277,6 +344,23 @@ func:fill_layout = NIL(Layout->:l, int64:i) never fails {
 // Which layout reads case `i`.
 func:layout_no = int64(int64:i) never fails {
     pick (i) {
+        (0i64) { pass 0i64; },
+        (1i64) { pass 0i64; },
+        (2i64) { pass 0i64; },
+        (3i64) { pass 0i64; },
+        (4i64) { pass 0i64; },
+        (5i64) { pass 0i64; },
+        (6i64) { pass 0i64; },
+        (7i64) { pass 0i64; },
+        (8i64) { pass 0i64; },
+        (9i64) { pass 0i64; },
+        (10i64) { pass 0i64; },
+        (11i64) { pass 0i64; },
+        (12i64) { pass 0i64; },
+        (13i64) { pass 0i64; },
+        (14i64) { pass 0i64; },
+        (15i64) { pass 0i64; },
+        (16i64) { pass 0i64; },
         (17i64) { pass 1i64; },
         (18i64) { pass 1i64; },
         (19i64) { pass 1i64; },
@@ -459,12 +543,72 @@ func:layout_no = int64(int64:i) never fails {
         (196i64) { pass 35i64; },
         (197i64) { pass 35i64; },
         (198i64) { pass 35i64; },
-        (199i64) { pass 36i64; },
-        (200i64) { pass 36i64; },
-        (201i64) { pass 36i64; },
-        (*) { pass 0i64; }
+        (222i64) { pass 37i64; },
+        (223i64) { pass 37i64; },
+        (224i64) { pass 37i64; },
+        (225i64) { pass 37i64; },
+        (226i64) { pass 37i64; },
+        (227i64) { pass 37i64; },
+        (228i64) { pass 37i64; },
+        (229i64) { pass 37i64; },
+        (230i64) { pass 37i64; },
+        (231i64) { pass 37i64; },
+        (232i64) { pass 37i64; },
+        (233i64) { pass 37i64; },
+        (234i64) { pass 37i64; },
+        (235i64) { pass 37i64; },
+        (236i64) { pass 38i64; },
+        (237i64) { pass 38i64; },
+        (238i64) { pass 38i64; },
+        (239i64) { pass 38i64; },
+        (240i64) { pass 38i64; },
+        (241i64) { pass 38i64; },
+        (242i64) { pass 38i64; },
+        (243i64) { pass 38i64; },
+        (244i64) { pass 39i64; },
+        (245i64) { pass 39i64; },
+        (246i64) { pass 39i64; },
+        (247i64) { pass 39i64; },
+        (248i64) { pass 39i64; },
+        (249i64) { pass 39i64; },
+        (250i64) { pass 40i64; },
+        (251i64) { pass 40i64; },
+        (252i64) { pass 40i64; },
+        (253i64) { pass 40i64; },
+        (254i64) { pass 40i64; },
+        (255i64) { pass 40i64; },
+        (256i64) { pass 40i64; },
+        (257i64) { pass 40i64; },
+        (258i64) { pass 41i64; },
+        (259i64) { pass 41i64; },
+        (260i64) { pass 41i64; },
+        (261i64) { pass 41i64; },
+        (262i64) { pass 41i64; },
+        (263i64) { pass 42i64; },
+        (264i64) { pass 42i64; },
+        (265i64) { pass 42i64; },
+        (266i64) { pass 42i64; },
+        (267i64) { pass 42i64; },
+        (268i64) { pass 42i64; },
+        (269i64) { pass 42i64; },
+        (270i64) { pass 42i64; },
+        (271i64) { pass 42i64; },
+        (272i64) { pass 42i64; },
+        (273i64) { pass 42i64; },
+        (274i64) { pass 43i64; },
+        (275i64) { pass 43i64; },
+        (276i64) { pass 43i64; },
+        (277i64) { pass 43i64; },
+        (278i64) { pass 43i64; },
+        (279i64) { pass 43i64; },
+        (280i64) { pass 43i64; },
+        (281i64) { pass 43i64; },
+        (282i64) { pass 44i64; },
+        (283i64) { pass 44i64; },
+        (284i64) { pass 44i64; },
+        (*) { pass 36i64; }
     }
-    pass 0i64;
+    pass 36i64;
 };
 
 // And the text.
@@ -669,9 +813,92 @@ func:text_of = string(int64:i) never fails {
         (196i64) { pass "+00:00Z"; },
         (197i64) { pass "-00:00+00:00"; },
         (198i64) { pass "Z+00:00"; },
-        (199i64) { pass "14xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"; },
-        (200i64) { pass "14xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"; },
-        (201i64) { pass ">14xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"; },
+        (199i64) { pass "3 September 2026, 2:05 pm"; },
+        (200i64) { pass "31 December 2026, 12:00 am"; },
+        (201i64) { pass "13 May 2026, 11:59 am"; },
+        (202i64) { pass "03 September 2026, 2:05 pm"; },
+        (203i64) { pass "3 September 2026, 02:05 pm"; },
+        (204i64) { pass "3 September 2026, 2:05 PM"; },
+        (205i64) { pass "3 September 2026, 0:05 pm"; },
+        (206i64) { pass "3 September 2026, 13:05 pm"; },
+        (207i64) { pass "32 May 2026, 1:00 pm"; },
+        (208i64) { pass "0 May 2026, 1:00 pm"; },
+        (209i64) { pass "00 May 2026, 1:00 pm"; },
+        (210i64) { pass "311 May 2026, 1:00 pm"; },
+        (211i64) { pass " 3 May 2026, 1:00 pm"; },
+        (212i64) { pass "May"; },
+        (213i64) { pass "31 April 2026, 1:00 pm"; },
+        (214i64) { pass "3 May 2026, :05 pm"; },
+        (215i64) { pass "3 May 2026, 2:05 xm"; },
+        (216i64) { pass "3 May 2026, 2:05 pn"; },
+        (217i64) { pass "32 Xay"; },
+        (218i64) { pass "0 Xay"; },
+        (219i64) { pass "3 May 2026, 2:05 p"; },
+        (220i64) { pass "3 May 2026, 2:05 Pm"; },
+        (221i64) { pass ">3 May 2026, 2:05 pm."; },
+        (222i64) { pass "9/3/2026 14:05"; },
+        (223i64) { pass "12/31/2026 0:00"; },
+        (224i64) { pass "1/1/2026 9:30"; },
+        (225i64) { pass "12/31/2026 24:00"; },
+        (226i64) { pass "13/1/2026 0:00"; },
+        (227i64) { pass "0/1/2026 0:00"; },
+        (228i64) { pass "09/3/2026 0:00"; },
+        (229i64) { pass "9/3/2026 00:00"; },
+        (230i64) { pass "9/3/2026 25:00"; },
+        (231i64) { pass "9/3/2026 24:01"; },
+        (232i64) { pass "/3/2026 0:00"; },
+        (233i64) { pass "9//2026 0:00"; },
+        (234i64) { pass "2/30/2026 0:00"; },
+        (235i64) { pass "123/1/2026 0:00"; },
+        (236i64) { pass "2026903"; },
+        (237i64) { pass "20261003"; },
+        (238i64) { pass "20261303"; },
+        (239i64) { pass "2026003"; },
+        (240i64) { pass "202603"; },
+        (241i64) { pass "20260903"; },
+        (242i64) { pass "202612031"; },
+        (243i64) { pass "2026123"; },
+        (244i64) { pass "3092026"; },
+        (245i64) { pass "31122026"; },
+        (246i64) { pass "092026"; },
+        (247i64) { pass "2026"; },
+        (248i64) { pass "311122026"; },
+        (249i64) { pass "03092026"; },
+        (250i64) { pass "905"; },
+        (251i64) { pass "1405"; },
+        (252i64) { pass "2400"; },
+        (253i64) { pass "005"; },
+        (254i64) { pass "05"; },
+        (255i64) { pass "14055"; },
+        (256i64) { pass "2505"; },
+        (257i64) { pass "0905"; },
+        (258i64) { pass "205PM"; },
+        (259i64) { pass "1205AM"; },
+        (260i64) { pass "1305PM"; },
+        (261i64) { pass "0205PM"; },
+        (262i64) { pass "05PM"; },
+        (263i64) { pass "0"; },
+        (264i64) { pass "9"; },
+        (265i64) { pass "24"; },
+        (266i64) { pass "10"; },
+        (267i64) { pass "25"; },
+        (268i64) { pass "00"; },
+        (269i64) { pass ""; },
+        (270i64) { pass "x"; },
+        (271i64) { pass ">123"; },
+        (272i64) { pass ">9:"; },
+        (273i64) { pass ">24x"; },
+        (274i64) { pass "3 03  3 9 09 2026 14 2 PM pm"; },
+        (275i64) { pass "3 04  3 9 09 2026 14 2 PM pm"; },
+        (276i64) { pass "3 03  3 9 10 2026 14 2 PM pm"; },
+        (277i64) { pass "3 03  3 9 09 2026 14 3 PM pm"; },
+        (278i64) { pass "3 03  3 9 09 2026 14 2 PM am"; },
+        (279i64) { pass "3 03  3 9 09 2026 2 2 AM am"; },
+        (280i64) { pass "3 03  3 9 09 2026 12 12 PM pm"; },
+        (281i64) { pass "3 03  3 9 09 2026 0 12 AM am"; },
+        (282i64) { pass "14xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"; },
+        (283i64) { pass "14xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"; },
+        (284i64) { pass ">14xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"; },
         (*) { #unreachable(); }
     }
     #unreachable();
@@ -709,7 +936,9 @@ func:put_expect = NIL(Bytes->:b, ParseExpect:e) never fails {
         (ParseExpect.AmPm)           { drop bytes_extend_str(b, "AmPm"); },
         (ParseExpect.Literal)        { drop bytes_extend_str(b, "Literal"); },
         (ParseExpect.EndOfInput)     { drop bytes_extend_str(b, "EndOfInput"); },
-        (ParseExpect.Value)          { drop bytes_extend_str(b, "Value"); }
+        (ParseExpect.Value)          { drop bytes_extend_str(b, "Value"); },
+        (ParseExpect.Agreement)      { drop bytes_extend_str(b, "Agreement"); },
+        (ParseExpect.Length)         { drop bytes_extend_str(b, "Length"); }
     }
     pass NIL;
 };
@@ -774,7 +1003,7 @@ func:say = int32(Bytes->:page) never fails {
 
 func:main = int32(cstring[]:_~argv) {
     Bytes:page = raw bytes_init(0i64);
-    for (int64:i in 0i64...202i64) {
+    for (int64:i in 0i64...285i64) {
         int64:no = raw layout_no(i);
         string:s = raw text_of(i);
         ParseError:w = ParseError{ at: -1i64, expected: ParseExpect.Digit };

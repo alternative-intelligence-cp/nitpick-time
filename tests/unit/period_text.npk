@@ -93,7 +93,11 @@ func:written = int32() never fails {
 
 // ISO 8601 has more than one text for a span, and each of these means one thing.
 func:read_too = int32() never fails {
-    int32[19]:b = [
+    int32[22]:b = [
+        // A plus in front says what none does.
+        raw means("+P1M", raw span(0i32, 1i32, 0i32, 0i64), 20i32),
+        raw means("+P1DT2H", raw span(0i32, 0i32, 1i32, 7200000000000i64), 20i32),
+        raw means("+PT0S", raw span(0i32, 0i32, 0i32, 0i64), 20i32),
         raw means("P2W", raw span(0i32, 0i32, 14i32, 0i64), 20i32),
         raw means("P1Y2W3D", raw span(1i32, 0i32, 17i32, 0i64), 20i32),
         raw means("P1W-3D", raw span(0i32, 0i32, 4i32, 0i64), 20i32),
@@ -117,17 +121,19 @@ func:read_too = int32() never fails {
         raw means("PT1666666666666M-99999999999959S", raw span(0i32, 0i32, 0i32, 1000000000i64), 20i32),
         raw means("P306783378W1D", raw span(0i32, 0i32, 2147483647i32, 0i64), 20i32)
     ];
-    for (int64:i in 0i64...19i64) { if (b[i] != 0i32) { pass b[i]; } }
+    for (int64:i in 0i64...22i64) { if (b[i] != 0i32) { pass b[i]; } }
     pass 0i32;
 };
 
 func:refused_form = int32() never fails {
-    int32[24]:b = [
+    int32[27]:b = [
         raw not_read("", 0i64, ParseExpect.Literal),
         raw not_read("-", 1i64, ParseExpect.Literal),
         raw not_read("1Y", 0i64, ParseExpect.Literal),
         raw not_read("p1Y", 0i64, ParseExpect.Literal),
-        raw not_read("+P1Y", 0i64, ParseExpect.Literal),
+        raw not_read("+", 1i64, ParseExpect.Literal),
+        raw not_read("++P1Y", 1i64, ParseExpect.Literal),
+        raw not_read("-+P1Y", 1i64, ParseExpect.Literal),
         raw not_read(" P1Y", 0i64, ParseExpect.Literal),
         raw not_read("P", 1i64, ParseExpect.Digit),
         raw not_read("PT", 2i64, ParseExpect.Digit),
@@ -137,7 +143,8 @@ func:refused_form = int32() never fails {
         raw not_read("PY", 1i64, ParseExpect.Digit),
         raw not_read("P1y", 2i64, ParseExpect.Literal),
         raw not_read("P1Y ", 3i64, ParseExpect.Digit),
-        // One minus for all, or one for each.
+        // One sign for all, or a minus for each.
+        raw not_read("+P-1Y", 2i64, ParseExpect.Digit),
         raw not_read("-P-1Y", 2i64, ParseExpect.Digit),
         raw not_read("P--1Y", 2i64, ParseExpect.Digit),
         raw not_read("P+1Y", 1i64, ParseExpect.Digit),
@@ -151,7 +158,7 @@ func:refused_form = int32() never fails {
         raw not_read("PT1D", 3i64, ParseExpect.Literal),
         raw not_read("P1DT1W", 5i64, ParseExpect.Literal)
     ];
-    for (int64:i in 0i64...24i64) { if (b[i] != 0i32) { pass b[i]; } }
+    for (int64:i in 0i64...27i64) { if (b[i] != 0i32) { pass b[i]; } }
     pass 0i32;
 };
 
@@ -204,7 +211,7 @@ func:lengths = int32() never fails {
     t[128] = 68u8;
     Result<Period>:q = period_parse_iso(t[0i64...129i64], @why);
     if (!q.is_error) { pass 30i32; }
-    if (q.err != ETimeParse || why.at != 128i64 || why.expected != ParseExpect.EndOfInput) {
+    if (q.err != ETimeParse || why.at != 128i64 || why.expected != ParseExpect.Length) {
         pass 32i32;
     }
     pass 0i32;

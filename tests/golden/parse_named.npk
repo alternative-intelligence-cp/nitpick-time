@@ -822,7 +822,9 @@ func:put_expect = NIL(Bytes->:b, ParseExpect:e) never fails {
         (ParseExpect.AmPm)           { drop bytes_extend_str(b, "AmPm"); },
         (ParseExpect.Literal)        { drop bytes_extend_str(b, "Literal"); },
         (ParseExpect.EndOfInput)     { drop bytes_extend_str(b, "EndOfInput"); },
-        (ParseExpect.Value)          { drop bytes_extend_str(b, "Value"); }
+        (ParseExpect.Value)          { drop bytes_extend_str(b, "Value"); },
+        (ParseExpect.Agreement)      { drop bytes_extend_str(b, "Agreement"); },
+        (ParseExpect.Length)         { drop bytes_extend_str(b, "Length"); }
     }
     pass NIL;
 };

@@ -31,7 +31,7 @@ rfc3339 [2026-09-03T14:05:00.0000000000Z]
 rfc3339 [2026-09-03T14:05:00.00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000Z]
     +002026-09-03 14:05:00.000000000 date time offset 0 unknown, 128 read
 rfc3339 [2026-09-03T14:05:00.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000Z]
-    at 128, EndOfInput
+    at 128, Length
 rfc3339 []
     at 0, Digit
 rfc3339 [2]
@@ -177,7 +177,7 @@ rfc3339_prefix [2026-09-03 14:05:00Z]
 rfc3339_prefix [2026-09-03T14:05:00Zxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]
     +002026-09-03 14:05:00.000000000 date time offset 0 unknown, 20 read
 rfc3339_prefix [2026-09-03T14:05:00.00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000Zx]
-    at 128, EndOfInput
+    at 128, Length
 rfc3339_prefix [2026-09-03T14:05:00.00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000Z]
     +002026-09-03 14:05:00.000000000 date time offset 0 unknown, 128 read
 rfc3339_prefix [2026-09-03T14:05:00.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000]
@@ -373,7 +373,7 @@ rfc5322 [THU, 3 SEP 2026 14:05:00 +0000]
 rfc5322 [thu, 3 sep 2026 14:05:00 gmt]
     +002026-09-03 14:05:00.000000000 date time offset 0, 28 read
 rfc5322 [Fri, 3 Sep 2026 14:05:00 +0000]
-    at 0, Value
+    at 0, Agreement
 rfc5322 [1 Jan 49 00:00 UT]
     +002049-01-01 00:00:00.000000000 date time offset 0, 17 read
 rfc5322 [1 Jan 50 00:00 UT]
@@ -553,9 +553,9 @@ http_date [Tue Nov 01 08:49:37 1994]
 http_date [Mon Oct 31 08:49:37 1994]
     +001994-10-31 08:49:37.000000000 date time offset 0 unknown, 24 read
 http_date [Mon, 06 Nov 1994 08:49:37 GMT]
-    at 0, Value
+    at 0, Agreement
 http_date [Mon Nov  6 08:49:37 1994]
-    at 0, Value
+    at 0, Agreement
 http_date [Sun Nov  0 08:49:37 1994]
     at 9, Value
 http_date [sun, 06 Nov 1994 08:49:37 GMT]
@@ -633,11 +633,11 @@ http_date [Saturday, 01-Jan-00 00:00:00 GMT]
 http_date [Tuesday, 29-Feb-00 12:00:00 GMT]
     +002000-02-29 12:00:00.000000000 date time offset 0 unknown, 31 read
 http_date [Wednesday, 01-Jan-77 00:00:00 GMT]
-    at 0, Value
+    at 0, Agreement
 http_date [Saturday, 01-Jan-77 00:00:00 GMT]
-    at 0, Value
+    at 0, Agreement
 http_date [Monday, 02-Jan-77 00:00:00 GMT]
-    at 0, Value
+    at 0, Agreement
 http_date [Sunday, 02-Jan-77 00:00:00 GMT]
     +001977-01-02 00:00:00.000000000 date time offset 0 unknown, 30 read
 http_date [Sun, 06 Nov 1894 99:49:37 GMT]
@@ -655,11 +655,11 @@ http_date [Mon Jan  1 00:00:00 1900]
 http_date [Thu, 31 Nov 2026 99:00:00 GMT]
     at 17, Value
 http_date [Thursday, 01-Jan-26 00:00:00 GMT]
-    at 0, Value
+    at 0, Agreement
 http_date [Tuesday, 01-Jan-26 00:00:00 GMT]
     +002126-01-01 00:00:00.000000000 date time offset 0 unknown, 31 read
 http_date [Saturday, 01-Jan-49 00:00:00 GMT]
-    at 0, Value
+    at 0, Agreement
 http_date [Wednesday, 01-Jan-49 00:00:00 GMT]
     +002149-01-01 00:00:00.000000000 date time offset 0 unknown, 33 read
 http_date [Friday, 01-Jan-00 00:00:00 GMT]
@@ -669,7 +669,7 @@ http_date [Monday, 01-Jan-00 00:00:00 GMT]
 http_date [Saturday, 01-Jan-98 00:00:00 GMT]
     at 17, Value
 http_date [Sunday, 29-Feb-76 00:00:01 GMT]
-    at 0, Value
+    at 0, Agreement
 http_date [Saturday, 29-Feb-76 00:00:01 GMT]
     +002076-02-29 00:00:01.000000000 date time offset 0 unknown, 32 read
 http_date [Sunday, 29-Feb-76 00:00:01 GMT]
@@ -685,7 +685,7 @@ http_date [Saturday, 01-Jan-05 00:00:00 GMT]
 http_date [Sunday, 01-Jan-05 00:00:00 GMT]
     at 15, Value
 http_date [Saturday, 01-Jan-78 00:00:00 GMT]
-    at 0, Value
+    at 0, Agreement
 http_date [Sunday, 01-Jan-78 00:00:00 GMT]
     +001978-01-01 00:00:00.000000000 date time offset 0 unknown, 30 read
 http_date [Sunday, 02-May-77 12:34:55 GMT]
@@ -711,23 +711,23 @@ http_date [Friday, 30-Apr-77 23:59:59 GMT]
 http_date [Wednesday, 01-Jun-77 00:00:00 GMT]
     +001977-06-01 00:00:00.000000000 date time offset 0 unknown, 33 read
 rfc3339_lenient [2026-09-03 14:05:00xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]
-    at 128, EndOfInput
+    at 128, Length
 iso_date [2026-09-03xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]
-    at 128, EndOfInput
+    at 128, Length
 iso_date_expanded [+002026-09-03xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]
-    at 128, EndOfInput
+    at 128, Length
 iso_time [14:05:00xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]
-    at 128, EndOfInput
+    at 128, Length
 iso_datetime [2026-09-03T14:05:00xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]
-    at 128, EndOfInput
+    at 128, Length
 iso_week_date [2026-W36-4xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]
-    at 128, EndOfInput
+    at 128, Length
 iso_ordinal_date [2026-246xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]
-    at 128, EndOfInput
+    at 128, Length
 rfc5322 [1 Jan 2026 00:00 GMT (xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]
-    at 128, EndOfInput
+    at 128, Length
 http_date [Sun, 06 Nov 1994 08:49:37 GMTxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]
-    at 128, EndOfInput
+    at 128, Length
 unix_secs [0]
     +001970-01-01 00:00:00.000000000 date time offset 0 unknown, 1 read
 unix_secs [1]
@@ -751,7 +751,7 @@ unix_secs [1000000000000]
 unix_secs [99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999]
     at 0, Value
 unix_secs [999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999]
-    at 128, EndOfInput
+    at 128, Length
 unix_secs [00]
     at 0, Value
 unix_secs [01]

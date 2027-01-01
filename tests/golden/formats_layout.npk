@@ -2,12 +2,13 @@
 // expect-golden: formats_layout
 //
 // EVERY PART OF A LAYOUT, WRITTEN (cycle 0.4.1; `FORMAT_MODEL.md` §3, §5). Each of
-// the twenty-nine parts that are not a literal, alone in a layout, over the 29
+// the thirty-four parts that are not a literal, alone in a layout, over the 29
 // readings of `formats_named.npk`, each moved by its offset: by
 // `format_with_offset`, and the six that an offset decides by `format_with` too,
 // which has none to give. Then one layout of five literals and five parts, whose
 // golden is where a wrong offset into the pool, a wrong length or a literal never
-// copied shows (`0.4.0.md` §7). Last, every hour of a day and every day of a month.
+// copied shows (`0.4.0.md` §7). Last, every hour of a day, every day of a month and every
+// month of a year, with its zero in front and as it comes.
 //
 // A LINE IS A PART'S NAME AND ITS TEXT IN BRACKETS, or `refused`, as in
 // `formats_named.npk`. `no reading` is a reading its offset pushes outside the
@@ -78,8 +79,9 @@ func:say = int32(Bytes->:page) never fails {
     pass 0i32;
 };
 
-fixed int64:PARTS = 29i64;
+fixed int64:PARTS = 34i64;
 fixed int64:OFFSET_PARTS = 23i64;       // the first of the six an offset decides
+fixed int64:OTHER_PARTS = 29i64;        // and the first after them
 
 func:part = FmtPart(int64:k) never fails {
     pick (k) {
@@ -112,6 +114,11 @@ func:part = FmtPart(int64:k) never fails {
         (26i64) { pass FmtPart.ZoneAbbr; },
         (27i64) { pass FmtPart.ZoneName; },
         (28i64) { pass FmtPart.UnixSecs; },
+        (29i64) { pass FmtPart.Month; },
+        (30i64) { pass FmtPart.Day; },
+        (31i64) { pass FmtPart.Hour24; },
+        (32i64) { pass FmtPart.Hour12; },
+        (33i64) { pass FmtPart.AmPmSmall; },
         (*) { #unreachable(); }
     }
     #unreachable();
@@ -148,6 +155,11 @@ func:name_of = string(int64:k) never fails {
         (26i64) { pass "ZoneAbbr"; },
         (27i64) { pass "ZoneName"; },
         (28i64) { pass "UnixSecs"; },
+        (29i64) { pass "Month"; },
+        (30i64) { pass "Day"; },
+        (31i64) { pass "Hour24"; },
+        (32i64) { pass "Hour12"; },
+        (33i64) { pass "AmPmSmall"; },
         (*) { #unreachable(); }
     }
     #unreachable();
@@ -178,10 +190,10 @@ func:text_of = int32(CivilDateTime:c, bool:known, int64:off, Layout->:l,
     pass 0i32;
 };
 
-func:parts_of = int32(CivilDateTime:c, bool:known, int64:off, int64:first,
+func:parts_of = int32(CivilDateTime:c, bool:known, int64:off, int64:first, int64:stop,
                       Bytes->:page) never fails {
     int32:bad = 0i32;
-    for (int64:k in first...PARTS) {
+    for (int64:k in first...stop) {
         drop bytes_extend_str(page, raw name_of(k));
         drop bytes_extend_str(page, ": ");
         Layout:l = raw layout_new();
@@ -224,9 +236,9 @@ func:runs_of = int32(int64:secs, int64:step, int64:n, Layout->:l, Bytes->:page) 
     pass bad;
 };
 
-// EVERY HOUR of 11 July 2026, in both clocks, and EVERY DAY of that month, in both
-// of a day's spellings: the two parts whose answer turns on a comparison that no
-// one reading sees from both sides.
+// EVERY HOUR of 11 July 2026, in both clocks, EVERY DAY of that month, in each of a day's
+// spellings, and EVERY MONTH of that year: the parts whose answer turns on a comparison
+// that no one reading sees from both sides.
 func:clocks_and_days = int32(Bytes->:page) never fails {
     Layout:h = raw layout_new();
     drop layout_push(@h, FmtPart.Hour24_2);
@@ -234,6 +246,12 @@ func:clocks_and_days = int32(Bytes->:page) never fails {
     drop layout_push(@h, FmtPart.Hour12_2);
     drop layout_lit(@h, " ");
     drop layout_push(@h, FmtPart.AmPm);
+    drop layout_lit(@h, ", ");
+    drop layout_push(@h, FmtPart.Hour24);
+    drop layout_lit(@h, " is ");
+    drop layout_push(@h, FmtPart.Hour12);
+    drop layout_lit(@h, " ");
+    drop layout_push(@h, FmtPart.AmPmSmall);
     drop bytes_extend_str(page, "== the hours of a day\n");
     int32:a = raw runs_of(1783728000i64, 3600i64, 24i64, @h, page);
     drop layout_free(move(h));
@@ -241,11 +259,22 @@ func:clocks_and_days = int32(Bytes->:page) never fails {
     drop layout_push(@d, FmtPart.Day2);
     drop layout_lit(@d, " is ");
     drop layout_push(@d, FmtPart.DaySpace2);
+    drop layout_lit(@d, " is ");
+    drop layout_push(@d, FmtPart.Day);
     drop bytes_extend_str(page, "== the days of a month\n");
     int32:b = raw runs_of(1782864000i64, 86400i64, 31i64, @d, page);
     drop layout_free(move(d));
+    Layout:m = raw layout_new();
+    drop layout_push(@m, FmtPart.Month2);
+    drop layout_lit(@m, " is ");
+    drop layout_push(@m, FmtPart.Month);
+    drop bytes_extend_str(page, "== the months of a year\n");
+    // 31 days on from 1 January each time: one day in each month of a year.
+    int32:e = raw runs_of(1767225600i64, 2678400i64, 12i64, @m, page);
+    drop layout_free(move(m));
     if (a != 0i32) { pass a; }
-    pass b;
+    if (b != 0i32) { pass b; }
+    pass e;
 };
 
 func:main = int32(cstring[]:_~argv) {
@@ -261,10 +290,10 @@ func:main = int32(cstring[]:_~argv) {
         } else {
             CivilDateTime:c = raw timestamp_to_utc(there.value);
             drop bytes_extend_str(@page, "-- its offset known\n");
-            int32:one = raw parts_of(c, true, r.off, 0i64, @page);
+            int32:one = raw parts_of(c, true, r.off, 0i64, PARTS, @page);
             if (one != 0i32) { exit one; }
             drop bytes_extend_str(@page, "-- and not\n");
-            int32:two = raw parts_of(c, false, 0i64, OFFSET_PARTS, @page);
+            int32:two = raw parts_of(c, false, 0i64, OFFSET_PARTS, OTHER_PARTS, @page);
             if (two != 0i32) { exit two; }
             int32:three = raw sentence(c, @page);
             if (three != 0i32) { exit three; }

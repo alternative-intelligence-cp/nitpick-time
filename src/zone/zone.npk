@@ -17,7 +17,7 @@ use "../cal/cal.npk".{ETimeValue, CivilDate, CivilDateTime};
 use "../cal/cal.npk".{civil_date, date_to_days, days_in_month, weekday, weekday_number_sunday_first};
 use "../span/span.npk".{Timestamp, timestamp_of, timestamp_to_utc, civil_to_utc};
 use "../span/span.npk".{timestamp_add, Period, TimeUnit, RoundMode, date_add, time_unit_nanos, rounds_up};
-use "../span/span.npk".{timestamp_round_by};
+use "../span/span.npk".{timestamp_round_by, timestamp_since, DateUnit, date_until};
 use "../core/bytes.npk".{Bytes, bytes_push};
 use "../core/limits.npk".{NTIME_SECS_MIN, NTIME_SECS_MAX, NTIME_SECS_PER_DAY, NTIME_NANOS_PER_SEC};
 use "../core/limits.npk".{NTIME_OFFSET_MIN, NTIME_OFFSET_MAX, NTIME_YEAR_MIN, NTIME_YEAR_MAX};
@@ -45,7 +45,7 @@ pub fixed ZoneId:ZONE_UTC = ZoneId{ row: -1i32, offset_secs: 0i32 };
 // A moment, and the wall reading of it in a zone. THE TIMESTAMP IS THE TRUTH and the rest is
 // what it looks like (M-14): every function that makes one works the rest out from it, and no
 // other module can write a field.
-#[derive(Eq, Clone, Debug)]
+#[derive(Eq, Clone, Debug, Copy)]
 pub struct:ZonedDateTime = {
     sealed Timestamp:timestamp;
     sealed CivilDateTime:civil;
@@ -478,6 +478,95 @@ pub func:zoned_add = ZonedDateTime(ZonedDateTime:z, Period:p, ZoneChoice:how, Zo
     }
     Timestamp:t = relay timestamp_add(at, raw duration_ns(p.ns));
     pass (relay zone_at(t, z.zone));
+};
+
+// ===========================================================================
+// How far from one reading in a zone to another (N-15)
+// ===========================================================================
+
+// Is the reading so many months and days from `a` past `b`? `ahead` says which way past is. A
+// reading the calendar does not have is past everything.
+func:lands_past = bool(ZonedDateTime:a, int64:months, int64:days, Timestamp:b, bool:ahead) never fails {
+    Result<ZonedDateTime>:r = zone_steps(a, months, days);
+    if (r.is_error) { pass true; }
+    ZonedDateTime:at = r.value;
+    if (ahead) { pass raw is_after(at.timestamp, b); }
+    pass raw is_after(b, at.timestamp);
+};
+
+func:is_after = bool(Timestamp:a, Timestamp:b) never fails {
+    if (a.secs != b.secs) { pass (a.secs > b.secs); }
+    pass (a.nanos > b.nanos);
+};
+
+// So many months and days from a reading, by the clocks. The two numbers are a distance between
+// two dates of the calendar, so they fit.
+func:zone_steps = ZonedDateTime(ZonedDateTime:a, int64:months, int64:days) {
+    ZoneFault:unused = ZoneFault.Unknown;
+    Period:p = Period{ years: 0i32, months: months =>! int32, days: days =>! int32, ns: 0i64 };
+    pass (relay zoned_add(a, p, ZoneChoice.Compatible, @unused));
+};
+
+// WHAT TO ADD TO THE FIRST READING TO GET THE SECOND, by the clocks of the first's zone: whole
+// units, then whole days, each as the clocks go, and then the time that is left, which passes
+// as it does everywhere. From one midnight to the same one a month on is a month, whatever the
+// clocks did between. `zoned_add` of it to `a`, by `ZoneChoice.Compatible`, is `b`'s moment,
+// always. Where the second is the earlier, no part is above zero.
+//
+// AS MANY UNITS AS CAN BE ADDED WITHOUT PASSING `b`, and it is moments that are compared. So
+// where a day leads to a reading the clocks skipped, and what stands in for it is past `b`, that
+// day is not whole, and its hours are left. The time left is less than a day and what the clocks
+// went back in it: under 25 hours in London, and under two days where a date was repeated.
+//
+// The dates say how many it is, to within a few: a day the clocks skipped whole is one too many,
+// and where they went back over midnight one more can fit than the dates show.
+//
+// Fails `ETimeValue` where the clocks of `a`'s zone have no reading for `b`'s moment, which two
+// readings in one zone never meet.
+pub func:zoned_until = Period(ZonedDateTime:a, ZonedDateTime:b, DateUnit:by) {
+    ZonedDateTime:to = relay zone_at(b.timestamp, a.zone);
+    bool:ahead = !(raw is_after(a.timestamp, b.timestamp));
+    int64:step = 1i64;
+    if (!ahead) { step = -1i64; }
+
+    int64:units = 0i64;
+    int64:per = 1i64;
+    if (by == DateUnit.Years) { per = 12i64; }
+    if (by != DateUnit.Days) {
+        Period:about = raw date_until(a.civil.date, to.civil.date, by);
+        int64:all = ((((about.years => int64) * 12i64) + (about.months => int64)) * step) / per;
+        units = relay most_steps(a, 0i64, per * step, 0i64, all + 1i64, b.timestamp, ahead);
+    }
+    int64:months = units * per * step;
+    Period:whole = Period{ years: 0i32, months: months =>! int32, days: 0i32, ns: 0i64 };
+    CivilDate:from = relay date_add(a.civil.date, whole);
+    Period:rest = raw date_until(from, to.civil.date, DateUnit.Days);
+    int64:days = relay most_steps(a, months, 0i64, step, ((rest.days => int64) * step) + 1i64,
+                                  b.timestamp, ahead);
+    days = days * step;
+
+    ZonedDateTime:at = relay zone_steps(a, months, days);
+    Duration:left = relay timestamp_since(b.timestamp, at.timestamp);
+    if (by == DateUnit.Years) {
+        pass Period{ years: (months / 12i64) =>! int32, months: 0i32, days: days =>! int32,
+                     ns: left.ns };
+    }
+    pass Period{ years: 0i32, months: months =>! int32, days: days =>! int32,
+                 ns: left.ns };
+};
+
+// The most steps, `most` or fewer, that do not pass `b`. A step is `per_month` months or
+// `per_day` days, and `months` are added before them. None at all passes nothing.
+func:most_steps = int64(ZonedDateTime:a, int64:months, int64:per_month, int64:per_day, int64:most,
+                        Timestamp:b, bool:ahead) never fails {
+    int64:n = most;
+    bool:past = n > 0i64;
+    while (past) decreases n {
+        past = raw lands_past(a, months + (n * per_month), n * per_day, b, ahead);
+        if (past) { n = n - 1i64; past = n > 0i64; }
+    }
+    if (n < 0i64) { pass 0i64; }
+    pass n;
 };
 
 // ===========================================================================

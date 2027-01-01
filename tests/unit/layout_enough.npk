@@ -54,7 +54,14 @@ func:main = int32(cstring[]:_~argv) {
               FmtPart.Day2, FmtPart.WeekdayAbbr, FmtPart.DayOfYear3))) { exit 10i32; }
     if (!(raw reads(FmtPart.Year4, FmtPart.IsoWeekYear4, FmtPart.IsoWeek2,
               FmtPart.WeekdayIsoNum, PAD, PAD))) { exit 10i32; }
+    if (!(raw reads(FmtPart.Year4, PAD, FmtPart.Month, PAD, FmtPart.Day, PAD))) { exit 10i32; }
+    if (!(raw reads(FmtPart.Year4, PAD, FmtPart.Month, PAD, FmtPart.Day2, PAD))) { exit 10i32; }
     // a whole time
+    if (!(raw reads(FmtPart.Hour24, PAD, PAD, PAD, PAD, PAD))) { exit 11i32; }
+    if (!(raw reads(FmtPart.Hour24, FmtPart.Minute2, PAD, PAD, PAD, PAD))) { exit 11i32; }
+    if (!(raw reads(FmtPart.Hour12, FmtPart.AmPm, PAD, PAD, PAD, PAD))) { exit 11i32; }
+    if (!(raw reads(FmtPart.Hour12_2, FmtPart.AmPmSmall, PAD, PAD, PAD, PAD))) { exit 11i32; }
+    if (!(raw reads(FmtPart.Hour12, FmtPart.Minute2, FmtPart.AmPmSmall, PAD, PAD, PAD))) { exit 11i32; }
     if (!(raw reads(FmtPart.Hour24_2, PAD, PAD, PAD, PAD, PAD))) { exit 11i32; }
     if (!(raw reads(FmtPart.Hour24_2, FmtPart.Minute2, PAD, PAD, PAD, PAD))) { exit 11i32; }
     if (!(raw reads(FmtPart.Hour24_2, FmtPart.Minute2, FmtPart.Second2,
@@ -148,6 +155,11 @@ func:main = int32(cstring[]:_~argv) {
     if (raw reads(FmtPart.Month2, FmtPart.Day2, FmtPart.Hour24_2,
               FmtPart.Minute2, PAD, PAD)) { exit 20i32; }
     // less than a time
+    if (raw reads(FmtPart.Month, PAD, PAD, PAD, PAD, PAD)) { exit 20i32; }
+    if (raw reads(FmtPart.Day, PAD, PAD, PAD, PAD, PAD)) { exit 20i32; }
+    if (raw reads(FmtPart.Month, PAD, FmtPart.Day, PAD, PAD, PAD)) { exit 20i32; }
+    if (raw reads(FmtPart.Hour12, PAD, PAD, PAD, PAD, PAD)) { exit 21i32; }
+    if (raw reads(FmtPart.AmPmSmall, PAD, PAD, PAD, PAD, PAD)) { exit 21i32; }
     if (raw reads(FmtPart.Hour12_2, PAD, PAD, PAD, PAD, PAD)) { exit 21i32; }
     if (raw reads(FmtPart.AmPm, PAD, PAD, PAD, PAD, PAD)) { exit 21i32; }
     if (raw reads(FmtPart.Minute2, PAD, PAD, PAD, PAD, PAD)) { exit 21i32; }

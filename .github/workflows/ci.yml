@@ -54,15 +54,17 @@
 # and `src/fmt/` since 0.4.0, the layout type, and since 0.4.1 the printer,
 # and since 0.4.2 the parsers -- and `src/zone/` since 0.6, zoned time,
 # and since 0.7 calendar arithmetic in three of them --
-# re-exported together as 166 public names [[sweep: lib_reexports=166]] (141
+# re-exported together as 176 public names [[sweep: lib_reexports=176]] (166
+# until cycle 0.7.4 added what its first two programs lacked, ten, 141
 # until cycle 0.7 added calendar arithmetic's twenty-five, 124
 # until cycle 0.6 added zoned time's seventeen, 123
 # until cycle 0.5 added the zone release's name, 104
 # until cycle 0.4.2 added the parsers' nineteen, 91 until 0.4.1 added the printer's thirteen, 84
 # until cycle 0.4.0 added the layout type's seven, 81
 # until cycle 0.3.2 added the system zone's three),
-# so this IS evidence about behaviour, of the 196 units the runner reports at
-# compiler `374cc0bb` since cycle 0.7 (three units, five sweeps and three probes of calendar
+# so this IS evidence about behaviour, of the 201 units the runner reports at
+# compiler `374cc0bb` since cycle 0.7.4 (three units, a sweep and the README's program), of the
+# 196 at cycle 0.7 (three units, five sweeps and three probes of calendar
 # arithmetic), of the 185 at cycle 0.6 (zoned time's three units, three sweeps and two probes), of the 177
 # at cycle 0.5 (the zone tables' unit), of the 176 at cycles 0.4.3 and 0.4.4 (the round trip's two sweeps and
 # a unit, and the standards' examples), of the 172 at cycle 0.4.2 (the parsers' three goldens, two units and a

@@ -1,0 +1,165 @@
+// expect-exit: 0
+// sweep-count: 1498550
+//
+// HOW FAR, OVER EVERY CHANGE OF THE CLOCKS THE RELEASE LISTS (cycle 0.7.4; `SPAN_MODEL.md` N-15,
+// TM-308; `TESTING.md` V-4). Of each change, in each zone that is no other's alias, five moments
+// about it, from an hour and a half before to a day after, and five so about each of the moments 1,
+// 31 and 366 days before, are asked how far each is from each of the first five, both ways. One pair
+// in four is asked, in one of the three units, and the next change takes the next. Run in full, at -O0 and
+// again under `opt -O2` (B-9).
+//
+// THE ANSWER IS HELD TO WHAT THE RULE SAYS AND NOT TO ANOTHER PROGRAM'S:
+//
+//   - added to the first by `ZoneChoice.Compatible`, it lands on the second, to the nanosecond;
+//   - no two of its parts go opposite ways, nor against the way the second is from the first;
+//   - one more unit would pass the second, and so would one more day, so it is the most;
+//   - only the unit asked for is used.
+//
+// EXIT CODES, clear of every arm code (V-1j): 10 a zone is not found; 11 a moment has no
+// reading; 20 no answer; 21 a part goes the wrong way; 22 another unit is used; 23 adding it is
+// refused; 24 it lands elsewhere; 25 another unit would fit; 26 another day would; 50, 51 and
+// 52 the `swept` line.
+mod:every_zone_distance;
+
+use "../../../src/lib.npk".*;
+use "../../fixtures/zone/zone_oracle.npk".*;
+
+func:offset_of = int64(int64:row) never fails {
+    int64:n = (ORACLE_ROW[row] => int64);
+    if (n >= 1000i64) { n = n - 1000i64; }
+    pass (ORACLE_SAYS[n].offset_secs => int64);
+};
+
+func:reading = ZonedDateTime(int64:secs, int64:nanos, ZoneId:z) never fails {
+    Timestamp:t = timestamp_of(secs, nanos) ?| #unreachable();
+    pass zone_at(t, z) ?| #unreachable();
+};
+
+// Is `a` and the span past `b`, on the way from `a` to it? Outside the calendar is past.
+func:passes = bool(ZonedDateTime:a, Period:p, ZonedDateTime:b, bool:ahead) never fails {
+    ZoneFault:unused = ZoneFault.Unknown;
+    Result<ZonedDateTime>:r = zoned_add(a, p, ZoneChoice.Compatible, @unused);
+    if (r.is_error) { pass true; }
+    Timestamp:at = r.value.timestamp;
+    Timestamp:to = b.timestamp;
+    bool:after = at.secs > to.secs || (at.secs == to.secs && at.nanos > to.nanos);
+    bool:same = at.secs == to.secs && at.nanos == to.nanos;
+    if (ahead) { pass after; }
+    pass (!after && !same);
+};
+
+func:held = int32(ZonedDateTime:a, ZonedDateTime:b, DateUnit:by) never fails {
+    Result<Period>:r = zoned_until(a, b, by);
+    if (r.is_error) { pass 20i32; }
+    Period:p = r.value;
+    bool:ahead = b.timestamp.secs > a.timestamp.secs
+                 || (b.timestamp.secs == a.timestamp.secs && b.timestamp.nanos >= a.timestamp.nanos);
+    if (ahead && (p.years < 0i32 || p.months < 0i32 || p.days < 0i32 || p.ns < 0i64)) { pass 21i32; }
+    if (!ahead && (p.years > 0i32 || p.months > 0i32 || p.days > 0i32 || p.ns > 0i64)) { pass 21i32; }
+    if (by != DateUnit.Years && p.years != 0i32) { pass 22i32; }
+    if (by != DateUnit.Months && p.months != 0i32) { pass 22i32; }
+
+    ZoneFault:unused = ZoneFault.Unknown;
+    Result<ZonedDateTime>:back = zoned_add(a, p, ZoneChoice.Compatible, @unused);
+    if (back.is_error) { pass 23i32; }
+    if (!(back.value.timestamp.eq(b.timestamp) ?| false)) { pass 24i32; }
+
+    int32:one = 1i32;
+    if (!ahead) { one = -1i32; }
+    if (by != DateUnit.Days) {
+        Period:more = Period{ years: p.years, months: p.months, days: 0i32, ns: 0i64 };
+        if (by == DateUnit.Years) { more.years = more.years + one; }
+        else { more.months = more.months + one; }
+        if (!(raw passes(a, more, b, ahead))) { pass 25i32; }
+    }
+    Period:day_more = Period{ years: p.years, months: p.months, days: p.days + one, ns: 0i64 };
+    if (!(raw passes(a, day_more, b, ahead))) { pass 26i32; }
+    pass 0i32;
+};
+
+// The moments asked about near one, in seconds from it.
+fixed int64[5]:NEAR = [-5400i64, -1i64, 0i64, 900i64, 86400i64];
+fixed int64[3]:NANOS = [999999999i64, 0i64, 499999999i64];
+fixed int64[4]:FAR = [0i64, 1i64, 31i64, 366i64];
+
+// `turn` picks the unit, and one pair in four: over twelve changes of a zone every pair is asked
+// in all three. Every pair at every change, 5 994 200 of them, was asked once as this was
+// written, and takes a minute and a half.
+func:about = int32(int64:t, ZoneId:z, int64:turn, int64->:count) never fails {
+    DateUnit[3]:units = [DateUnit.Days, DateUnit.Months, DateUnit.Years];
+    for (int64:f in 0i64...4i64) {
+        for (int64:i in 0i64...5i64) {
+            ZonedDateTime:a = raw reading(t - (FAR[f] * 86400i64) + NEAR[i], 999999999i64, z);
+            for (int64:j in 0i64...5i64) {
+                if (((turn + f + i + j) % 4i64) != 0i64) { continue; }
+                ZonedDateTime:b = raw reading(t + NEAR[j], NANOS[j % 3i64], z);
+                DateUnit:by = units[(turn + f + i + j) % 3i64];
+                int32:bad = raw held(a, b, by);
+                if (bad == 0i32) { bad = raw held(b, a, by); }
+                if (bad != 0i32) { pass bad; }
+                <-count = <-count + 2i64;
+            }
+        }
+    }
+    pass 0i32;
+};
+
+func:main = int32(cstring[]:argv) {
+    int64:count = 0i64;
+    for (int64:k in 0i64...ORACLE_ZONES.len) {
+        int64:first = (ORACLE_ZONES[k].first => int64);
+        // An alias has its zone's rows, which were asked when they were first met.
+        bool:again = false;
+        for (int64:j in 0i64...k) { if (ORACLE_ZONES[j].first == ORACLE_ZONES[k].first) { again = true; } }
+        if (!again) {
+            ZoneId:z = zone_by_name(raw oracle_name(k)) ?| ZONE_UTC;
+            if (z.eq(ZONE_UTC) ?| true) { exit 10i32; }
+            int64:stop = first + (ORACLE_ZONES[k].count => int64);
+            for (int64:i in (first + 1i64)...stop) {
+                if ((raw offset_of(i - 1i64)) != (raw offset_of(i))) {
+                    int32:bad = raw about(ORACLE_AT[i], z, i, @count);
+                    if (bad != 0i32) { exit bad; }
+                }
+            }
+        }
+    }
+    int32:said = raw say_swept(count);
+    if (said != 0i32) { exit said; }
+    exit 0i32;
+};
+
+// `swept <count>` and a newline, on stdout, exactly once: `every_day_number.npk`'s helper.
+func:say_swept = int32(int64:count) never fails {
+    string:digits = int_to_string(count);
+    string:head = string_concat("swept ", digits);
+    string:line = string_concat(head, "\n");
+    Result<cstring>:c = to_cstring(line);
+    if (c.is_error) { pass 50i32; }
+    cstring:s = move(c.value);         // a `cstring` is move-only (TM-208)
+    Result<int64>:w = sys(1i64, 1i64, s.ptr, s.len);
+    if (w.is_error) { pass 51i32; }
+    if (w.value != s.len) { pass 52i32; }
+    pass 0i32;
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)     { exit 87i32; },
+        (ETimeZone)      { exit 85i32; },
+        (ETimeParse)     { exit 86i32; },
+        (HeapBadRequest) { exit 91i32; },
+        (HeapOom)        { exit 92i32; },
+        (IntOverflow)    { exit 93i32; },
+        (DivByZero)      { exit 97i32; },
+        (DivOverflow)    { exit 98i32; },
+        (OutOfBounds)    { exit 94i32; },
+        (Unreachable)    { exit 95i32; },
+        (WildLeak)       { exit 96i32; },
+        (LimitViolated)  { exit 109i32; },
+        (StackExhausted) { exit 106i32; },
+        (MachineFault)   { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (*)              { exit 99i32; }
+    }
+    exit 9i32;
+};

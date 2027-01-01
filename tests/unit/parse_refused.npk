@@ -15,7 +15,7 @@
 //     40, 41     a text that does not read was not `ETimeParse`, by name or by
 //                layout
 //     60         a text that reads wrote `why`
-//     70 ... 79  `parse_error_text`'s words, in `ParseExpect`'s order
+//     70 ... 81  `parse_error_text`'s words, in `ParseExpect`'s order
 mod:parse_refused;
 
 use "../../src/lib.npk".*;
@@ -140,7 +140,9 @@ func:main = int32(cstring[]:_~argv) {
     if (!(raw says(ParseExpect.AmPm, "expected AM or PM at byte 12"))) { exit 76i32; }
     if (!(raw says(ParseExpect.Literal, "expected the format's own text at byte 12"))) { exit 77i32; }
     if (!(raw says(ParseExpect.EndOfInput, "expected the end at byte 12"))) { exit 78i32; }
-    if (!(raw says(ParseExpect.Value, "expected a real value that agrees with the rest at byte 12"))) { exit 79i32; }
+    if (!(raw says(ParseExpect.Value, "expected a real value at byte 12"))) { exit 79i32; }
+    if (!(raw says(ParseExpect.Agreement, "expected what the rest of the text says at byte 12"))) { exit 80i32; }
+    if (!(raw says(ParseExpect.Length, "expected nothing more, since no text may be longer, at byte 12"))) { exit 81i32; }
     exit 0i32;
 };
 

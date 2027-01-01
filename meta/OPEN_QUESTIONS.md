@@ -776,6 +776,25 @@ this question is answered.)*
 
 ---
 
+### O-X13 — what a first outside user missed and can do without: which of it comes after 1.0?
+
+**Raised 2027-01-01 at cycle 0.7.4**, from the notes of the two programs written with the library
+(`roadmap/0.7/0.7.4.md` §2). **Not blocking.** Every row is a new name and changes none that is
+there, so each can come in any minor version.
+
+| Missing | What a program does today |
+|---|---|
+| a zoned time's text with its zone in it, RFC 9557's `2026-10-25T01:30:00+01:00[Europe/London]`, written and read | keeps the text and the zone's name as two |
+| when a zone's clocks next change, and by how much | asks `zone_offset_at` at moments it chooses. The library works the answer out for its own rounding, in `turn_after`, which is not public |
+| a list of the zone names, and a name found whatever its capitals | shows the name as not known |
+| `+05:30` read as a zone | reads it by a layout of `OffsetColon` alone, and hands `offset_secs` to `zone_fixed` |
+| which reading `zoned_add` refused, when it does | adds the days again with `civil_add` |
+| a writer for a `CivilDate` or a `CivilTime` alone by a layout | makes the other half up |
+
+*The recommendation:* the first two, in that order, in 1.1. Each needs a decision of its own.
+
+---
+
 ### O-X8 — how does a refusing constructor hand back its `ValueFault`?
 
 **Raised 2026-09-06 at cycle 0.1.0**, writing `civil_date` and `civil_time`.
@@ -798,6 +817,10 @@ half says `ETimeValue` and nothing finer.
 *(2027-01-01, cycle 0.4.2.)* The parsers had the same need and answered it for
 themselves: `ParseError->:why`, a local the caller lends (TM-283). That is a
 third shape for this question, and not an answer to it.
+
+*(2027-01-01, cycle 0.7.4.)* **The first outside program felt this one most, of what is left**:
+30 February and a year out of range are one error to it, `ValueFault` is exported and nothing hands
+one over, and its messages to a person are guesses. It is an argument for answering before 1.0.
 
 *Why it is open rather than decided.* Every candidate adds a **public name**,
 which by TM-013 is a thing a MAJOR version is needed to take away. Neither the

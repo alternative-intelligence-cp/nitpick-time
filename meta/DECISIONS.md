@@ -10395,3 +10395,104 @@ text's round trip; and `every_zone_step` and `every_zone_rounding` ask the zoned
 change in the zone cross-oracle's corpus.* The last two want what the corpus says, which is
 Python's, and use nothing of the library's tables. What they do not see is a fault of `zic`'s
 (TM-289).
+
+### TM-306 — what the first two programs lacked is added where it could make a date wrong, and ten names
+
+**2027-01-01, cycle 0.7.4.** Q-4, TM-103, TM-104.
+
+**The decision.** *Two programs were written with the library by somebody who had not worked on it: a
+`date` command and a scheduler, with only what `src/lib.npk` exports, and without changing it. They
+noted 29 awkward things. What could lead a careful person to a wrong date is put right now; what is
+only longer to write waits.* The list, and what was done with each, is `roadmap/0.7/0.7.4.md` §2.
+
+- **Ten names**: `parsed_timestamp`, `zoned_until`, `civil_until`, `period_years`, `period_months`,
+  `period_days`, `period_from_duration`, `period_times`, `month_name`, `weekday_name`.
+- **No new stop**: an importer owes fifteen arms, as before.
+- **The programs belong in `nitpick-posix`** (TM-103) and are handed on, not committed here.
+
+### TM-307 — a parsed text's point in time has a function
+
+**2027-01-01, cycle 0.7.4.** F-13.
+
+**The decision.** *`parsed_timestamp(p)` is the point in time, and fails `ETimeValue` for a text with no
+date, no time or no offset.* The step was the caller's, in a comment; and the wrong step,
+`civil_to_utc(p.civil)`, compiles and is an hour off in London's summer. The program's writer wrote
+the right one twice.
+
+- **It assumes no zone.** A text with no offset names no point in time, and UTC would be a guess.
+
+### TM-308 — how far apart two readings in a zone are is counted by its clocks
+
+**2027-01-01, cycle 0.7.4.** N-15.
+
+**The decision.** *`zoned_until(a, b, unit)` counts, by the clocks of `a`'s zone, as many units as can
+be added to `a` without passing `b`'s moment, then as many days, and then the time that passes.
+`zoned_add` of the answer to `a` by `ZoneChoice.Compatible` is `b`'s moment. `civil_until` is the same
+of two readings with no zone.* `timestamp_until` counts UTC's days, so from one midnight in London to
+the same a month on it says 30 days and 23 hours in March.
+
+- **Moments are compared, not readings.** Counting readings would say a whole day where the day leads
+  to a reading the clocks skipped, and leave a time with the other sign.
+- **It always uses `Compatible`** and has no choice to ask for: the promise is about that one.
+- **The first reading's zone is the one asked**, where the two are in two.
+
+### TM-309 — one part of a span, and a span so many times over
+
+**2027-01-01, cycle 0.7.4.** N-4, N-10.
+
+**The decision.** *`period_years`, `period_months` and `period_days` take an `int32` and never fail;
+`period_from_duration` takes an exact span; `period_times(p, n)` takes a span `n` times, and fails
+`ETimeValue` where a part does not fit.* The last is there because a series made from its last answer
+drifts: monthly from the 31st goes 31, 28, 28. `SPAN_MODEL.md` N-10 says so now, which no page did.
+
+- **`times_within` is the one that computes in `int128`**, and §5's table marks it.
+- **Nothing of a `Duration` becomes a day.** 24 hours stay hours, because a day may be 23.
+
+### TM-310 — five layout parts with no zero in front, and a small `pm`
+
+**2027-01-01, cycle 0.7.4.** F-4, F-7.
+
+**The decision.** *`Month`, `Day`, `Hour24`, `Hour12` and `AmPmSmall`. `3 September 2026, 2:05 pm`
+could not be written, and a great many dates are.* The four numbers are written as they come. Their
+names are `Month2`'s and its fellows' without the width.
+
+- **Read back, each of the four takes one digit or two and no zero in front**, so that one reading has
+  one text.
+- **The four count among F-7's numbers of no fixed width**, so no two may meet, and `DaySpace2` may not
+  follow one with only digits between. That refuses a few layouts that could be read one way, such as
+  `Month` and `DaySpace2` alone; a literal between the two is what to write. A finer rule could be
+  added later and would refuse nothing that is read now.
+- **Added at the enum's end**, after `UnixSecs`.
+
+### TM-311 — a parse failure says when a text denies itself, and when it is too long
+
+**2027-01-01, cycle 0.7.4.** F-15, F-2.
+
+**The decision.** *`ParseExpect` has `Agreement` and `Length` too. `Value` had been said of a weekday
+that is not the date's as it is of a month 13, and `EndOfInput` of a text past 128 bytes.* A program
+that shows the message to somebody had to name every cause there could be. And `period_parse_iso` reads a plus in
+front of a span, as it did a minus: ISO 8601-2 has both.
+
+- **A `pick` over `ParseExpect` that names every kind and has no `(*)` has two more to name.** Before
+  1.0 that costs nobody; after it, it would be a major version (TM-013).
+
+### TM-312 — the README has a whole program, and it is a test
+
+**2027-01-01, cycle 0.7.4.**
+
+**The decision.** *The README shows one program, with every arm its `failsafe` owes, and what it
+prints. `tools/gen_readme_program.py` takes both out of the page as a `golden` of the suite, and
+`check_tables_regenerate` holds the two to the page.* The page had no line of code, and the arms were in
+no list that could be copied. A program on a page that nobody runs is wrong within a few compilers.
+
+### TM-313 — the calendar's types, a reading in a zone and a parsed text are `Copy`
+
+**2027-01-01, cycle 0.7.4.** C-8c, M-5.
+
+**The decision.** *`CivilDate`, `CivilTime`, `CivilDateTime`, `Weekday`, `Month`, `ZonedDateTime`,
+`Parsed`, `ParseError` and `ParseExpect` claim `Copy`, as `Timestamp`, `Period` and `ZoneId` do.* Each
+is a few numbers and owns nothing, and without it the library's own `Vec` could not hold the library's
+own dates. A consumer cannot add it, since the impl is the type's module's to write. The last three
+have `Eq` and `Clone` as well, and not `Debug`: a derived `debug` builds texts of its own, and
+`check_emitters_allocate_nothing` counts it among `fmt`'s functions, none of which may (F-11).
+`parse_error_text` is what shows one.

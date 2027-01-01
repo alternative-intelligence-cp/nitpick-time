@@ -1,0 +1,117 @@
+// expect-exit: 0
+//
+// ONE PART OF A SPAN, AND A SPAN SO MANY TIMES OVER (cycle 0.7.4; `SPAN_MODEL.md` N-5 and N-10,
+// TM-309). The last two are why `period_times` is here: a series counted from its first against
+// one that steps from the last, which are two answers.
+//
+// EXIT CODES, clear of every arm code (V-1j): 10 to 14 one part; 20 to 24 so many times; 30 to
+// 39 what does not fit, and what just does; 40 and 41 a monthly series each way; 42 and 43 a
+// daily one over a change of the clocks.
+mod:period_series;
+
+use "../../src/lib.npk".*;
+
+fixed int32:LEAST = -2147483647i32 - 1i32;
+
+func:span = Period(int32:y, int32:m, int32:d, int64:ns) never fails {
+    pass Period{ years: y, months: m, days: d, ns: ns };
+};
+
+func:same = bool(Period:p, Period:q) never fails {
+    pass (p.eq(q) ?| false);
+};
+
+func:makes = bool(Period:p, int64:n, Period:q) never fails {
+    Result<Period>:r = period_times(p, n);
+    if (r.is_error) { pass false; }
+    pass raw same(r.value, q);
+};
+
+func:too_much = bool(Period:p, int64:n) never fails {
+    Result<Period>:r = period_times(p, n);
+    if (!r.is_error) { pass false; }
+    pass (r.err == ETimeValue);
+};
+
+func:main = int32(cstring[]:argv) {
+    if (!(raw same(raw period_years(3i32), raw span(3i32, 0i32, 0i32, 0i64)))) { exit 10i32; }
+    if (!(raw same(raw period_months(-3i32), raw span(0i32, -3i32, 0i32, 0i64)))) { exit 11i32; }
+    if (!(raw same(raw period_days(LEAST), raw span(0i32, 0i32, LEAST, 0i64)))) { exit 12i32; }
+    if (!(raw same(raw period_from_duration(raw duration_days(2i64)),
+                 raw span(0i32, 0i32, 0i32, 172800000000000i64)))) { exit 13i32; }
+    if (!(raw same(raw period_from_duration(raw duration_ns(NTIME_DURATION_NS_MIN)),
+                 raw span(0i32, 0i32, 0i32, NTIME_DURATION_NS_MIN)))) { exit 14i32; }
+
+    Period:each = raw span(1i32, -2i32, 3i32, -4i64);
+    if (!(raw makes(each, 3i64, raw span(3i32, -6i32, 9i32, -12i64)))) { exit 20i32; }
+    if (!(raw makes(each, -1i64, raw span(-1i32, 2i32, -3i32, 4i64)))) { exit 21i32; }
+    if (!(raw makes(each, 0i64, raw span(0i32, 0i32, 0i32, 0i64)))) { exit 22i32; }
+    if (!(raw makes(each, 1i64, each))) { exit 23i32; }
+    if (!(raw makes(raw span(0i32, 0i32, 0i32, 0i64), NTIME_DURATION_NS_MIN,
+                    raw span(0i32, 0i32, 0i32, 0i64)))) { exit 24i32; }
+
+    // Each part at its own ends: the last that fits, and the first that does not.
+    if (!(raw makes(raw period_years(-1073741824i32), 2i64, raw period_years(LEAST)))) { exit 30i32; }
+    if (!(raw too_much(raw period_years(1073741824i32), 2i64))) { exit 31i32; }
+    if (!(raw too_much(raw period_months(LEAST), -1i64))) { exit 32i32; }
+    if (!(raw makes(raw period_months(2147483647i32), -1i64, raw period_months(-2147483647i32)))) { exit 33i32; }
+    if (!(raw too_much(raw period_days(1i32), 2147483648i64))) { exit 34i32; }
+    if (!(raw makes(raw period_days(1i32), -2147483648i64, raw period_days(LEAST)))) { exit 35i32; }
+    if (!(raw too_much(raw span(0i32, 0i32, 0i32, NTIME_DURATION_NS_MIN), -1i64))) { exit 36i32; }
+    if (!(raw makes(raw span(0i32, 0i32, 0i32, NTIME_DURATION_NS_MIN), 1i64,
+                    raw span(0i32, 0i32, 0i32, NTIME_DURATION_NS_MIN)))) { exit 37i32; }
+    if (!(raw too_much(raw span(0i32, 0i32, 0i32, 4611686018427387904i64), 2i64))) { exit 38i32; }
+
+    if (!(raw makes(raw period_days(1i32), 2147483647i64, raw period_days(2147483647i32)))) { exit 39i32; }
+    if (!(raw makes(raw span(0i32, 0i32, 0i32, 1i64), NTIME_DURATION_NS_MAX,
+                    raw span(0i32, 0i32, 0i32, NTIME_DURATION_NS_MAX)))) { exit 39i32; }
+
+    // Monthly from 31 January: counted from the first, and then stepped from the last.
+    CivilDate:jan = civil_date(2026i64, 1i64, 31i64) ?| #unreachable();
+    Period:month = raw period_months(1i32);
+    CivilDate:stepped = jan;
+    for (int64:_k in 0i64...2i64) { stepped = date_add(stepped, month) ?| #unreachable(); }
+    CivilDate:counted = date_add(jan, period_times(month, 2i64) ?| #unreachable()) ?| #unreachable();
+    if (counted.month != 3u8 || counted.day != 31u8) { exit 40i32; }
+    if (stepped.month != 3u8 || stepped.day != 28u8) { exit 41i32; }
+
+    // Daily at half past two in New York from 7 March 2026: on the 8th half past three stands in
+    // for it, and on the 9th it is half past two again, counted, and half past three, stepped.
+    ZoneId:york = zone_by_name("America/New_York") ?| #unreachable();
+    CivilDateTime:c = CivilDateTime{ date: civil_date(2026i64, 3i64, 7i64) ?| #unreachable(),
+                                     time: civil_time(2i64, 30i64, 0i64, 0i64) ?| #unreachable() };
+    ZonedDateTime:start = zoned_compatible(c, york) ?| #unreachable();
+    ZoneFault:unused = ZoneFault.Unknown;
+    Period:a_day = raw period_days(1i32);
+    ZonedDateTime:third = zoned_add(start, period_times(a_day, 2i64) ?| #unreachable(),
+                                    ZoneChoice.Compatible, @unused) ?| #unreachable();
+    if (third.civil.time.hour != 2u8 || third.civil.date.day != 9u8) { exit 42i32; }
+    ZonedDateTime:walked = start;
+    for (int64:_j in 0i64...2i64) {
+        walked = zoned_add(walked, a_day, ZoneChoice.Compatible, @unused) ?| #unreachable();
+    }
+    if (walked.civil.time.hour != 3u8 || walked.civil.date.day != 9u8) { exit 43i32; }
+    exit 0i32;
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)     { exit 87i32; },
+        (ETimeZone)      { exit 85i32; },
+        (ETimeParse)     { exit 86i32; },
+        (HeapBadRequest) { exit 91i32; },
+        (HeapOom)        { exit 92i32; },
+        (IntOverflow)    { exit 93i32; },
+        (DivByZero)      { exit 97i32; },
+        (DivOverflow)    { exit 98i32; },
+        (OutOfBounds)    { exit 94i32; },
+        (Unreachable)    { exit 95i32; },
+        (WildLeak)       { exit 96i32; },
+        (LimitViolated)  { exit 109i32; },
+        (StackExhausted) { exit 106i32; },
+        (MachineFault)   { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (*)              { exit 99i32; }
+    }
+    exit 9i32;
+};

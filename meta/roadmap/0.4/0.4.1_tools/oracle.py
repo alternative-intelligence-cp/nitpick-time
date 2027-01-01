@@ -189,7 +189,16 @@ def parts(d, s, n, off):
         ("ZoneAbbr", NO),
         ("ZoneName", NO),
         ("UnixSecs", unix),
+        ("Month", str(d.month)),
+        ("Day", str(d.day)),
+        ("Hour24", str(d.hour)),
+        ("Hour12", d.strftime("%I").lstrip("0")),
+        ("AmPmSmall", d.strftime("%p").lower()),
     )
+
+
+# The six whose text an offset decides.
+DECIDED = ("OffsetColon", "OffsetCompact", "OffsetOrZ", "ZoneAbbr", "ZoneName", "UnixSecs")
 
 
 def show(rows):
@@ -212,7 +221,7 @@ def main():
         print("-- its offset known")
         show(parts(d, s, n, off))
         print("-- and not")
-        show(parts(d, s, n, None)[-6:])
+        show([p for p in parts(d, s, n, None) if p[0] in DECIDED])
         y = year(d, s)
         ok = in_four(y)
         print("literals: %s" % (
@@ -224,11 +233,14 @@ def main():
         print("== the hours of a day")
         for h in range(24):
             d = EPOCH + datetime.timedelta(seconds=1783728000 + h * 3600)
-            print(d.strftime("[%H is %I %p]"))
+            print(d.strftime("[%H is %I %p") + ", %d is %s]" % (h, d.strftime("%I %p").lstrip("0").lower()))
         print("== the days of a month")
         for k in range(31):
             d = EPOCH + datetime.timedelta(seconds=1782864000 + k * DAY)
-            print("[%02d is %2d]" % (d.day, d.day))
+            print("[%02d is %2d is %d]" % (d.day, d.day, d.day))
+        print("== the months of a year")
+        for m in range(1, 13):
+            print("[%02d is %d]" % (m, m))
 
 
 main()

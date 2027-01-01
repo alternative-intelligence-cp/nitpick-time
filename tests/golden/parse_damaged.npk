@@ -1,7 +1,7 @@
 // expect-exit: 0
 // expect-golden: parse_damaged
 //
-// EVERY TEXT ONE STEP FROM A GOOD ONE (cycle 0.4.2; `FORMAT_MODEL.md` §6): each of 26
+// EVERY TEXT ONE STEP FROM A GOOD ONE (cycle 0.4.2; `FORMAT_MODEL.md` §6): each of 29
 // texts with each byte made each of the 256, with each byte taken out, with one of
 // six bytes put in anywhere, and cut short everywhere. What each says, or where it
 // stops and for what, is mixed into one number per text, so a parser that answers
@@ -156,6 +156,35 @@ func:fill_layout = NIL(Layout->:l, int64:i) never fails {
             drop layout_lit(l, " ");
             drop layout_push(l, FmtPart.Hour24_2);
         },
+        (36i64) {
+            drop layout_push(l, FmtPart.Day);
+            drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.MonthName);
+            drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.Year4);
+            drop layout_lit(l, ", ");
+            drop layout_push(l, FmtPart.Hour12);
+            drop layout_lit(l, ":");
+            drop layout_push(l, FmtPart.Minute2);
+            drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.AmPmSmall);
+        },
+        (37i64) {
+            drop layout_push(l, FmtPart.Month);
+            drop layout_lit(l, "/");
+            drop layout_push(l, FmtPart.Day);
+            drop layout_lit(l, "/");
+            drop layout_push(l, FmtPart.Year4);
+            drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.Hour24);
+            drop layout_lit(l, ":");
+            drop layout_push(l, FmtPart.Minute2);
+        },
+        (38i64) {
+            drop layout_push(l, FmtPart.Year4);
+            drop layout_push(l, FmtPart.Month);
+            drop layout_push(l, FmtPart.Day2);
+        },
         (*) { #unreachable(); }
     }
     pass NIL;
@@ -187,6 +216,9 @@ func:kind_of = int64(int64:i) never fails {
         (23i64) { pass 113i64; },
         (24i64) { pass 114i64; },
         (25i64) { pass 117i64; },
+        (26i64) { pass 136i64; },
+        (27i64) { pass 137i64; },
+        (28i64) { pass 138i64; },
         (*) { pass 10i64; }
     }
     pass 10i64;
@@ -221,6 +253,9 @@ func:text_of = string(int64:i) never fails {
         (23i64) { pass "17884443000900007-"; },
         (24i64) { pass "-1 +00:00 1969-12-31 23:59:60"; },
         (25i64) { pass "-00:00 14"; },
+        (26i64) { pass "3 September 2026, 2:05 pm"; },
+        (27i64) { pass "10/9/2026 24:00"; },
+        (28i64) { pass "2026903"; },
         (*) { #unreachable(); }
     }
     #unreachable();
@@ -263,7 +298,9 @@ func:expect_no = int64(ParseExpect:e) never fails {
         (ParseExpect.AmPm) { pass 6i64; },
         (ParseExpect.Literal) { pass 7i64; },
         (ParseExpect.EndOfInput) { pass 8i64; },
-        (ParseExpect.Value) { pass 9i64; }
+        (ParseExpect.Value) { pass 9i64; },
+        (ParseExpect.Agreement) { pass 10i64; },
+        (ParseExpect.Length) { pass 11i64; }
     }
     pass 99i64;
 };
@@ -320,7 +357,7 @@ func:main = int32(cstring[]:_~argv) {
     Bytes:page = raw bytes_init(0i64);
     Timestamp:now = timestamp_of(NOW, 0i64) ?| #unreachable();
     string:six = "0 -:+Z";
-    for (int64:i in 0i64...26i64) {
+    for (int64:i in 0i64...29i64) {
         int64:kind = raw kind_of(i);
         string:s = raw text_of(i);
         int64:n = string_bytes(s).len;

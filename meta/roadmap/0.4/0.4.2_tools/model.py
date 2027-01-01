@@ -256,7 +256,7 @@ def rfc5322(t):
         raise Bad(k, "Value")
     day = ymd(year, m, int(d.group()), dat)
     if wd is not None and date_at(day)["wd"] != wd:
-        raise Bad(wat, "Value")
+        raise Bad(wat, "Agreement")
     k = cfws(t, k + len(y))
     h = number(t, k, 2, 0, 23)
     k = cfws(t, need(t, cfws(t, k + 2), b":", "Separator"))
@@ -329,7 +329,7 @@ def http(t, now):
         raise Bad(yat, "Value")
     day = ymd(y, m, d, dat)
     if date_at(day)["wd"] != wd:
-        raise Bad(0, "Value")
+        raise Bad(0, "Agreement")
     return answer(day, time, (0, True), k)
 
 
@@ -353,10 +353,10 @@ def read(which, t, now=(0, 0)):
         cut = t[:MAX]
         p = rfc3339(cut, False)
         if p["consumed"] == MAX and len(t) > MAX:
-            raise Bad(MAX, "EndOfInput")
+            raise Bad(MAX, "Length")
         return p
     if len(t) > MAX:
-        raise Bad(MAX, "EndOfInput")
+        raise Bad(MAX, "Length")
     if which in ("rfc3339", "rfc3339_lenient"):
         p = rfc3339(t, which == "rfc3339_lenient")
         end(t, p["consumed"])
@@ -430,7 +430,10 @@ SLOT = {"Year4": "y", "YearExpanded": "y", "YearShort2": "y2", "Month2": "m",
         "WeekdayName": "wd", "WeekdayAbbr": "wd", "WeekdayIsoNum": "wd",
         "DayOfYear3": "yday", "IsoWeekYear4": "iy", "IsoWeek2": "iw",
         "OffsetColon": "off", "OffsetCompact": "off", "OffsetOrZ": "off",
-        "UnixSecs": "unix"}
+        "UnixSecs": "unix", "Month": "m", "Day": "d", "Hour24": "h", "Hour12": "h12",
+        "AmPmSmall": "pm"}
+# The numbers written as they come, since cycle 0.7.4, and what each can be.
+BARE = {"Month": (1, 12), "Day": (1, 31), "Hour24": (0, 24), "Hour12": (1, 12)}
 
 
 def leave_after(parts, i):
@@ -455,7 +458,7 @@ def read_layout(parts, t, prefix=False):
     if prefix:
         whole, t = t, t[:MAX]
     elif len(t) > MAX:
-        raise Bad(MAX, "EndOfInput")
+        raise Bad(MAX, "Length")
     f, at, k, unknown = {}, {}, 0, False
     for i, p in enumerate(parts):
         start = k
@@ -482,6 +485,19 @@ def read_layout(parts, t, prefix=False):
             need(t, need(t, k, b"AP", "AmPm"), b"M", "AmPm")
             v = int(byte(t, k) == b"P")
             k += 2
+        elif p == "AmPmSmall":
+            need(t, need(t, k, b"ap", "AmPm"), b"m", "AmPm")
+            v = int(byte(t, k) == b"p")
+            k += 2
+        elif p in BARE:
+            run = re.compile(rb"[0-9]*").match(t, k).group()
+            own = run[:max(0, len(run) - leave_after(parts, i))][:2]
+            if not own:
+                raise Bad(k + len(run), "Digit")
+            v = int(own)
+            if str(v).encode() != own or not BARE[p][0] <= v <= BARE[p][1]:
+                raise Bad(k, "Value")
+            k += len(own)
         elif p == "UnixSecs":
             v, k = unix(t, k, leave_after(parts, i))
         elif p == "OffsetOrZ" and byte(t, k) == b"Z":
@@ -490,7 +506,7 @@ def read_layout(parts, t, prefix=False):
             (v, unknown), k = offset(t, k, p != "OffsetCompact")
         s = SLOT[p]
         if s in f and f[s] != v:
-            raise Bad(start, "Value")
+            raise Bad(start, "Agreement")
         f[s], at[s] = v, start
     off = (f["off"], unknown) if "off" in f else None
     day = time = None
@@ -528,14 +544,14 @@ def read_layout(parts, t, prefix=False):
                      "mi": mi, "s": s})
     wrong = [s for s in ORDER if s in f and s in says and f[s] != says[s]]
     if wrong:
-        raise Bad(at[wrong[0]], "Value")
+        raise Bad(at[wrong[0]], "Agreement")
     if time and time[0] == 24 and time[1:] != (0, 0, 0):
         raise Bad(at["h"], "Value")
     out = answer(day, time, off, k, at.get("y", at.get("iy", 0)))
     if not prefix:
         end(t, k)
     elif k >= MAX and len(whole) > MAX:
-        raise Bad(MAX, "EndOfInput")
+        raise Bad(MAX, "Length")
     return out
 
 

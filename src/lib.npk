@@ -19,8 +19,9 @@
 // deliberate. Adding a line here is the moment a name becomes public and, by
 // TM-013, a thing a MAJOR version is needed to take away.
 //
-// IT WAS EMPTY UNTIL CYCLE 0.0.4 AND THAT WAS THE POINT; it re-exports 166
-// names now [[sweep: lib_reexports=166]], below -- 141 until cycle 0.7 added calendar
+// IT WAS EMPTY UNTIL CYCLE 0.0.4 AND THAT WAS THE POINT; it re-exports 176
+// names now [[sweep: lib_reexports=176]], below -- 166 until cycle 0.7.4 added what its first
+// two programs lacked, ten names, 141 until cycle 0.7 added calendar
 // arithmetic's twenty-five, 124 until cycle 0.6 added zoned time's
 // sixteen and `format_zoned`, 123 until cycle 0.5 added `zone`'s
 // release, 104 until cycle 0.4.2 added
@@ -459,6 +460,20 @@ pub use "./zone/zone.npk".zoned_round_to;
 pub use "./zone/zone.npk".zoned_round_by;
 pub use "./fmt/fmt.npk".period_to_iso;
 pub use "./fmt/fmt.npk".period_parse_iso;
+
+// WHAT THE FIRST TWO PROGRAMS WRITTEN WITH THE LIBRARY LACKED (cycle 0.7.4, TM-306): a parsed
+// text's point in time, how far apart two readings are by a zone's clocks or by none, one part
+// of a span, a span so many times over, and the English name of a month or a weekday. TEN NAMES.
+pub use "./fmt/fmt.npk".parsed_timestamp;
+pub use "./zone/zone.npk".zoned_until;
+pub use "./span/span.npk".civil_until;
+pub use "./span/span.npk".period_years;
+pub use "./span/span.npk".period_months;
+pub use "./span/span.npk".period_days;
+pub use "./span/span.npk".period_from_duration;
+pub use "./span/span.npk".period_times;
+pub use "./fmt/fmt.npk".month_name;
+pub use "./fmt/fmt.npk".weekday_name;
 
 // ===========================================================================
 // host -- the clocks (cycle 0.3.0). THE ONE IMPURE MODULE, AND NO NEW

@@ -695,6 +695,12 @@ sweep**, **6 golden**, and the conformance member). `185 = 39 + 146`. A full inv
 probe**, **59 unit**, **18 sweep**, **6 golden**, and the conformance member). `196 = 39 +
 157`. A full invocation about 450 s.
 
+**At cycle 0.7.4, the same pin, 201 units**: three units, `zoned_distance`, `period_series` and
+`parsed_moment`; a sweep, `every_zone_distance` (TM-308); and a golden, `readme_program`, which the
+README's own text makes (TM-312). The library's IR is **2 585 762 B**. Parse over 226 files, `163 + 61 +
+2`. Library + repro + suite at **162** (**73 probe**, **62 unit**, **19 sweep**, **7 golden**, and the
+conformance member). `201 = 39 + 162`. A full invocation about 470 s.
+
 The floor under all of it is still TM-117's: every root re-emits the prelude,
 so a `npkc` invocation on anything that compiles costs a fixed amount and the
 run makes about 200 of them. One that does *not* compile costs ~0.03 s.

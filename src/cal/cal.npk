@@ -202,14 +202,14 @@ pub enum:ValueFault = {
 // and the derived `cmp` all still work everywhere; `probe16e` pins that half.
 // `sealed` and not `hidden`, because every field is READ across modules --
 // `tests/unit/civil_order.npk` reads each one.
-#[derive(Eq, Ord, Clone, Debug)]
+#[derive(Eq, Ord, Clone, Debug, Copy)]
 pub struct:CivilDate = { sealed int32:year; sealed uint8:month; sealed uint8:day; };
 
 // C-6 again: hour, minute, second, then nanos. The field is `nanos`, not
 // `nano`, and it is `uint32` -- 999 999 999 fits, so the bound is SEMANTIC
 // rather than a width check (C-9). Sealed field by field, like `CivilDate`
 // above and for the same reason (C-8c, TM-157).
-#[derive(Eq, Ord, Clone, Debug)]
+#[derive(Eq, Ord, Clone, Debug, Copy)]
 pub struct:CivilTime = { sealed uint8:hour; sealed uint8:minute; sealed uint8:second; sealed uint32:nanos; };
 
 // Date before time, so the derived `Ord` compares chronologically. Both members
@@ -223,7 +223,7 @@ pub struct:CivilTime = { sealed uint8:hour; sealed uint8:minute; sealed uint8:se
 // unchanged. And the seals below it still hold THROUGH it: a write that reaches
 // a sealed field through a path, `dt.date.month = 13u8`, is `TYPE-079` from
 // outside `cal` like any other (measured at `c3bdae2`, cycle 0.1.0c's record).
-#[derive(Eq, Ord, Clone, Debug)]
+#[derive(Eq, Ord, Clone, Debug, Copy)]
 pub struct:CivilDateTime = { CivilDate:date; CivilTime:time; };
 
 // C-7: MONDAY FIRST, matching ISO 8601. Declaration order is the tag order, so
@@ -235,7 +235,7 @@ pub struct:CivilDateTime = { CivilDate:date; CivilTime:time; };
 // the compiler's DERIVE-006 refuses four of the seven derives over an owning
 // payload. `FORMAT_MODEL.md` §3's `Layout` vector is the only payload enum this
 // library plans, and it is cycle 0.4's.
-#[derive(Eq, Ord, Clone, Debug)]
+#[derive(Eq, Ord, Clone, Debug, Copy)]
 pub enum:Weekday = { Monday; Tuesday; Wednesday; Thursday; Friday; Saturday; Sunday; };
 
 // January first, so the tag is `month - 1` and indexes `MONTH_LENGTH` directly.
@@ -246,7 +246,7 @@ pub enum:Weekday = { Monday; Tuesday; Wednesday; Thursday; Friday; Saturday; Sun
 // module's own arithmetic takes `int64:m` throughout, and every name on the
 // public surface is a thing a MAJOR version is needed to take away (TM-013).
 // The first consumer that needs the conversion is what should shape it.
-#[derive(Eq, Ord, Clone, Debug)]
+#[derive(Eq, Ord, Clone, Debug, Copy)]
 pub enum:Month   = { January; February; March; April; May; June;
                      July; August; September; October; November; December; };
 

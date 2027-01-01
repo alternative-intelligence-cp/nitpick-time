@@ -1,0 +1,173 @@
+// expect-exit: 0
+//
+// HOW FAR ONE READING IS FROM ANOTHER, BY A ZONE'S CLOCKS AND BY NONE (cycle 0.7.4;
+// `SPAN_MODEL.md` N-15, TM-308). Each line is two readings, a unit and the answer, worked out by
+// hand; the sweep `every_zone_distance` asks the same of every change in every zone.
+//
+// EVERY ANSWER IS ADDED BACK, so each line is asked twice: what is said, and that adding it
+// lands on the second reading.
+//
+// EXIT CODES, clear of every arm code (V-1j): 10 to 33, the line; 40 two zones; 41 and 42 a
+// moment the first zone's clocks cannot read; 50 to 55 two readings in no zone; 60 two that are
+// the same.
+mod:zoned_distance;
+
+use "../../src/lib.npk".*;
+
+func:at = ZonedDateTime(string:zone, int64:y, int64:m, int64:d, int64:h, int64:mi,
+                        bool:second) never fails {
+    ZoneId:z = zone_by_name(zone) ?| #unreachable();
+    CivilDateTime:c = CivilDateTime{ date: civil_date(y, m, d) ?| #unreachable(),
+                                     time: civil_time(h, mi, 0i64, 0i64) ?| #unreachable() };
+    if (second) { pass zoned_later(c, z) ?| #unreachable(); }
+    pass zoned_earlier(c, z) ?| #unreachable();
+};
+
+func:same = bool(Period:p, int64:y, int64:m, int64:d, int64:minutes) never fails {
+    pass ((p.years => int64) == y && (p.months => int64) == m && (p.days => int64) == d
+          && p.ns == minutes * 60000000000i64);
+};
+
+// The answer, and the way back.
+func:says = bool(ZonedDateTime:a, ZonedDateTime:b, DateUnit:by, int64:y, int64:m, int64:d,
+               int64:minutes) never fails {
+    Result<Period>:r = zoned_until(a, b, by);
+    if (r.is_error) { pass false; }
+    Period:p = r.value;
+    if (!(raw same(p, y, m, d, minutes))) { pass false; }
+    ZoneFault:unused = ZoneFault.Unknown;
+    Result<ZonedDateTime>:back = zoned_add(a, p, ZoneChoice.Compatible, @unused);
+    if (back.is_error) { pass false; }
+    pass (back.value.timestamp.eq(b.timestamp) ?| false);
+};
+
+func:plain = CivilDateTime(int64:y, int64:m, int64:d, int64:h, int64:mi) never fails {
+    pass CivilDateTime{ date: civil_date(y, m, d) ?| #unreachable(),
+                        time: civil_time(h, mi, 0i64, 0i64) ?| #unreachable() };
+};
+
+func:apart = bool(CivilDateTime:a, CivilDateTime:b, DateUnit:by, int64:y, int64:m, int64:d,
+                  int64:minutes) never fails {
+    Period:p = raw civil_until(a, b, by);
+    if (!(raw same(p, y, m, d, minutes))) { pass false; }
+    Result<CivilDateTime>:back = civil_add(a, p);
+    if (back.is_error) { pass false; }
+    pass (back.value.eq(b) ?| false);
+};
+
+func:main = int32(cstring[]:argv) {
+    string:london = "Europe/London";
+    DateUnit:days = DateUnit.Days;
+    DateUnit:months = DateUnit.Months;
+    DateUnit:years = DateUnit.Years;
+
+    // Midnight to midnight, the clocks going forward between: a month, and 31 days, and a year
+    // less nothing. In UTC it is 30 days and 23 hours.
+    ZonedDateTime:mar = raw at(london, 2026, 3, 1, 0, 0, false);
+    ZonedDateTime:apr = raw at(london, 2026, 4, 1, 0, 0, false);
+    if (!(raw says(mar, apr, months, 0, 1, 0, 0))) { exit 10i32; }
+    if (!(raw says(mar, apr, days, 0, 0, 31, 0))) { exit 11i32; }
+    if (!(raw says(apr, mar, months, 0, -1, 0, 0))) { exit 12i32; }
+    if (!(raw says(mar, raw at(london, 2027, 3, 1, 0, 0, false), years, 1, 0, 0, 0))) { exit 13i32; }
+    if (!(raw says(mar, raw at(london, 2027, 4, 2, 1, 30, false), years, 1, 0, 32, 90))) { exit 14i32; }
+    if (!(raw same(raw timestamp_until(mar.timestamp, apr.timestamp, months), 0, 0, 30, 1380))) {
+        exit 15i32;
+    }
+
+    // Noon to noon over the 23-hour day and the 25-hour one; and eleven to noon over the first,
+    // which is a day and an hour.
+    if (!(raw says(raw at(london, 2026, 3, 28, 12, 0, false), raw at(london, 2026, 3, 29, 12, 0, false),
+                 days, 0, 0, 1, 0))) { exit 16i32; }
+    if (!(raw says(raw at(london, 2026, 10, 24, 12, 0, false), raw at(london, 2026, 10, 25, 12, 0, false),
+                 days, 0, 0, 1, 0))) { exit 17i32; }
+    if (!(raw says(raw at(london, 2026, 3, 28, 11, 0, false), raw at(london, 2026, 3, 29, 12, 0, false),
+                 days, 0, 0, 1, 60))) { exit 18i32; }
+
+    // A day leads from half past one to a reading that never was, and half past two stands in
+    // for it, which is past a quarter past two: no day is whole, and 23 hours and three quarters
+    // are left. Two months lead to that day too, so one is whole, to 28 February, and 28 days.
+    ZonedDateTime:quarter = raw at(london, 2026, 3, 29, 2, 15, false);
+    if (!(raw says(raw at(london, 2026, 3, 28, 1, 30, false), quarter, days, 0, 0, 0, 1425))) { exit 19i32; }
+    if (!(raw says(raw at(london, 2026, 1, 29, 1, 30, false), quarter, months, 0, 1, 28, 1425))) { exit 20i32; }
+    if (!(raw says(raw at(london, 2026, 3, 28, 1, 30, false), raw at(london, 2026, 3, 29, 2, 30, false),
+                 days, 0, 0, 1, 0))) { exit 21i32; }
+
+    // Half past one that happened twice: a day to the first, and an hour more to the second; and
+    // from the one to the other an hour, each way.
+    ZonedDateTime:eve = raw at(london, 2026, 10, 24, 1, 30, false);
+    ZonedDateTime:one = raw at(london, 2026, 10, 25, 1, 30, false);
+    ZonedDateTime:two = raw at(london, 2026, 10, 25, 1, 30, true);
+    if (!(raw says(eve, one, days, 0, 0, 1, 0))) { exit 22i32; }
+    if (!(raw says(eve, two, days, 0, 0, 1, 60))) { exit 23i32; }
+    if (!(raw says(one, two, days, 0, 0, 0, 60))) { exit 24i32; }
+    if (!(raw says(two, one, days, 0, 0, 0, -60))) { exit 25i32; }
+    // Back from the day after to the second: a day back is the first, which is past it.
+    if (!(raw says(raw at(london, 2026, 10, 26, 1, 30, false), two, days, 0, 0, 0, -1440))) { exit 26i32; }
+
+    // Samoa had no 30 December 2011. From ten on the 29th to nine on the 31st is 23 hours; to ten
+    // it is 24 hours, and two days by the calendar; and to ten on 1 January it is three.
+    string:apia = "Pacific/Apia";
+    ZonedDateTime:ten = raw at(apia, 2011, 12, 29, 10, 0, false);
+    if (!(raw says(ten, raw at(apia, 2011, 12, 31, 9, 0, false), days, 0, 0, 0, 1380))) { exit 27i32; }
+    if (!(raw says(ten, raw at(apia, 2011, 12, 31, 10, 0, false), days, 0, 0, 2, 0))) { exit 28i32; }
+    if (!(raw says(ten, raw at(apia, 2012, 1, 1, 10, 0, false), days, 0, 0, 3, 0))) { exit 29i32; }
+
+    // Newfoundland's clocks went from a minute past midnight back to a minute past eleven, so the
+    // half past eleven after that is the day before, by its date, and half an hour later. From the
+    // 5th, two days lead to the first midnight and not one.
+    string:johns = "America/St_Johns";
+    ZonedDateTime:late = raw at(johns, 2010, 11, 6, 23, 30, true);
+    if (!(raw says(raw at(johns, 2010, 11, 7, 0, 0, false), late, days, 0, 0, 0, 30))) { exit 30i32; }
+    if (!(raw says(raw at(johns, 2010, 11, 5, 0, 0, false), late, days, 0, 0, 2, 30))) { exit 31i32; }
+    if (!(raw says(raw at(johns, 2010, 10, 7, 0, 0, false), late, months, 0, 1, 0, 30))) { exit 32i32; }
+    if (!(raw says(late, raw at(johns, 2010, 11, 7, 0, 0, false), days, 0, 0, 0, -30))) { exit 33i32; }
+
+    // Two zones: the first's clocks count. London's noon on 1 July is Tokyo's eight in the
+    // evening, so from noon there on 1 June it is a month and eight hours.
+    if (!(raw says(raw at("Asia/Tokyo", 2026, 6, 1, 12, 0, false), raw at(london, 2026, 7, 1, 12, 0, false),
+                 months, 0, 1, 0, 480))) { exit 40i32; }
+
+    // The last moment there is has no reading in Tokyo.
+    Timestamp:latest = timestamp_of(NTIME_SECS_MAX, 0i64) ?| #unreachable();
+    ZonedDateTime:last = zone_at(latest, ZONE_UTC) ?| #unreachable();
+    Result<Period>:no = zoned_until(raw at("Asia/Tokyo", 2026, 6, 1, 12, 0, false), last, days);
+    if (!no.is_error) { exit 41i32; }
+    if (no.err != ETimeValue) { exit 41i32; }
+    Result<Period>:whole = zoned_until(raw at("UTC", -9999, 1, 1, 0, 0, false), last, years);
+    if (whole.is_error) { exit 42i32; }
+    if (whole.value.years != 19998i32 || whole.value.days != 364i32) { exit 42i32; }
+
+    // No zone: every day is 24 hours.
+    if (!(raw apart(raw plain(2026, 3, 1, 0, 0), raw plain(2026, 4, 1, 0, 0), months, 0, 1, 0, 0))) { exit 50i32; }
+    if (!(raw apart(raw plain(2026, 1, 31, 12, 0), raw plain(2026, 2, 28, 11, 0), months, 0, 0, 27, 1380))) { exit 51i32; }
+    if (!(raw apart(raw plain(2026, 1, 31, 12, 0), raw plain(2026, 2, 28, 12, 0), months, 0, 1, 0, 0))) { exit 52i32; }
+    if (!(raw apart(raw plain(2026, 3, 2, 11, 0), raw plain(2026, 3, 1, 12, 0), days, 0, 0, 0, -1380))) { exit 53i32; }
+    if (!(raw apart(raw plain(2024, 2, 29, 0, 0), raw plain(2027, 2, 28, 1, 0), years, 3, 0, 0, 60))) { exit 54i32; }
+    // One day, and the earlier an hour back: no day, either way.
+    if (!(raw apart(raw plain(2026, 3, 1, 10, 0), raw plain(2026, 3, 1, 9, 0), days, 0, 0, 0, -60))) { exit 55i32; }
+    if (!(raw apart(raw plain(2026, 3, 1, 9, 0), raw plain(2026, 3, 1, 10, 0), months, 0, 0, 0, 60))) { exit 55i32; }
+    if (!(raw says(mar, mar, years, 0, 0, 0, 0))) { exit 60i32; }
+    exit 0i32;
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)     { exit 87i32; },
+        (ETimeZone)      { exit 85i32; },
+        (ETimeParse)     { exit 86i32; },
+        (HeapBadRequest) { exit 91i32; },
+        (HeapOom)        { exit 92i32; },
+        (IntOverflow)    { exit 93i32; },
+        (DivByZero)      { exit 97i32; },
+        (DivOverflow)    { exit 98i32; },
+        (OutOfBounds)    { exit 94i32; },
+        (Unreachable)    { exit 95i32; },
+        (WildLeak)       { exit 96i32; },
+        (LimitViolated)  { exit 109i32; },
+        (StackExhausted) { exit 106i32; },
+        (MachineFault)   { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (*)              { exit 99i32; }
+    }
+    exit 9i32;
+};

@@ -278,6 +278,28 @@ LAYOUTS = [
     (["IsoWeekYear4", "IsoWeek2", "WeekdayIsoNum"], ["2026549", "2026539", "2026364"]),
     (["WeekdayAbbr", "= ", "UnixSecs", "= ", "Month2"], ["Mon 1788444300 01", "Thu 1788444300 01"]),
     (["OffsetColon", "OffsetOrZ"], ["+00:00Z", "-00:00+00:00", "Z+00:00"]),
+    (["Day", "= ", "MonthName", "= ", "Year4", "=, ", "Hour12", "=:", "Minute2", "= ", "AmPmSmall"],
+     ["3 September 2026, 2:05 pm", "31 December 2026, 12:00 am", "13 May 2026, 11:59 am",
+      "03 September 2026, 2:05 pm", "3 September 2026, 02:05 pm", "3 September 2026, 2:05 PM",
+      "3 September 2026, 0:05 pm", "3 September 2026, 13:05 pm", "32 May 2026, 1:00 pm",
+      "0 May 2026, 1:00 pm", "00 May 2026, 1:00 pm", "311 May 2026, 1:00 pm", " 3 May 2026, 1:00 pm",
+      "May", "31 April 2026, 1:00 pm", "3 May 2026, :05 pm", "3 May 2026, 2:05 xm",
+      "3 May 2026, 2:05 pn", "32 Xay", "0 Xay", "3 May 2026, 2:05 p", "3 May 2026, 2:05 Pm", ">3 May 2026, 2:05 pm."]),
+    (["Month", "=/", "Day", "=/", "Year4", "= ", "Hour24", "=:", "Minute2"],
+     ["9/3/2026 14:05", "12/31/2026 0:00", "1/1/2026 9:30", "12/31/2026 24:00", "13/1/2026 0:00",
+      "0/1/2026 0:00", "09/3/2026 0:00", "9/3/2026 00:00", "9/3/2026 25:00", "9/3/2026 24:01",
+      "/3/2026 0:00", "9//2026 0:00", "2/30/2026 0:00", "123/1/2026 0:00"]),
+    (["Year4", "Month", "Day2"], ["2026903", "20261003", "20261303", "2026003", "202603", "20260903",
+                                  "202612031", "2026123"]),
+    (["Day", "Month2", "Year4"], ["3092026", "31122026", "092026", "2026", "311122026", "03092026"]),
+    (["Hour24", "Minute2"], ["905", "1405", "2400", "005", "05", "14055", "2505", "0905"]),
+    (["Hour12", "Minute2", "AmPm"], ["205PM", "1205AM", "1305PM", "0205PM", "05PM"]),
+    (["Hour24"], ["0", "9", "24", "10", "25", "00", "", "x", ">123", ">9:", ">24x"]),
+    (["Day", "= ", "Day2", "= ", "DaySpace2", "= ", "Month", "= ", "Month2", "= ", "Year4", "= ",
+      "Hour24", "= ", "Hour12", "= ", "AmPm", "= ", "AmPmSmall"],
+     ["3 03  3 9 09 2026 14 2 PM pm", "3 04  3 9 09 2026 14 2 PM pm", "3 03  3 9 10 2026 14 2 PM pm",
+      "3 03  3 9 09 2026 14 3 PM pm", "3 03  3 9 09 2026 14 2 PM am", "3 03  3 9 09 2026 2 2 AM am",
+      "3 03  3 9 09 2026 12 12 PM pm", "3 03  3 9 09 2026 0 12 AM am"]),
     (["Hour24_2"], ["14" + "x" * 127, "14" + "x" * 126, ">14" + "x" * 127]),
 ]
 
@@ -296,6 +318,7 @@ DAMAGED = [
     (2, "Thursday,  3 September 2026 12:05 PM"), (4, "2026-W53-7 23"),
     (6, "1402PM0500123123456123456789"), (9, "20262609SeptemberSep03 3246ThuThursday4202636"),
     (13, "17884443000900007-"), (14, "-1 +00:00 1969-12-31 23:59:60"), (17, "-00:00 14"),
+    (36, "3 September 2026, 2:05 pm"), (37, "10/9/2026 24:00"), (38, "2026903"),
 ]
 ORDER = ["rfc3339", "rfc3339_lenient", "rfc3339_prefix", "iso_date", "iso_date_expanded",
          "iso_time", "iso_datetime", "iso_week_date", "iso_ordinal_date", "rfc5322",
@@ -303,7 +326,7 @@ ORDER = ["rfc3339", "rfc3339_lenient", "rfc3339_prefix", "iso_date", "iso_date_e
 CALL = {n: "parse_" + n for n in ORDER}
 CALL["unix_secs"] = "from_unix_secs"
 EXPECT = ["Digit", "Separator", "TimeDesignator", "Sign", "MonthName", "WeekdayName", "AmPm",
-          "Literal", "EndOfInput", "Value"]
+          "Literal", "EndOfInput", "Value", "Agreement", "Length"]
 
 
 def shown(b):
@@ -476,6 +499,7 @@ func:failsafe = int32(Error:e) {
     pick (e) {
         (ETimeValue)        { exit 87i32; },
         (ETimeParse)        { exit 86i32; },
+        (ETimeZone)         { exit 85i32; },
         (HeapBadRequest)    { exit 91i32; },
         (HeapOom)           { exit 92i32; },
         (IntOverflow)       { exit 93i32; },
@@ -527,7 +551,9 @@ func:put_expect = NIL(Bytes->:b, ParseExpect:e) never fails {
         (ParseExpect.AmPm)           { drop bytes_extend_str(b, "AmPm"); },
         (ParseExpect.Literal)        { drop bytes_extend_str(b, "Literal"); },
         (ParseExpect.EndOfInput)     { drop bytes_extend_str(b, "EndOfInput"); },
-        (ParseExpect.Value)          { drop bytes_extend_str(b, "Value"); }
+        (ParseExpect.Value)          { drop bytes_extend_str(b, "Value"); },
+        (ParseExpect.Agreement)      { drop bytes_extend_str(b, "Agreement"); },
+        (ParseExpect.Length)         { drop bytes_extend_str(b, "Length"); }
     }
     pass NIL;
 };

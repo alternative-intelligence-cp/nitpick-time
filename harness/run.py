@@ -674,10 +674,10 @@ def run_parse(rep, root, bld):
     """Every `.npk` in the tree in front of the real parser, each exactly once.
 
     THE DENOMINATOR IS THE WHOLE TREE AND THAT IS WHY THE STAGE IS WORTH ITS
-    COST. Re-measured at cycle 0.7 (`[6/9] parse -- 221 .npk`): of the 221 `.npk`
-    files here [[sweep: npk_total=221]] the library build roots 12
-    [[sweep: lib_reach=12]], the suite roots 157 [[sweep: suite_roots=157]]
-    (210 and 146 until cycle 0.7 added three units, five sweeps and three probes; 201, 10 and 138 until cycle 0.6 added three units, three sweeps, their corpus and two probes, and the
+    COST. Re-measured at cycle 0.7.4 (`[6/9] parse -- 226 .npk`): of the 226 `.npk`
+    files here [[sweep: npk_total=226]] the library build roots 12
+    [[sweep: lib_reach=12]], the suite roots 162 [[sweep: suite_roots=162]]
+    (221 and 157 until cycle 0.7.4 added three units, a sweep and a golden; 210 and 146 until cycle 0.7 added three units, five sweeps and three probes; 201, 10 and 138 until cycle 0.6 added three units, three sweeps, their corpus and two probes, and the
     lookup, which imports the tables; 197, 8 and 137 until cycle 0.5 gave `src/zone/` its tables, their rows and the release's name, and added a unit; 189 and 133 until cycles 0.4.3 and 0.4.4 added the round trip's two sweeps and a unit, the standards' unit, and four data modules; 183 and 127 until cycle 0.4.2 added the parsers' three goldens, two units and a probe; 179 and 123 until cycle 0.4.1 added the printer's two goldens and two units; 171, 7 and 115 until cycle 0.4.0 gave `fmt` a body the library reaches and
     added its three units and five probes; 169 until cycle 0.4.0b's step 4b wrote `case1b` and `case5b`; 166 and 114 until cycle 0.4.0b's step 4 added `tests/probe/probe03b_timespec_uncrossed_refused.npk`
     and two crossed defect rows; 165 and 113 until cycle 0.4.0b added `tests/unit/bytes_range_traps.npk`;
@@ -702,9 +702,9 @@ def run_parse(rep, root, bld):
     a suite root -- and since cycle 0.1.4 so is the civil cross-oracle's
     corpus, which only its member imports, and since cycle 0.3.3 the double,
     `tests/double/host_double.npk`, which its three tests import (TM-261) --
-    so 42 are put in front of the compiler by NOTHING ELSE (cycle 0.7, by this
-    docstring's own formula: 221 - 12 - 157 - 3 - 1 - 1 - 4 - 1 = 42, the 1 being
-    `tests/fixtures/zone/zone_oracle.npk`; 42 at cycle 0.6; 42 at cycle 0.5, by this
+    so 42 are put in front of the compiler by NOTHING ELSE (cycle 0.7.4, by this
+    docstring's own formula: 226 - 12 - 162 - 3 - 1 - 1 - 4 - 1 = 42, the 1 being
+    `tests/fixtures/zone/zone_oracle.npk`; 42 at cycle 0.7; 42 at cycle 0.6; 42 at cycle 0.5, by this
     docstring's own formula: 201 - 10 - 138 - 3 - 1 - 1 - 4 - 2 = 42, the 2 being
     `src/zone/rows.npk` and `tzdb.npk`, which a unit imports and the library does not
     yet; 43 at cycle 0.4.4, by this

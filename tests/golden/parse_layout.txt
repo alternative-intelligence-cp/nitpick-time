@@ -55,7 +55,7 @@
 2 [Friday,  1 May 2026 12:05 PM]
     +002026-05-01 12:05:00.000000000 date time, 28 read
 2 [Friday,  3 September 2026 02:05 PM]
-    at 0, Value
+    at 0, Agreement
 2 [Thursday,  3 September 2026 00:05 PM]
     at 28, Value
 2 [Thursday,  3 September 2026 13:05 PM]
@@ -83,7 +83,7 @@
 3 [Thu sep 03 2026]
     at 4, MonthName
 3 [Mon Sep 03 2026]
-    at 0, Value
+    at 0, Agreement
 3 [Thu Sep  3 2026]
     at 8, Digit
 4 [2026-W36-4 14]
@@ -127,23 +127,23 @@
 6 [1212PM0500123123456123456789]
     +001970-01-01 12:05:00.123456789 time, 28 read
 6 [1403PM0500123123456123456789]
-    at 2, Value
+    at 2, Agreement
 6 [1402AM0500123123456123456789]
-    at 4, Value
+    at 4, Agreement
 6 [1402PM0500124123456123456789]
-    at 10, Value
+    at 10, Agreement
 6 [1402PM0500123123457123456789]
-    at 13, Value
+    at 13, Agreement
 6 [2412AM0000000000000000000000]
     +001970-01-01 00:00:00.000000000 time hour24, 28 read
 6 [2412PM0000000000000000000000]
-    at 4, Value
+    at 4, Agreement
 6 [2412AM0000000000000000000001]
     at 0, Value
 7 [140500123123456]
     +001970-01-01 14:05:00.123456000 time, 15 read
 7 [140500123124456]
-    at 6, Value
+    at 6, Agreement
 7 [140560999999999]
     +001970-01-01 14:05:59.999999000 time leap, 15 read
 8 [140500007]
@@ -153,33 +153,33 @@
 9 [20262609SeptemberSep03 3246ThuThursday4202636]
     +002026-09-03 00:00:00.000000000 date, 45 read
 9 [20262709SeptemberSep03 3246ThuThursday4202636]
-    at 4, Value
+    at 4, Agreement
 9 [20262610SeptemberSep03 3246ThuThursday4202636]
-    at 8, Value
+    at 8, Agreement
 9 [20262609SeptemberOct03 3246ThuThursday4202636]
-    at 17, Value
+    at 17, Agreement
 9 [20262609SeptemberSep03 4246ThuThursday4202636]
-    at 22, Value
+    at 22, Agreement
 9 [20262609SeptemberSep03 3247ThuThursday4202636]
-    at 24, Value
+    at 24, Agreement
 9 [20262609SeptemberSep03 3246FriThursday4202636]
-    at 30, Value
+    at 30, Agreement
 9 [20262609SeptemberSep03 3246ThuThursday5202636]
-    at 38, Value
+    at 38, Agreement
 9 [20262609SeptemberSep03 3246FriFriday5202636]
-    at 36, Value
+    at 36, Agreement
 9 [20262609SeptemberSep03 3246ThuThursday4202536]
-    at 39, Value
+    at 39, Agreement
 9 [20262609SeptemberSep03 3246ThuThursday4202637]
-    at 43, Value
+    at 43, Agreement
 10 [+00202626246]
     +002026-09-03 00:00:00.000000000 date, 12 read
 10 [+00202627246]
-    at 7, Value
+    at 7, Agreement
 10 [-00000101001]
-    at 7, Value
+    at 7, Agreement
 10 [-00000199001]
-    at 7, Value
+    at 7, Agreement
 11 [1788444300]
     +002026-09-03 14:05:00.000000000 date time offset 0 unknown, 10 read
 11 [-1]
@@ -215,11 +215,11 @@
 13 [17884443000900007-]
     at 11, Value
 13 [-31120597-]
-    at 6, Value
+    at 6, Agreement
 13 [1112059]
     at 3, Literal
 13 [1120597-]
-    at 1, Value
+    at 1, Agreement
 13 [1788444300090007-]
     +002026-09-03 14:05:00.000000000 date time offset 0 unknown, 17 read
 13 [17884443000900107-]
@@ -227,23 +227,23 @@
 13 [7884443000900007-]
     at 10, Value
 13 [0120007-]
-    at 1, Value
+    at 1, Agreement
 14 [0 +01:00 1970-01-01 01:00:00]
     +001970-01-01 01:00:00.000000000 date time offset 3600, 28 read
 14 [0 -01:00 1969-12-31 23:00:00]
     +001969-12-31 23:00:00.000000000 date time offset -3600, 28 read
 14 [0 +00:00 1970-01-01 01:00:00]
-    at 20, Value
+    at 20, Agreement
 14 [0 +01:00 1970-01-02 01:00:00]
-    at 17, Value
+    at 17, Agreement
 14 [-1 +00:00 1969-12-31 23:59:60]
     +001969-12-31 23:59:59.000000000 date time offset 0 leap, 29 read
 14 [-1 +00:00 1969-12-31 23:59:59]
     +001969-12-31 23:59:59.000000000 date time offset 0, 29 read
 14 [-2 +00:00 1969-12-31 23:59:60]
-    at 27, Value
+    at 27, Agreement
 14 [0 +00:00 1969-12-31 24:00:00]
-    at 9, Value
+    at 9, Agreement
 14 [253402300799 +00:01 9999-12-31 23:59:59]
     at 0, Value
 14 [-377705116800 -00:01 0000-01-01 00:00:00]
@@ -251,15 +251,15 @@
 15 [5 5]
     +001970-01-01 00:00:05.000000000 date time offset 0 unknown, 3 read
 15 [5 6]
-    at 2, Value
+    at 2, Agreement
 15 [-5 -5]
     +001969-12-31 23:59:55.000000000 date time offset 0 unknown, 5 read
 16 [-6213559680101]
-    at 12, Value
+    at 12, Agreement
 16 [086470]
     at 0, Value
 16 [-6216721920199]
-    at 12, Value
+    at 12, Agreement
 17 [Z 14]
     +001970-01-01 14:00:00.000000000 time offset 0 unknown, 4 read
 17 [+00:00 14]
@@ -279,7 +279,7 @@
 18 [+05:30+0530]
     +001970-01-01 00:00:00.000000000 offset 19800, 11 read
 18 [+05:30-0530]
-    at 6, Value
+    at 6, Agreement
 18 [Z-0000]
     +001970-01-01 00:00:00.000000000 offset 0 unknown, 6 read
 19 [at 14]
@@ -329,9 +329,9 @@
 24 [kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk14]
     +001970-01-01 14:00:00.000000000 time, 128 read
 24 [kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk145]
-    at 128, EndOfInput
+    at 128, Length
 24 [>kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk145]
-    at 128, EndOfInput
+    at 128, Length
 24 [>kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk14]
     +001970-01-01 14:00:00.000000000 time, 128 read
 25 [178844430020260903140205001231234561234567894246202636269Z9]
@@ -339,13 +339,13 @@
 25 [178844430020260903140205001231234561234567894246202636268Z9]
     at 56, Literal
 25 [020260903140205001231234561234567894246202636269Z9]
-    at 1, Value
+    at 1, Agreement
 26 [5+00:005AM]
     +001970-01-01 00:00:05.000000000 date time offset 0, 10 read
 26 [50400+00:0050400PM]
     +001970-01-01 14:00:00.000000000 date time offset 0, 18 read
 26 [5+00:005PM]
-    at 8, Value
+    at 8, Agreement
 27 [512kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk]
     +001970-01-01 00:00:05.000000000 date time offset 0 unknown, 52 read
 27 [512k]
@@ -355,13 +355,13 @@
 28 [202609246]
     +002026-09-03 00:00:00.000000000 date, 9 read
 28 [202610246]
-    at 4, Value
+    at 4, Agreement
 28 [202609366]
     at 6, Value
 29 [246032026]
     +002026-09-03 00:00:00.000000000 date, 9 read
 29 [246042026]
-    at 3, Value
+    at 3, Agreement
 30 [32-13-2026]
     at 0, Value
 30 [31-13-2026]
@@ -387,18 +387,184 @@
 33 [2026364]
     +002026-09-03 00:00:00.000000000 date, 7 read
 34 [Mon 1788444300 01]
-    at 15, Value
+    at 15, Agreement
 34 [Thu 1788444300 01]
-    at 15, Value
+    at 15, Agreement
 35 [+00:00Z]
     +001970-01-01 00:00:00.000000000 offset 0 unknown, 7 read
 35 [-00:00+00:00]
     +001970-01-01 00:00:00.000000000 offset 0, 12 read
 35 [Z+00:00]
     at 0, Sign
-36 [14xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]
-    at 128, EndOfInput
-36 [14xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]
+36 [3 September 2026, 2:05 pm]
+    +002026-09-03 14:05:00.000000000 date time, 25 read
+36 [31 December 2026, 12:00 am]
+    +002026-12-31 00:00:00.000000000 date time, 26 read
+36 [13 May 2026, 11:59 am]
+    +002026-05-13 11:59:00.000000000 date time, 21 read
+36 [03 September 2026, 2:05 pm]
+    at 0, Value
+36 [3 September 2026, 02:05 pm]
+    at 18, Value
+36 [3 September 2026, 2:05 PM]
+    at 23, AmPm
+36 [3 September 2026, 0:05 pm]
+    at 18, Value
+36 [3 September 2026, 13:05 pm]
+    at 18, Value
+36 [32 May 2026, 1:00 pm]
+    at 0, Value
+36 [0 May 2026, 1:00 pm]
+    at 0, Value
+36 [00 May 2026, 1:00 pm]
+    at 0, Value
+36 [311 May 2026, 1:00 pm]
+    at 2, Literal
+36 [ 3 May 2026, 1:00 pm]
+    at 0, Digit
+36 [May]
+    at 0, Digit
+36 [31 April 2026, 1:00 pm]
+    at 0, Value
+36 [3 May 2026, :05 pm]
+    at 12, Digit
+36 [3 May 2026, 2:05 xm]
+    at 17, AmPm
+36 [3 May 2026, 2:05 pn]
+    at 18, AmPm
+36 [32 Xay]
+    at 0, Value
+36 [0 Xay]
+    at 0, Value
+36 [3 May 2026, 2:05 p]
+    at 18, AmPm
+36 [3 May 2026, 2:05 Pm]
+    at 17, AmPm
+36 [>3 May 2026, 2:05 pm.]
+    +002026-05-03 14:05:00.000000000 date time, 19 read
+37 [9/3/2026 14:05]
+    +002026-09-03 14:05:00.000000000 date time, 14 read
+37 [12/31/2026 0:00]
+    +002026-12-31 00:00:00.000000000 date time, 15 read
+37 [1/1/2026 9:30]
+    +002026-01-01 09:30:00.000000000 date time, 13 read
+37 [12/31/2026 24:00]
+    +002027-01-01 00:00:00.000000000 date time hour24, 16 read
+37 [13/1/2026 0:00]
+    at 0, Value
+37 [0/1/2026 0:00]
+    at 0, Value
+37 [09/3/2026 0:00]
+    at 0, Value
+37 [9/3/2026 00:00]
+    at 9, Value
+37 [9/3/2026 25:00]
+    at 9, Value
+37 [9/3/2026 24:01]
+    at 9, Value
+37 [/3/2026 0:00]
+    at 0, Digit
+37 [9//2026 0:00]
+    at 2, Digit
+37 [2/30/2026 0:00]
+    at 2, Value
+37 [123/1/2026 0:00]
+    at 2, Literal
+38 [2026903]
+    +002026-09-03 00:00:00.000000000 date, 7 read
+38 [20261003]
+    +002026-10-03 00:00:00.000000000 date, 8 read
+38 [20261303]
+    at 4, Value
+38 [2026003]
+    at 4, Value
+38 [202603]
+    at 6, Digit
+38 [20260903]
+    at 4, Value
+38 [202612031]
+    at 8, EndOfInput
+38 [2026123]
+    +002026-01-23 00:00:00.000000000 date, 7 read
+39 [3092026]
+    +002026-09-03 00:00:00.000000000 date, 7 read
+39 [31122026]
+    +002026-12-31 00:00:00.000000000 date, 8 read
+39 [092026]
+    at 6, Digit
+39 [2026]
+    at 4, Digit
+39 [311122026]
+    at 0, Value
+39 [03092026]
+    at 0, Value
+40 [905]
+    +001970-01-01 09:05:00.000000000 time, 3 read
+40 [1405]
+    +001970-01-01 14:05:00.000000000 time, 4 read
+40 [2400]
+    +001970-01-01 00:00:00.000000000 time hour24, 4 read
+40 [005]
+    +001970-01-01 00:05:00.000000000 time, 3 read
+40 [05]
+    at 2, Digit
+40 [14055]
+    at 4, EndOfInput
+40 [2505]
+    at 0, Value
+40 [0905]
+    at 0, Value
+41 [205PM]
+    +001970-01-01 14:05:00.000000000 time, 5 read
+41 [1205AM]
+    +001970-01-01 00:05:00.000000000 time, 6 read
+41 [1305PM]
+    at 0, Value
+41 [0205PM]
+    at 0, Value
+41 [05PM]
+    at 2, Digit
+42 [0]
+    +001970-01-01 00:00:00.000000000 time, 1 read
+42 [9]
+    +001970-01-01 09:00:00.000000000 time, 1 read
+42 [24]
+    +001970-01-01 00:00:00.000000000 time hour24, 2 read
+42 [10]
+    +001970-01-01 10:00:00.000000000 time, 2 read
+42 [25]
+    at 0, Value
+42 [00]
+    at 0, Value
+42 []
+    at 0, Digit
+42 [x]
+    at 0, Digit
+42 [>123]
+    +001970-01-01 12:00:00.000000000 time, 2 read
+42 [>9:]
+    +001970-01-01 09:00:00.000000000 time, 1 read
+42 [>24x]
+    +001970-01-01 00:00:00.000000000 time hour24, 2 read
+43 [3 03  3 9 09 2026 14 2 PM pm]
+    +002026-09-03 14:00:00.000000000 date time, 28 read
+43 [3 04  3 9 09 2026 14 2 PM pm]
+    at 2, Agreement
+43 [3 03  3 9 10 2026 14 2 PM pm]
+    at 10, Agreement
+43 [3 03  3 9 09 2026 14 3 PM pm]
+    at 21, Agreement
+43 [3 03  3 9 09 2026 14 2 PM am]
+    at 26, Agreement
+43 [3 03  3 9 09 2026 2 2 AM am]
+    +002026-09-03 02:00:00.000000000 date time, 27 read
+43 [3 03  3 9 09 2026 12 12 PM pm]
+    +002026-09-03 12:00:00.000000000 date time, 29 read
+43 [3 03  3 9 09 2026 0 12 AM am]
+    +002026-09-03 00:00:00.000000000 date time, 28 read
+44 [14xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]
+    at 128, Length
+44 [14xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]
     at 2, EndOfInput
-36 [>14xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]
+44 [>14xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]
     +001970-01-01 14:00:00.000000000 time, 2 read

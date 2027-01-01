@@ -1,0 +1,123 @@
+// expect-exit: 0
+//
+// FROM A TEXT TO A POINT IN TIME (cycle 0.7.4; `FORMAT_MODEL.md` F-13, TM-307), and the two
+// names that need no layout.
+//
+// EXIT CODES, clear of every arm code (V-1j): 10 to 16 a text and its Unix seconds; 17 its
+// fraction; 20 to 24 a text that names no moment; 25 and 26 one the calendar does not have; 30
+// what `civil_to_utc` of the same text says, which is another moment; 40 to 44 the names.
+mod:parsed_moment;
+
+use "../../src/lib.npk".*;
+
+func:note = ParseError() never fails {
+    pass ParseError{ at: 0i64, expected: ParseExpect.Digit };
+};
+
+func:moment = bool(Result<Parsed>:r, int64:secs) never fails {
+    if (r.is_error) { pass false; }
+    Result<Timestamp>:t = parsed_timestamp(r.value);
+    if (t.is_error) { pass false; }
+    pass (t.value.secs == secs);
+};
+
+func:names_none = bool(Result<Parsed>:r) never fails {
+    if (r.is_error) { pass false; }
+    Result<Timestamp>:t = parsed_timestamp(r.value);
+    if (!t.is_error) { pass false; }
+    pass (t.err == ETimeValue);
+};
+
+func:word = bool(Bytes->:sink, string:text) never fails {
+    string:got = raw bytes_take(sink);
+    pass string_equals(got, text);
+};
+
+func:main = int32(cstring[]:argv) {
+    ParseError:w = raw note();
+    if (!(raw moment(parse_rfc3339(string_bytes("2026-09-03T14:05:00Z"), @w), 1788444300i64))) { exit 10i32; }
+    if (!(raw moment(parse_rfc3339(string_bytes("2026-09-03T14:05:00+01:00"), @w), 1788440700i64))) { exit 11i32; }
+    if (!(raw moment(parse_rfc3339(string_bytes("2026-09-03T14:05:00-05:30"), @w), 1788464100i64))) { exit 12i32; }
+    if (!(raw moment(parse_rfc5322(string_bytes("Thu, 03 Sep 2026 14:05:00 +0100"), @w), 1788440700i64))) { exit 13i32; }
+    if (!(raw moment(from_unix_secs(string_bytes("-1"), @w), -1i64))) { exit 14i32; }
+    // A leap second is the one before it, and 24:00:00 the next day's first.
+    if (!(raw moment(parse_rfc3339(string_bytes("1990-12-31T23:59:60Z"), @w), 662687999i64))) { exit 15i32; }
+    Timestamp:now = timestamp_of(0i64, 0i64) ?| #unreachable();
+    if (!(raw moment(parse_http_date(string_bytes("Sun, 06 Nov 1994 08:49:37 GMT"), now, @w), 784111777i64))) { exit 16i32; }
+    Parsed:half = parse_rfc3339(string_bytes("1969-12-31T23:59:59.5Z"), @w) ?| #unreachable();
+    Timestamp:before = parsed_timestamp(half) ?| #unreachable();
+    if (before.secs != -1i64 || before.nanos != 500000000u32) { exit 17i32; }
+
+    if (!(raw names_none(parse_iso_date(string_bytes("2026-09-03"), @w)))) { exit 20i32; }
+    if (!(raw names_none(parse_iso_time(string_bytes("14:05:00"), @w)))) { exit 21i32; }
+    if (!(raw names_none(parse_iso_datetime(string_bytes("2026-09-03T14:05:00"), @w)))) { exit 22i32; }
+    // A date with an offset, and a time with one, by a layout.
+    Layout:l = raw layout_new();
+    drop layout_push(@l, FmtPart.Year4);
+    drop layout_push(@l, FmtPart.DayOfYear3);
+    drop layout_push(@l, FmtPart.OffsetColon);
+    if (!(raw names_none(parse_with(string_bytes("2026246+01:00"), @l, @w)))) { exit 23i32; }
+    drop layout_free(move(l));
+    Layout:k = raw layout_new();
+    drop layout_push(@k, FmtPart.Hour24_2);
+    drop layout_push(@k, FmtPart.OffsetColon);
+    if (!(raw names_none(parse_with(string_bytes("14+01:00"), @k, @w)))) { exit 24i32; }
+    drop layout_free(move(k));
+    // The text is a date of the calendar, and the moment is an hour before or after it all.
+    if (!(raw names_none(parse_rfc3339(string_bytes("9999-12-31T23:30:00-01:00"), @w)))) { exit 25i32; }
+    Layout:x = raw layout_new();
+    drop layout_push(@x, FmtPart.YearExpanded);
+    drop layout_push(@x, FmtPart.DayOfYear3);
+    drop layout_push(@x, FmtPart.Hour24_2);
+    drop layout_push(@x, FmtPart.OffsetColon);
+    if (!(raw names_none(parse_with(string_bytes("-00999900100+01:00"), @x, @w)))) { exit 26i32; }
+    drop layout_free(move(x));
+
+    // THE WRONG STEP, WHICH COMPILES: the text's own clock read as UTC's, an hour off.
+    Parsed:east = parse_rfc3339(string_bytes("2026-09-03T14:05:00+01:00"), @w) ?| #unreachable();
+    Timestamp:wrong = civil_to_utc(east.civil) ?| #unreachable();
+    if (wrong.secs != 1788444300i64) { exit 30i32; }
+
+    Bytes:sink = raw bytes_init(16i64);
+    drop weekday_name(raw weekday(east.civil.date), @sink);
+    if (!(raw word(@sink, "Thursday"))) { exit 40i32; }
+    Bytes:sink2 = raw bytes_init(16i64);
+    Result<NIL>:nine = month_name(east.civil.date.month => int64, @sink2);
+    if (nine.is_error) { exit 41i32; }
+    if (!(raw word(@sink2, "September"))) { exit 41i32; }
+    Bytes:sink3 = raw bytes_init(16i64);
+    Result<NIL>:none = month_name(0i64, @sink3);
+    if (!none.is_error) { exit 42i32; }
+    Result<NIL>:more = month_name(13i64, @sink3);
+    if (!more.is_error) { exit 42i32; }
+    if ((raw bytes_len(@sink3)) != 0i64) { exit 43i32; }
+    Bytes:sink4 = raw bytes_init(16i64);
+    Result<NIL>:one = month_name(1i64, @sink4);
+    if (one.is_error) { exit 44i32; }
+    Result<NIL>:twelve = month_name(12i64, @sink4);
+    if (twelve.is_error) { exit 44i32; }
+    if (!(raw word(@sink4, "JanuaryDecember"))) { exit 44i32; }
+    exit 0i32;
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)     { exit 87i32; },
+        (ETimeZone)      { exit 85i32; },
+        (ETimeParse)     { exit 86i32; },
+        (HeapBadRequest) { exit 91i32; },
+        (HeapOom)        { exit 92i32; },
+        (IntOverflow)    { exit 93i32; },
+        (DivByZero)      { exit 97i32; },
+        (DivOverflow)    { exit 98i32; },
+        (OutOfBounds)    { exit 94i32; },
+        (Unreachable)    { exit 95i32; },
+        (WildLeak)       { exit 96i32; },
+        (LimitViolated)  { exit 109i32; },
+        (StackExhausted) { exit 106i32; },
+        (MachineFault)   { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (*)              { exit 99i32; }
+    }
+    exit 9i32;
+};

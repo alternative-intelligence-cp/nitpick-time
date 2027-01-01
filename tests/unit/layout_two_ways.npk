@@ -23,10 +23,13 @@
 //         a later run were let through
 //     18  a day with a space in front was let in after such a number, in its run
 //     19  the control: it was refused before one, or in another run
+//     20  two of the five numbers written as they come were let through in one run
+//     21  the control: one was refused beside numbers of a fixed width
 //     96  a layout was not released (`WildLeak`)
 //
-// 10 AND 15 ASK EVERY PART BUT SIX: the sixteen numbers of a fixed width and
-// the eight parts that are no number. The six are `Literal`, 11 to 14 here;
+// 10 AND 15 ASK EVERY PART BUT TEN: the sixteen numbers of a fixed width and
+// the nine parts that are no number. `Month`, `Day`, `Hour24` and `Hour12` are 20 and 21's,
+// by every pair of them and `UnixSecs`, and 18's.  The six are `Literal`, 11 to 14 here;
 // `YearExpanded`, `UnixSecs` and `NanosAuto`, `layout_build.npk`'s 17 to 19; and
 // `ZoneAbbr` and `ZoneName`, which no layout can be read by until cycle 0.6
 // (`layout_enough.npk`).
@@ -40,6 +43,31 @@ func:between = bool(FmtPart:p) never fails {
     drop layout_push(@l, FmtPart.UnixSecs);
     drop layout_push(@l, p);
     drop layout_push(@l, FmtPart.UnixSecs);
+    bool:answer = raw layout_validate(@l);
+    drop layout_free(move(l));
+    pass answer;
+};
+
+// The five numbers that are written as they come.
+func:bare = FmtPart(int64:k) never fails {
+    pick (k) {
+        (0i64) { pass FmtPart.UnixSecs; },
+        (1i64) { pass FmtPart.Month; },
+        (2i64) { pass FmtPart.Day; },
+        (3i64) { pass FmtPart.Hour24; },
+        (*)    { pass FmtPart.Hour12; }
+    }
+    pass FmtPart.Hour12;
+};
+
+// Unix seconds and a dash, which let any part stand, then `a`, `b` and `c`.
+func:three = bool(FmtPart:a, FmtPart:b, FmtPart:c) never fails {
+    Layout:l = raw layout_new();
+    drop layout_push(@l, FmtPart.UnixSecs);
+    drop layout_lit(@l, "-");
+    drop layout_push(@l, a);
+    drop layout_push(@l, b);
+    drop layout_push(@l, c);
     bool:answer = raw layout_validate(@l);
     drop layout_free(move(l));
     pass answer;
@@ -96,6 +124,7 @@ func:main = int32(cstring[]:_~argv) {
     if (!(raw between(FmtPart.MonthName)))     { exit 15i32; }
     if (!(raw between(FmtPart.MonthAbbr)))     { exit 15i32; }
     if (!(raw between(FmtPart.AmPm)))          { exit 15i32; }
+    if (!(raw between(FmtPart.AmPmSmall)))     { exit 15i32; }
     if (!(raw between(FmtPart.WeekdayName)))   { exit 15i32; }
     if (!(raw between(FmtPart.WeekdayAbbr)))   { exit 15i32; }
     if (!(raw between(FmtPart.OffsetColon)))   { exit 15i32; }
@@ -137,6 +166,19 @@ func:main = int32(cstring[]:_~argv) {
     drop layout_push(@e, FmtPart.DaySpace2);
     if (!(raw layout_validate(@e))) { exit 19i32; }
     drop layout_free(move(e));
+
+    for (int64:i in 0i64...5i64) {
+        FmtPart:p = raw bare(i);
+        for (int64:j in 0i64...5i64) {
+            if (raw three(p, FmtPart.Minute2, raw bare(j))) { exit 20i32; }
+            if (raw three(FmtPart.Minute2, p, raw bare(j))) { exit 20i32; }
+        }
+        if (raw three(FmtPart.YearExpanded, FmtPart.Minute2, p)) { exit 20i32; }
+        if (raw three(p, FmtPart.Minute2, FmtPart.DaySpace2)) { exit 18i32; }
+        if (!(raw three(p, FmtPart.AmPmSmall, FmtPart.DaySpace2))) { exit 19i32; }
+        if (!(raw three(FmtPart.DaySpace2, p, FmtPart.Minute2))) { exit 21i32; }
+        if (!(raw three(FmtPart.Year4, p, FmtPart.Minute2))) { exit 21i32; }
+    }
     exit 0i32;
 };
 

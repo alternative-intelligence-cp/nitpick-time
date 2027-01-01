@@ -40,7 +40,9 @@ last two tree checks (TM-289 … TM-292), 177 units. And cycle 0.6, zoned time, 
 `ETimeZone` is declared, so the umbrella owes 15 arms. And cycle 0.7, calendar arithmetic, on
 `team/time-0.7.0`: 0.7.0 to 0.7.3 DONE (2027-01-01), `Period`, `date_add`, `civil_add` and
 `zoned_add`, `date_until`, `timestamp_until` and `period_between`, cutting and rounding, and a
-span's text (TM-299 … TM-305), 196 units. 0.7.4's two programs belong in `nitpick-posix`.
+span's text (TM-299 … TM-305), 196 units. And 0.7.4, on `team/time-0.7.4`, DONE (2027-01-01): two
+programs were written with the library from outside, 29 awkward things noted, and what could make
+a date wrong put right, ten names (TM-306 … TM-313), 201 units. The two programs belong in `nitpick-posix`.
 Since 2027-01-01 the cycle's steps are all made on one branch, `team/time-0.4.0`,
 and reviewed at its end; what waits for that review is `meta/roadmap/0.4/README.md`'s
 "For the last gate".)*.
@@ -235,8 +237,8 @@ descriptor an `OwnedFd` closed by its drop on every path — or `NotFound`,
 0.5's and 0.6's, so the lookup is the caller's, `zone_by_name` at 0.6, which
 refuses a rule string and the empty `TZ` as names no table holds; `host`
 imports nothing from `zone` and raises nothing, and still owes **11** arms,
-the umbrella **13** then, re-exporting 166 <!-- [[sweep: lib_reexports=166]] -->
-names since cycle 0.7's twenty-five for calendar arithmetic, 141 since cycle 0.6's seventeen for zoned time, 124 since cycle 0.5's one for the zone release, 123 since cycle 0.4.2's nineteen for the parsers, 104 since 0.4.1's thirteen for the printer, 91 since 0.4.0's seven for the layout type, 84 until then (TM-256). **Its tests make their own machine** (TM-255, `TESTING.md`
+the umbrella **13** then, re-exporting 176 <!-- [[sweep: lib_reexports=176]] -->
+names since cycle 0.7.4's ten for what its first two programs lacked, 166 since cycle 0.7's twenty-five for calendar arithmetic, 141 since cycle 0.6's seventeen for zoned time, 124 since cycle 0.5's one for the zone release, 123 since cycle 0.4.2's nineteen for the parsers, 104 since 0.4.1's thirteen for the printer, 91 since 0.4.0's seven for the layout type, 84 until then (TM-256). **Its tests make their own machine** (TM-255, `TESTING.md`
 V-1m): `tests/unit/system_zone_etc.npk` enters a user and a mount namespace of
 its own and mounts an empty `tmpfs` over `/etc`, by its own syscalls, and asks
 thirty machines in one run — none of the three, a dangling link, a regular

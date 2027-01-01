@@ -111,10 +111,13 @@ func:main = int32(cstring[]:_~argv) {
     // rather than the answer -- so these two assert the ANSWER.
     Result<int64>:m0 = days_in_month(1997i64, 0i64);
     if (!m0.is_error)  { exit 70i32; }
+    if (m0.err != ETimeValue) { exit 70i32; }
     Result<int64>:m13 = days_in_month(1997i64, 13i64);
     if (!m13.is_error) { exit 71i32; }
+    if (m13.err != ETimeValue) { exit 71i32; }
     Result<int64>:mneg = days_in_month(1997i64, 0i64 - 1i64);
     if (!mneg.is_error) { exit 72i32; }
+    if (mneg.err != ETimeValue) { exit 72i32; }
     // and the two values either side of the bound are accepted, so the
     // refusal above is a bound and not a blanket
     if ((days_in_month(1997i64, 1i64) ?! ETimeValue) != 31i64)  { exit 73i32; }

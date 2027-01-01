@@ -142,7 +142,8 @@ path  = "tests/probe"
 #   `parse`   HAS NO ENTRY BY DESIGN, not by omission (TM-123). It is a
 #             WHOLE-TREE stage: `BUILD.md` §3's Directory column for it reads
 #             "every `.npk` in the tree", and that is where its value is — of
-#             the 226 files here [[sweep: npk_total=226]] (221 until cycle 0.7.4
+#             the 232 files here [[sweep: npk_total=232]] (226 until cycle 0.8
+#             added a unit, a sweep and four modules under `tests/fixtures/`; 221 until cycle 0.7.4
 #             added three units, a sweep and a golden; 210 until cycle 0.7
 #             added three units, five sweeps and three probes; 201 until cycle 0.6
 #             added three units, three sweeps, two probes and a corpus; 197 until cycle 0.5
@@ -156,8 +157,8 @@ path  = "tests/probe"
 #             0.4.0b's one unit, 163 until cycle
 #             0.4.0a's two probes, 159 until cycle
 #             0.3.3's double and its three tests, 152, 151 and 150
-#             until cycle 0.3.2's three steps, 149 until 0.3.0, 147 until 0.2.4b), 42 are put in front of the compiler
-#             by nothing else (cycle 0.7.4: 226 - 12 - 162 - 3 - 1 - 1 - 4 - 1 = 42; cycle 0.7: 221 - 12 - 157 - 3 - 1 - 1 - 4 - 1 = 42; cycle 0.6: 210 - 12 - 146 - 3 - 1 - 1 - 4 - 1 = 42; cycle 0.5: 201 - 10 - 138 - 3 - 1 - 1 - 4 - 2 = 42; cycle 0.4.4: 197 - 8 - 137 - 3 - 1 - 1 - 4 = 43; cycle 0.4.2: 189 - 8 - 133 - 3 - 1 - 1 = 43; cycle 0.4.1: 183 - 8 - 127 - 3 - 1 - 1 = 43; cycle 0.4.0: 179 - 8 - 123 - 3 - 1 - 1 = 43, one
+#             until cycle 0.3.2's three steps, 149 until 0.3.0, 147 until 0.2.4b), 44 are put in front of the compiler
+#             by nothing else (cycle 0.8: 232 - 12 - 164 - 3 - 1 - 1 - 4 - 1 - 2 = 44; cycle 0.7.4: 226 - 12 - 162 - 3 - 1 - 1 - 4 - 1 = 42; cycle 0.7: 221 - 12 - 157 - 3 - 1 - 1 - 4 - 1 = 42; cycle 0.6: 210 - 12 - 146 - 3 - 1 - 1 - 4 - 1 = 42; cycle 0.5: 201 - 10 - 138 - 3 - 1 - 1 - 4 - 2 = 42; cycle 0.4.4: 197 - 8 - 137 - 3 - 1 - 1 - 4 = 43; cycle 0.4.2: 189 - 8 - 133 - 3 - 1 - 1 = 43; cycle 0.4.1: 183 - 8 - 127 - 3 - 1 - 1 = 43; cycle 0.4.0: 179 - 8 - 123 - 3 - 1 - 1 = 43, one
 #             fewer since the library build reaches `src/fmt/fmt.npk`; cycle 0.4.0b, step 6b, 2026-12-17, from step 7's parse
 #             stage by `harness/run.py`'s formula: 171 - 7 - 115 - 3 - 1 - 1 = 44; 40 until
 #             cycle 0.4.0b's steps 4 and 4b wrote four crossed defect rows; 41 until cycle 0.3.0, when the library build
@@ -231,7 +232,8 @@ path  = "tests/unit"
 # exactly like one that finished. Separable, never optional: `--quick` skips
 # this entry LOUDLY and concludes nothing, and CI never passes it (B-9, B-9b).
 #
-# TEN MEMBERS, ONE DOMAIN EACH (eight until cycle 0.4.3, six until cycle 0.2.2), and each domain is TAGGED here and wherever
+# TWENTY MEMBERS, ONE DOMAIN EACH [[sweep: sweep_members=20]] (this said ten until cycle 0.8,
+# eight until cycle 0.4.3, six until cycle 0.2.2), and each domain is TAGGED here and wherever
 # a specification states it, so `check_denominators` diffs every statement
 # against the header that declares it (`TESTING.md` V-1h):
 #
@@ -267,6 +269,34 @@ path  = "tests/unit"
 #   every_sampled_second.npk every second of 512 days a seeded generator
 #                            chooses, both ways (0.2.2)
 #                            [[sweep: domain_every_sampled_second=44236800]]
+#   every_zone_change.npk    each zone's offset either side of each change,
+#                            against Python's `zoneinfo` (cycle 0.6)
+#                            [[sweep: domain_every_zone_change=56337]]
+#   every_zone_row.npk       each row of the tables and each change a rule
+#                            makes to 2100, and its wall readings (0.6)
+#                            [[sweep: domain_every_zone_row=58694]]
+#   every_zone_hour.npk      each hour of 1970 to 2040 in eight zones, to its
+#                            wall reading and back (0.6)
+#                            [[sweep: domain_every_zone_hour=4908864]]
+#   every_month_step.npk     years, months and days added to a date, against
+#                            a walk a month at a time (cycle 0.7)
+#                            [[sweep: domain_every_month_step=1639344]]
+#   every_distance.npk       how far from one date to another, added back (0.7)
+#                            [[sweep: domain_every_distance=5479160]]
+#   every_span_reads_back.npk  a span to its text and back (0.7)
+#                            [[sweep: domain_every_span_reads_back=250625]]
+#   every_zone_step.npk      a span added to a reading in a zone, landing
+#                            round a change (0.7)
+#                            [[sweep: domain_every_zone_step=2258635]]
+#   every_zone_rounding.npk  a reading in a zone rounded, round a change (0.7)
+#                            [[sweep: domain_every_zone_rounding=5025405]]
+#   every_zone_distance.npk  how far from one reading in a zone to another,
+#                            added back (cycle 0.7.4)
+#                            [[sweep: domain_every_zone_distance=1498550]]
+#   every_fuzzed_text.npk    each of a million random texts given to one of
+#                            the parsers, which must stop and read no further than
+#                            its end, and what it reads must read back (0.8.0)
+#                            [[sweep: domain_every_fuzzed_text=1000000]]
 [[test]]
 name  = "sweep"
 stage = "sweep"
@@ -292,7 +322,8 @@ path  = "tests/conformance"
 # through a fixed sequence on `tests/double/`'s `FakeHost`, the cycle 0.3
 # README's demonstration that it is reproducible; and since cycle 0.4.1
 # the printer's two, every named format and every part of a layout, and since
-# 0.4.2 the parsers' three, which read the same back.
+# 0.4.2 the parsers' three, which read the same back; and since cycle 0.7.4
+# the README's program, whose text and output are taken out of that page.
 [[test]]
 name  = "golden"
 stage = "golden"

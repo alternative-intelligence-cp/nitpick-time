@@ -172,9 +172,10 @@ control twice and reported that nothing had been caught. It was right.
 and emits the whole module graph it reaches, prelude included, so there is no
 separate compilation and `ld.lld p.o ntime.o npkrt.o` is a duplicate-symbol
 error. Step 7 builds the library because *building it is a check*; every program
-in step 9 carries its own copy of everything. That costs about 0.3 s per
-program at compiler `c970483`, both legs, and it is printed rather than hidden.
-*(This said about 2.5 s until cycle 0.1.5 — the cost before the compiler's
+in step 9 carries its own copy of everything. That costs from 0.2 s for a program
+that imports one small module to 3.8 s for one that imports them all, both legs,
+and it is printed rather than hidden. *(This said about 0.3 s, measured at compiler
+`c970483`, until cycle 0.8, and about 2.5 s until cycle 0.1.5 — the cost before the compiler's
 1.5.2d emitted only the prelude functions a module references.)*
 
 **The undefined-symbol scan cannot FLAG a syscall** (TM-118, TM-153, RX-120).
@@ -224,8 +225,8 @@ against the summary line rather than left to review.
   headers bound it.** D-151's exit-0 trap counts `wild` allocations and a
   `buffer` is managed (TM-106), so exit 0 says nothing about `Bytes`
   (`SAFETY.md` S-18b). Since cycle 0.1.4b the files whose headers bound it are
-  held to the runtime's own `NPK_HEAP_STATS` count on both legs — six
-  <!-- [[sweep: heap_bounded=6]] --> since cycle 0.2.0b, eight from cycle
+  held to the runtime's own `NPK_HEAP_STATS` count on both legs — seven
+  <!-- [[sweep: heap_bounded=7]] --> since cycle 0.8, six since cycle 0.2.0b, eight from cycle
   0.1.3c until it retired the churn pair (TM-214), six before — and four of
   them <!-- [[sweep: cap_belted=4]] --> again under a 64 MiB cap
   (`TESTING.md` V-17); every other file's managed memory is asserted by
@@ -701,6 +702,12 @@ README's own text makes (TM-312). The library's IR is **2 585 762 B**. Parse ove
 2`. Library + repro + suite at **162** (**73 probe**, **62 unit**, **19 sweep**, **7 golden**, and the
 conformance member). `201 = 39 + 162`. A full invocation about 500 s.
 
+**At cycle 0.8, the same pin, 203 units**: a unit, `work_allocates` (TM-315), and a sweep,
+`every_fuzzed_text` (TM-314). The library's IR is **2 587 666 B**. Parse over 232 files, `169 + 61 + 2`. Library + repro +
+suite at **164** (**73 probe**, **63 unit**, **20 sweep**, **7 golden**, and the conformance member). `203 = 39 +
+164`. A full invocation about 530 s. **Beside it stands `bench.py`**, which is run by hand and is no part of a run: it times
+seven pieces of the library's work and holds them to the newest file of `meta/bench/` (`TESTING.md` V-12).
+
 The floor under all of it is still TM-117's: every root re-emits the prelude,
 so a `npkc` invocation on anything that compiles costs a fixed amount and the
-run makes about 200 of them. One that does *not* compile costs ~0.03 s.
+run makes about 430 of them (it said 200 until cycle 0.8). One that does *not* compile costs ~0.03 s.

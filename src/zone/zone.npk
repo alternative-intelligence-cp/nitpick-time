@@ -213,6 +213,7 @@ func:turn_after = RuleTurn(ZoneId:z, int64:t) never fails {
 // The seconds a zone's clocks are AHEAD of UTC at a moment: below zero to the west. For a
 // moment before the zone's first transition it is the first offset the database has, most
 // often local mean time, which is nobody's record of that day (Z-13).
+// `ensures result >= NTIME_OFFSET_MIN && result <= NTIME_OFFSET_MAX` -- `VERIFICATION.md` §6
 pub func:zone_offset_at = int64(ZoneId:z, Timestamp:t) never fails {
     ZoneType:k = raw type_then(z, t.secs);
     pass (k.offset_secs => int64);
@@ -270,6 +271,7 @@ pub func:zone_by_name = ZoneId(string:name) {
     while (lo < hi) decreases hi - lo {
         int64:mid = lo + ((hi - lo) / 2i64);
         int64:side = raw name_against(string_bytes(name), mid);
+        // A row of `ZONES`, which has 598.
         if (side == 0i64) { pass ZoneId{ row: mid =>! int32, offset_secs: 0i32 }; }
         if (side < 0i64) { hi = mid; } else { lo = mid + 1i64; }
     }
@@ -284,7 +286,8 @@ pub func:zone_fixed = ZoneId(int64:offset_secs) {
     pass ZoneId{ row: -1i32, offset_secs: offset_secs =>! int32 };
 };
 
-// Two digits of a number below 100.
+// Two digits of a number below 100, so each is 48 to 57.
+// `requires v >= 0i64 && v < 100i64`
 func:put_two = NIL(int64:v, Bytes->:sink) never fails {
     drop bytes_push(sink, ((v / 10i64) + 48i64) =>! uint8);
     drop bytes_push(sink, ((v % 10i64) + 48i64) =>! uint8);
@@ -326,6 +329,7 @@ pub func:zone_name = NIL(ZoneId:z, Bytes->:sink) never fails {
 pub func:zone_at = ZonedDateTime(Timestamp:t, ZoneId:z) {
     int64:off = raw zone_offset_at(z, t);
     Timestamp:wall = relay timestamp_of(t.secs + off, t.nanos => int64);   // ValueFault.YearRange
+    // No offset is past 18 hours: the tables' by `check_table_invariants`, a fixed one's by Z-19.
     pass ZonedDateTime{ timestamp: t, civil: raw timestamp_to_utc(wall),
                         offset_secs: off =>! int32, zone: z };
 };
@@ -461,8 +465,9 @@ pub func:zoned_by = ZonedDateTime(CivilDateTime:c, ZoneId:z, ZoneChoice:how, Zon
 // changed between, and 24 hours after it is one or eleven (N-13).
 //
 // The reading the days lead to is made a moment as `how` says, and then the time is added. A
-// SPAN WITH NO YEARS, MONTHS OR DAYS NEVER ASKS `how`: the moment it starts from is known, and
-// asking again would take the second of two to the first.
+// SPAN WHOSE YEARS, MONTHS AND DAYS LEAD BACK TO THE DATE THEY START FROM NEVER ASKS `how`, and
+// one that has none is the plainest of those: the moment it starts from is known, and asking
+// again would take the second of two to the first.
 //
 // Fails `ETimeZone` where `how` is `Strict` and the days lead to a reading that happened twice
 // or never, with which in `why`, which is not written otherwise; and `ETimeValue` where any
@@ -472,9 +477,13 @@ pub func:zoned_add = ZonedDateTime(ZonedDateTime:z, Period:p, ZoneChoice:how, Zo
     if (p.years != 0i32 || p.months != 0i32 || p.days != 0i32) {
         Period:steps = Period{ years: p.years, months: p.months, days: p.days, ns: 0i64 };
         CivilDate:d = relay date_add(z.civil.date, steps);
-        CivilDateTime:wall = CivilDateTime{ date: d, time: z.civil.time };
-        ZonedDateTime:moved = relay zoned_by(wall, z.zone, how, why);
-        at = moved.timestamp;
+        bool:moves = d.year != z.civil.date.year || d.month != z.civil.date.month
+                     || d.day != z.civil.date.day;
+        if (moves) {
+            CivilDateTime:wall = CivilDateTime{ date: d, time: z.civil.time };
+            ZonedDateTime:moved = relay zoned_by(wall, z.zone, how, why);
+            at = moved.timestamp;
+        }
     }
     Timestamp:t = relay timestamp_add(at, raw duration_ns(p.ns));
     pass (relay zone_at(t, z.zone));
@@ -537,6 +546,7 @@ pub func:zoned_until = Period(ZonedDateTime:a, ZonedDateTime:b, DateUnit:by) {
         int64:all = ((((about.years => int64) * 12i64) + (about.months => int64)) * step) / per;
         units = relay most_steps(a, 0i64, per * step, 0i64, all + 1i64, b.timestamp, ahead);
     }
+    // Months and days between two dates of the calendar: no count here is past 7 304 484.
     int64:months = units * per * step;
     Period:whole = Period{ years: 0i32, months: months =>! int32, days: 0i32, ns: 0i64 };
     CivilDate:from = relay date_add(a.civil.date, whole);
@@ -574,6 +584,7 @@ func:most_steps = int64(ZonedDateTime:a, int64:months, int64:per_month, int64:pe
 // ===========================================================================
 
 // `x` down to a whole `per`, below zero too.
+// `requires per > 0i64` -- `SAFETY.md` S-16: every caller's is a unit of time or a day
 func:down_to = int64(int64:x, int64:per) never fails {
     int64:r = x % per;
     if (r < 0i64) { r = r + per; }

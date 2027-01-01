@@ -1,0 +1,82 @@
+// RANDOM TEXTS FROM A SEED AND A COUNT GIVEN AS ARGUMENTS: what `tools/fuzz_parse.py` builds and
+// runs, several at once (`TESTING.md` V-9). `fuzz.npk` beside it says what a text is owed.
+//
+//   fuzz_many SEED COUNT        one line: `clean READ` and how many texts were read, or
+//                               `fault CODE PARSER INDEX HEX`, the text in hexadecimal
+//
+// No suite runs it. `tests/unit/sweep/every_fuzzed_text.npk` is the one that is run.
+//
+// EXIT CODES, clear of every arm code: 0 clean; 1 a fault; 2 the arguments; 3 the line could not be
+// written.
+mod:fuzz_many;
+
+use "../../../src/lib.npk".*;
+use "./fuzz.npk".{fuzz_some, Text, Fault};
+
+// A number an argument spells, or -1.
+func:number = int64(string:text) never fails {
+    fixed uint8[]:b = string_bytes(text);
+    if ((b.len < 1i64) || (b.len > 18i64)) { pass -1i64; }
+    int64:v = 0i64;
+    for (int64:i in 0i64...b.len) {
+        if ((b[i] < 48u8) || (b[i] > 57u8)) { pass -1i64; }
+        v = (v * 10i64) + ((b[i] - 48u8) => int64);
+    }
+    pass v;
+};
+
+func:main = int32(cstring[]:argv) {
+    if (argv.len != 3i64) { exit 2i32; }
+    int64:seed = raw number(string_from_bytes(argv[1i64].ptr, argv[1i64].len));
+    int64:count = raw number(string_from_bytes(argv[2i64].ptr, argv[2i64].len));
+    if ((seed < 1i64) || (count < 1i64)) { exit 2i32; }
+
+    Text:t = Text{ b: [], n: 0i64 };
+    Fault:fault = Fault{ code: 0i32, parser: 0i64, index: 0i64 };
+    int64:n = raw fuzz_some(seed =>! uint64, count, @t, @fault);
+
+    Bytes:line = raw bytes_init(600i64);
+    if (fault.code == 0i32) { drop bytes_extend_str(@line, "clean "); drop bytes_put_int(@line, n); }
+    else {
+        drop bytes_extend_str(@line, "fault "); drop bytes_put_int(@line, fault.code => int64);
+        drop bytes_push(@line, 32u8); drop bytes_put_int(@line, fault.parser);
+        drop bytes_push(@line, 32u8); drop bytes_put_int(@line, fault.index);
+        drop bytes_push(@line, 32u8);
+        fixed uint8[]:hex = string_bytes("0123456789abcdef");
+        for (int64:i in 0i64...t.n) {
+            drop bytes_push(@line, hex[(t.b[i] >> 4u8) => int64]);
+            drop bytes_push(@line, hex[(t.b[i] & 15u8) => int64]);
+        }
+    }
+    drop bytes_push(@line, 10u8);
+    Result<cstring>:c = to_cstring(raw bytes_take(@line));
+    if (c.is_error) { exit 3i32; }
+    cstring:s = move(c.value);
+    Result<int64>:w = sys(1i64, 1i64, s.ptr, s.len);
+    if (w.is_error) { exit 3i32; }
+    if (w.value != s.len) { exit 3i32; }
+    if (fault.code != 0i32) { exit 1i32; }
+    exit 0i32;
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)        { exit 87i32; },
+        (ETimeParse)        { exit 86i32; },
+        (ETimeZone)         { exit 85i32; },
+        (HeapBadRequest)    { exit 91i32; },
+        (HeapOom)           { exit 92i32; },
+        (IntOverflow)       { exit 93i32; },
+        (OutOfBounds)       { exit 94i32; },
+        (Unreachable)       { exit 95i32; },
+        (WildLeak)          { exit 96i32; },
+        (DivByZero)         { exit 97i32; },
+        (DivOverflow)       { exit 98i32; },
+        (StackExhausted)    { exit 106i32; },
+        (MachineFault)      { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (LimitViolated)     { exit 109i32; },
+        (*)                 { exit 99i32; }
+    }
+    exit 9i32;
+};

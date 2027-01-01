@@ -150,6 +150,9 @@ rewrite of one module — but it is a cycle with its own decision rather than
 something left half-done behind a conditional. `aarch64` Linux is the first
 port to consider: the numbers differ, the structures do not.
 
+*(2027-01-01, cycle 0.8.4: and one call is not there to renumber. `aarch64` has no `readlink`, and
+`readlinkat` is what it has: `COMPAT.md` K-1.)*
+
 ### TM-009 — there is no format-specifier language
 **2026-09-03.** No `strftime`, no `strptime`, no function that takes a pattern
 as text and interprets it at run time. Named functions for the named formats
@@ -473,7 +476,7 @@ at a major boundary anyway.
 ### TM-029 — `:60` and `24:00:00` fold, and the exception list has exactly two entries
 **2026-09-03.** RFC 3339 permits a second value of 60 and ISO 8601 permits
 `24:00:00`. `ntime` accepts both on input, folds them (`:60` to `:59` of the
-same minute, the POSIX repeat; `24:00:00` to `00:00:00` of the next day), never
+same minute, the POSIX repeat *(Linux's: POSIX leaves it open; cycle 0.8.4)*; `24:00:00` to `00:00:00` of the next day), never
 emits either, and records the fact on the returned `Parsed` record.
 
 *Reasoning:* refusing them would reject real input that real systems emit;
@@ -9702,6 +9705,9 @@ has no instant. **A record holding both** — a public type for two arguments, a
 the parser's, with flags a printer has no use for. **Two functions until `ZonedDateTime`
 exists**, at cycle 0.6, is no reason to wait: that type will call the second.
 
+*(Since cycle 0.6 there are three: `format_zoned` writes a reading in a zone, and the two zone parts
+with it, TM-296.)*
+
 ### TM-278 — a refused call writes nothing, and what is refused is refused before the first byte
 
 **2027-01-01, cycle 0.4.1.** Dates F-3, which says an emitter refuses and not what the sink
@@ -9850,6 +9856,8 @@ text that came in as `Z` would have gone out as `+00:00`.
 version, and could not lose it without a MAJOR one. It is on the cycle's list for the last
 gate.
 
+*(Since cycle 0.7.4 the library has it: `parsed_timestamp`, TM-307.)*
+
 *Alternatives declined:* **one record for a date, one for a time, one for both** — three
 types for one scan, and `parse_with` cannot know which until it has run. **`CivilDate?` and
 `CivilTime?` in place of `civil`** — every caller of `parse_rfc3339` would unwrap two
@@ -9896,6 +9904,9 @@ not by where they stand.
 **The bill.** `ETimeParse` is the second of the three identities S-1 allows, declared in
 `fmt`. Every importer of the umbrella owes it an arm: **14**, where 13 were owed. This
 repository's tests give it 86.
+
+*(Since cycle 0.7.4 `ParseExpect` has two more, `Agreement` and `Length`, TM-311: two parts that deny each other,
+a weekday and the date among them, are `Agreement` and no longer `Value`. A day its month has not got is `Value` still.)*
 
 *Alternatives declined:* **a second function that reads the text again and answers the
 `ParseError`**, the shape `OPEN_QUESTIONS.md` O-X8 recommends for a constructor's
@@ -9987,6 +9998,10 @@ let stand: *"its width is what they leave"*. At the end of a layout read by
 **Why ask on every call.** It is one walk of at most 128 parts. A mark kept in the layout would
 have to be cleared by every step, and a layout would need to be lent for writing to be
 read by.
+
+*(Since cycle 0.7.4: the part that denies the answer is refused as `Agreement`, TM-311; either of the two
+am/pm parts serves an hour of twelve; and the rule about `DaySpace2` after `UnixSecs` holds after each of the four parts with
+no zero in front too, TM-310. No layout is read by a zone's name, at cycle 0.6 or since: TM-296.)*
 
 **What changed for a caller of 0.4.0's `layout_validate`:** it was true of a layout of a year
 and a month. Nothing read by a layout then. `layout_build` and `layout_free_once` ask it of
@@ -10496,3 +10511,97 @@ own dates. A consumer cannot add it, since the impl is the type's module's to wr
 have `Eq` and `Clone` as well, and not `Debug`: a derived `debug` builds texts of its own, and
 `check_emitters_allocate_nothing` counts it among `fmt`'s functions, none of which may (F-11).
 `parse_error_text` is what shows one.
+
+### TM-314 — every parser is given random texts, a million on every full run and a hundred million by hand
+
+**2027-01-01, cycle 0.8.0.** Says how V-9 is built.
+
+**The decision.** *`tests/fixtures/fuzz/fuzz.npk` makes each text from a seed and says what a parser owes
+it. Two programs use it: the sweep `every_fuzzed_text`, a million texts on every full run, and
+`fuzz_many.npk`, which `tools/fuzz_parse.py` builds and runs side by side, a hundred million unless told
+otherwise.* A text is, mostly, a good one of the parser's own format, changed up to five times; one in
+sixteen is a committed text, one is another format's, and one is bytes from anywhere. What is owed is V-9's four, and more: a refusal is `ETimeParse` and points
+inside the text, a success leaves the caller's `why` alone, what was read is a date and a time there are, and a prefix
+parser and the whole one agree. `fuzz.npk`'s header has the list.
+
+**Why the library makes its own texts, and not Python.** A program that reads its inputs from a file
+measures the file. A hundred million texts take about a minute of one processor here, and every one can be
+had again from a seed and a number.
+
+**What it found.** Nothing: 100 000 000 texts, of which 16 924 158 were read. And what it cannot find was
+asked another way, once: 24 million more, made the same way, were read by a second reader, written in
+Python, and the two agreed on every one.
+
+*Alternatives declined:* **a fuzzer guided by coverage** — it is somebody else's instrumented compiler,
+and a parser with no state that survives a byte has few paths to be guided to. **The hundred million on
+every full run** — both legs of it, one not optimised, would be longer than all the rest, for a domain nobody can
+call whole.
+
+### TM-315 — the library's speed is two numbers, and only the one that no machine changes is on every run
+
+**2027-01-01, cycle 0.8.2.** Settles O-X4; V-12, V-13.
+
+**The decision.** *`harness/bench.py` times seven pieces of work and is run by hand. A time is held to the
+newest baseline only on the machine that wrote it, and a piece past 20% is measured twice more before
+it is believed. How often each asks for memory is held on any machine; and
+`tests/unit/work_allocates.npk` holds the six that ask for none on every full run.*
+
+**O-X4's answer: no buffer is kept between calls.** Writing RFC 3339 into the caller's `Bytes` asks for
+no memory. Writing it and taking it as a `string` asks twice, for the buffer and for the copy, and takes about 1.8 times as
+long, 274 ns against 150 on the machine of `meta/bench/2027-01-01.txt`. A buffer kept in the module would save the first of the two, and would be
+state in a module that has none (TM-018). A caller to whom it matters keeps its own `Bytes`, which is
+what F-10 says.
+
+*Alternatives declined:* **the times as a part of the full run** — it runs beside other work, and a time
+taken then is the machine's and not the library's.
+
+### TM-316 — steps that lead back to the same date are no steps
+
+**2027-01-01, cycle 0.8.4.** Amends N-14 and Z-17, and TM-302's first rule.
+
+**The decision.** *`zoned_add` asks the zone's choice again only where its calendar steps come to another
+date.* It asked wherever the span had a step. A year less twelve months is no distance, and from the
+second 01:30 in London on 25 October 2026, the one an hour after the first, adding it moved the moment
+back an hour by the choices `Earlier` and `Compatible`, and by `Strict` was refused.
+
+**Why it was not seen.** Every span the tests added that came to nothing had nothing in it. The
+specification said "a span with no steps", and the reader who compared the two asked what a span is whose
+steps cancel. `period_examples` asks now, and fails with 69 without the change.
+
+*Alternatives declined:* **balancing the span first** — a year less twelve months balances and a month
+less thirty-one days does not, and both come back to the same day from there.
+
+### TM-317 — what the checks did not see is checked, and what nothing would do is refused
+
+**2027-01-01, cycle 0.8.4.** From reading `BUILD.md` and `TESTING.md` against the harness.
+
+**The decision.** *Each of these had a rule and nothing that held it, and has a check:*
+
+- `src/host/`'s public functions are the five H-1 names, what it asks the kernel for and which builtins it calls are the
+  ones it may, and every test that calls one of its functions says `// stress: 40` or more (V-11);
+- the tables of a zone's rows are indexed in one place each (S-17), and the sizes the specifications
+  give are measured;
+- the slice laid over a `Vec`'s pointer is given that `Vec`'s own count, and in `vec_push`, which appends, its room (S-17c, TM-201);
+- `tools/tzdata/tzdata.zi` is the file its page names, by SHA-256 (Z-4);
+- a document the specification's index lists is there, and H and K rules resolve as the others do;
+- a marker that its stage does not read, and a manifest's `kind` that no stage has, are refused by name.
+
+**And the sweeps' threshold is 180 seconds, not sixty** (B-9). It was passed at cycle 0.7 and nobody
+noticed, since nothing said so. The run prints the sum beside it now. The stage stays whole: what a threshold
+was for is a run nobody skips, and no run may.
+
+*Alternatives declined:* **moving the slow sweeps to a run of their own** — a gate that not every run asks is
+a gate that one day nobody asked.
+
+### TM-318 — a number made smaller is checked, tested, or plainly small
+
+**2027-01-01, cycle 0.8.4.** Amends S-15b and N-20b, which asked a `prove` and a test of each.
+
+**The decision.** *A narrowing whose bound can be read off its own line or the few above it needs no test at the
+bound, and says its bound in a comment where it stands. One whose bound comes of arithmetic keeps its check, or its `prove` where
+nothing can reach it, and its test at both ends.* About a dozen
+sites had neither a test nor a reason: a table's index, a count of months under twelve, an offset a
+check just above has bounded, a fraction under a second.
+
+*Alternatives declined:* **a test for each** — there no input reaches the bound, so the test could
+only repeat the line.

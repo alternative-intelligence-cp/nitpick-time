@@ -1,0 +1,49 @@
+// expect-exit: 0
+// heap: count <= 6
+//
+// THE LIBRARY'S WORK ALLOCATES NOTHING A CALL (`TESTING.md` V-12, `FORMAT_MODEL.md` F-11; TM-315): six pieces
+// of `tests/fixtures/bench/work.npk`, a conversion, a zone's offset near a change and far from one,
+// RFC 3339 written and read, and a day added over a change of clocks, each a thousand times. The marker above is
+// the runtime's own count for the whole program, and what it allows is a buffer for each piece. One
+// allocation a call in any of them would be a thousand more.
+//
+// The seventh, which hands a text back as a `string`, is not asked for here: it allocates twice a call, the
+// buffer and the copy, and that is what F-10's advice is about.
+//
+// EXIT CODES, clear of every arm code (V-1j): 10 and its number a piece of work failed, or came to
+// nothing.
+mod:work_allocates;
+
+use "../../src/lib.npk".*;
+use "../fixtures/bench/work.npk".work;
+
+func:main = int32(cstring[]:_~argv) {
+    for (int64:which in 0i64...6i64) {
+        Result<int64>:r = work(which, 1000i64);
+        if (r.is_error) { exit (10i64 + which) =>! int32; }
+        if (r.value == 0i64) { exit (10i64 + which) =>! int32; }
+    }
+    exit 0i32;
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)        { exit 87i32; },
+        (ETimeParse)        { exit 86i32; },
+        (ETimeZone)         { exit 85i32; },
+        (HeapBadRequest)    { exit 91i32; },
+        (HeapOom)           { exit 92i32; },
+        (IntOverflow)       { exit 93i32; },
+        (OutOfBounds)       { exit 94i32; },
+        (Unreachable)       { exit 95i32; },
+        (WildLeak)          { exit 96i32; },
+        (DivByZero)         { exit 97i32; },
+        (DivOverflow)       { exit 98i32; },
+        (StackExhausted)    { exit 106i32; },
+        (MachineFault)      { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (LimitViolated)     { exit 109i32; },
+        (*)                 { exit 99i32; }
+    }
+    exit 9i32;
+};

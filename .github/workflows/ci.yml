@@ -295,14 +295,19 @@
 # a green run is not a MEMORY result for the managed
 # half: D-151's exit-0 trap counts `wild` allocations and a `buffer` is managed
 # (TM-106), so `exit 0` says nothing about `Bytes` (S-18b, S-18e) -- except
-# that, since cycle 0.1.4b, the files whose headers bound it -- six since
-# cycle 0.2.0b [[sweep: heap_bounded=6]], eight from cycle 0.1.3c until it
+# that, since cycle 0.1.4b, the files whose headers bound it -- seven since
+# cycle 0.8 [[sweep: heap_bounded=7]], six since cycle 0.2.0b, eight from cycle 0.1.3c until it
 # retired the churn pair (TM-214) -- are held on both legs to the runtime's
 # own NPK_HEAP_STATS count, and four of them
 # [[sweep: cap_belted=4]] again under a 64 MiB cap (`TESTING.md` V-17).
 #
 # NOT PINNED, AND KNOWN: `actions/checkout@v4` and `actions/cache@v4` are moving
-# tags -- the only inputs in this file that are not immutable. A workflow this
+# tags, and the machine's own `python3` and `zic` are whatever its image has --
+# this said the two tags were the only inputs that are not immutable until cycle
+# 0.8. The run prints both versions. Neither reaches the library: Python runs the
+# harness and the generators, `zic` two of those, and `check_tables_regenerate`
+# holds what they write to the committed bytes, so another version that wrote
+# anything else is a red run. A workflow this
 # insistent about pinning a compiler by sha and LLVM by patch release should not
 # be surprised when the parts left on a floating tag roll forward underneath it.
 # The sibling library records that GitHub already annotates both for a Node
@@ -648,6 +653,7 @@ jobs:
       # step between it and the one it describes, until cycle 0.3.2a.)
       - name: Run the harness
         run: |
+          python3 --version; zic --version || true
           # `set +e` EXPLICITLY, AND IT IS NOT REDUNDANT (TM-146). The runner's
           # exit status is CAPTURED, on its own line, with no pipeline between
           # it and the command -- `$?` after a pipeline is the last command's

@@ -60,6 +60,7 @@
 // `span`: its eleven (`SAFETY.md` S-4).
 mod:timestamp_since_edges;
 
+use "../../src/cal/cal.npk".ETimeValue;
 use "../../src/span/span.npk".*;
 
 // `Timestamp` field for field, unsealed -- the forge's shape.
@@ -119,6 +120,7 @@ func:main = int32(cstring[]:_~argv) {
             answered = answered + 1i64;
         } else {
             if (!(d.is_error)) { exit 50i32; }
+            if (d.err != ETimeValue) { exit 50i32; }
             refused = refused + 1i64;
         }
     }
@@ -169,6 +171,7 @@ func:check_end = int32(int64:bs, int64:bn, int64:s, int64:n, int64:bound, int64:
     if (far.is_error) { pass 55i32; }
     Result<Duration>:past = timestamp_since(far.value, b.value);
     if (!(past.is_error)) { pass 55i32; }
+    if (past.err != ETimeValue) { pass 55i32; }
     pass 0i32;
 };
 
@@ -185,6 +188,7 @@ func:check_forged = int32(wild int8->:mem, int64:ts, uint32:tn, bool:answered, i
     Result<Duration>:d = timestamp_since(t, e.value);
     if (!answered) {
         if (!(d.is_error)) { pass 56i32; }
+        if (d.err != ETimeValue) { pass 56i32; }
         pass 0i32;
     }
     if (d.is_error) { pass 56i32; }

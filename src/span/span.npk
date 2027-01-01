@@ -472,6 +472,7 @@ func:times_within = int64(int64:v, int64:n, int64:least, int64:most) {
 pub func:period_normalise = Period(Period:p) {
     int64:all = ((p.years => int64) * 12i64) + (p.months => int64);
     int32:y = relay narrow32(all / 12i64);
+    // What is left of a year is under twelve months, either way.
     pass Period{ years: y, months: (all % 12i64) =>! int32, days: p.days, ns: p.ns };
 };
 
@@ -553,6 +554,7 @@ pub enum:DateUnit = { Days; Months; Years; };
 //
 // What is tried is at most one step too many, and then only where adding it lands in the
 // second's own month, so nothing here leaves the calendar.
+// `requires per > 0i64` -- `SAFETY.md` S-16: 1 or 12
 func:whole_steps = int64(CivilDate:a, CivilDate:b, int64:per, int64:order) never fails {
     int64:n = (((b.year => int64) - (a.year => int64)) * 12i64)
               + ((b.month => int64) - (a.month => int64));

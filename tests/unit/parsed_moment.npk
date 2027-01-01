@@ -88,8 +88,10 @@ func:main = int32(cstring[]:argv) {
     Bytes:sink3 = raw bytes_init(16i64);
     Result<NIL>:none = month_name(0i64, @sink3);
     if (!none.is_error) { exit 42i32; }
+    if (none.err != ETimeValue) { exit 42i32; }
     Result<NIL>:more = month_name(13i64, @sink3);
     if (!more.is_error) { exit 42i32; }
+    if (more.err != ETimeValue) { exit 42i32; }
     if ((raw bytes_len(@sink3)) != 0i64) { exit 43i32; }
     Bytes:sink4 = raw bytes_init(16i64);
     Result<NIL>:one = month_name(1i64, @sink4);

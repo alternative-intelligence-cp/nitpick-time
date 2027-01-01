@@ -8,8 +8,8 @@
 // refused:
 //
 //     10  a year, a dash and a day of the year cannot parse
-//     11  a `Literal` pushed by hand was kept, or `refused` was not read
-//     12  an empty literal was kept
+//     11  a `Literal` pushed by hand was kept, or a good step after it took the refusal back
+//     12  an empty literal was kept, or a good step after it took the refusal back
 //     13  a literal of exactly `NTIME_PARSE_MAX` bytes was refused
 //     14  one byte more was kept
 //     15  exactly `NTIME_PARSE_MAX` parts, literals or not, were refused
@@ -43,10 +43,15 @@ func:main = int32(cstring[]:_~argv) {
     Layout:b = raw layout_new();
     drop layout_push(@b, FmtPart.Literal(0u16));
     if (raw layout_validate(@b))      { exit 11i32; }
+    drop layout_push(@b, FmtPart.Hour24_2);         // a good step after it clears nothing
+    if (raw layout_validate(@b))      { exit 11i32; }
     drop layout_free(move(b));
 
     Layout:c = raw layout_new();
     drop layout_lit(@c, "");
+    if (raw layout_validate(@c))      { exit 12i32; }
+    drop layout_push(@c, FmtPart.Hour24_2);
+    drop layout_lit(@c, ":");
     if (raw layout_validate(@c))      { exit 12i32; }
     drop layout_free(move(c));
 

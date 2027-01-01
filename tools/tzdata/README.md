@@ -13,6 +13,7 @@ no other data, so the tables can be made again on any machine that has `zic`. An
 | Its SHA-256 | `01b4a91cec5167ed48c11e8ab78f2048cead78ce94b0cafcad0ae8c5a3044d3d` |
 | Its signature | good, by the key `7E37 92A9 D8AC F7D6 33BC 1588 ED97 E90E 62AA 7E34`, Paul Eggert's, which Ubuntu's packaging names as the release's |
 | One patch | `Correct-timezone-symlinks-when-using-BACKWARD-backward-PA.patch`, from Ubuntu's `tzdata_2026f-0ubuntu0.24.04.1.debian.tar.xz`, SHA-256 `3973acaee3f6dd2364f762dcd1d06e3264f75975efe550a5a7f7d1557df8c232` |
+| The file itself | `tzdata.zi`, SHA-256 `6470bfc56dba74d9e210edf5b7c18df1b755229f2ae0e898b573b85928e9d4d5`, which the harness compares on every run |
 | Made by | `patch -p1` with it, and then `make VERSION_DEPS= DATAFORM=rearguard PACKRATDATA=backzone PACKRATLIST=zone.tab tzdata.zi`, in the unpacked release |
 
 ## The choices in that line (TM-289)

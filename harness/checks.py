@@ -54,6 +54,7 @@ WHAT check_purity IS, AND WHAT NOTHING ELSE CAN BE READ AS.
   finding of `check_call_edges`.
 """
 
+import hashlib
 import os
 import re
 import sys
@@ -1332,7 +1333,7 @@ def check_no_owning_fields(tree, **_):
 
 RAW_INDEX_OWNERS = {
     ".items[": "src/core/vec.npk",
-    ".ptr[": "src/core/bytes.npk",
+    ".ptr[": None,                  # `Bytes` indexes its `buffer`, which is checked (TM-266)
 }
 
 # A binding whose TYPE is a bare pointer: `wild T->:name`, in a declaration, a
@@ -1353,11 +1354,16 @@ _RAW_INDEX = dict((needle, re.compile(re.escape(needle[0]) + _W + "*"
                   for needle in RAW_INDEX_OWNERS)
 
 
+_WILD_SLICE = re.compile(r"#wild_slice%s*<[^;()]*>%s*\(%s*([A-Za-z_]\w*)%s*\.%s*items%s*,%s*"
+                         r"([A-Za-z_]\w*)%s*\.%s*(count|cap)%s*\)" % ((_W,) * 10))
+
+
 def check_raw_index(tree, **_):
     """No index through a bare pointer in `src/` -- by FIELD or by BINDING.
 
-    `Vec<T>.items` is a `wild T->` and `Bytes`' body is a `buffer` indexed
-    through its `.ptr` -- BOTH are bare pointers to the emitter, and the
+    `Vec<T>.items` is a `wild T->`, and a `buffer`'s `.ptr`, which `Bytes`
+    indexed through until cycle 0.4.0b and no file may now (TM-266), is one
+    too -- BOTH are bare pointers to the emitter, and the
     language does not bounds-check a bare pointer (TM-108, S-17b: the check
     attaches to the TYPE, and `ExprIndexExpr` has four branches of which only
     the pointer one omits `emit_bounds_guard`). So the accessor pair is the
@@ -1383,11 +1389,18 @@ def check_raw_index(tree, **_):
     to another function and indexed there under a different name is still not
     covered.** Cycle 0.5 was to get the widening, when `src/zone/` gave it a second
     subject, and it gave none: its tables are `fixed` arrays, whose every index the
-    language checks. It waits for a second bare pointer; the ceiling on the damage until then is that `src/` has exactly two
-    bare pointers and both are in the file that owns them.
+    language checks. It waits for a second bare pointer: `src/` has one, `Vec`'s, and
+    it is in the file that owns it.
+
+    AND THE LENGTH, since cycle 0.8.4 (TM-201, TM-317; S-17c): a slice laid over a
+    bare pointer is only as good a bound as the count it is given, and the
+    compiler asks of that count only that it is no longer than a slice may be.
+    So every `#wild_slice<...>(x.items, n)` in `src/` must give `x.count`, and
+    `vec_push`, which appends, `x.cap`. Any other argument list is refused,
+    because nothing here can say that its count is right.
     """
     files = src_files(tree)
-    problems, hits, bindings = [], 0, 0
+    problems, hits, bindings, laid = [], 0, 0, 0
     for rel in files:
         # The whole comment-blanked text (TM-200): a binding, its index and a
         # field's index are each matched however the line breaks fall.
@@ -1407,7 +1420,19 @@ def check_raw_index(tree, **_):
                         "wrong value, not a crash. Go through the accessor "
                         "in `%s`, which checks `0 <= i` as well as "
                         "`i < count`."
-                        % (rel, _line(code, m.start()), needle, owner))
+                        % (rel, _line(code, m.start()), needle,
+                           owner or "src/core/bytes.npk"))
+        for m in re.finditer(r"#wild_slice\b", code):
+            laid += 1
+            whole = _WILD_SLICE.match(code, m.start())
+            owner = re.findall(r"\bfunc:([A-Za-z0-9_]+)", code[:m.start()])
+            room = "cap" if owner and owner[-1] == "vec_push" else "count"
+            if not whole or whole.group(1) != whole.group(2) or whole.group(3) != room:
+                problems.append(
+                    "%s:%d lays a `#wild_slice` that is not `(x.items, x.%s)`. The compiler "
+                    "holds an index to the length the slice was GIVEN, so a slice over `cap` "
+                    "reads room nothing was written to, in range and wrong (S-17c, TM-201)."
+                    % (rel, _line(code, m.start()), room))
         for name, at in bound.items():
             for m in re.finditer(r"\b%s%s*\[" % (re.escape(name), _W), code):
                 hits += 1
@@ -1421,8 +1446,8 @@ def check_raw_index(tree, **_):
                     "the compiler's own `emit_bounds_guard` back."
                     % (rel, _line(code, m.start()), name, rel, at, name))
     headline = ("%d raw-index site(s) over %d file(s) in src/, %d owner(s) "
-                "allowed, %d bare-pointer binding(s) watched"
-                % (hits, len(files), len(RAW_INDEX_OWNERS), bindings))
+                "allowed, %d bare-pointer binding(s) watched, %d slice(s) over one held to its count"
+                % (hits, len(files), sum(1 for o in RAW_INDEX_OWNERS.values() if o), bindings, laid))
     return Result("check_raw_index", headline, problems)
 
 
@@ -1540,8 +1565,9 @@ def check_purity(tree, **_):
     SYNCHRONOUS public module-level prelude function at the pin that reaches
     past the program's own memory (TM-252). The ASYNCHRONOUS prelude names
     that do and are not on the list are the functions `text_read_line`,
-    `text_write_str` and `text_write_line` -- each reaches `mono_now()`, the
-    first itself and the other two through the private `tw_write_all` -- and
+    `text_write_str`, `text_write_line` and `text_flush` -- each reaches `mono_now()`, the
+    first itself, the next two through the private `tw_write_all`, and the last by the
+    writer's own `flush` -- and
     the methods `ByteReader.seek`, through `sys(8i64, ...)`, and
     `LineBufWriter.flush`, through `tw_write_all`. Each is callable only from
     an `async func` (`NITPICK-TYPE-043` anywhere else), whose body
@@ -1647,9 +1673,72 @@ def host_public_names(tree):
     return sorted(names)
 
 
+# WHAT `host` MAY BE (cycle 0.8.4, TM-317). H-1 says which functions it makes public,
+# `HOST_CALLS` what it asks the kernel for through `sys`, and `HOST_BUILTINS` which of
+# `PURITY_BAN`'s names, each of which reaches past the program's memory, it may call at all:
+# the floor's clock, the environment, and one file opened, owned and read. Nothing read any of
+# the three until then.
+HOST_SPEC = "meta/specs/HOST.md"
+HOST_TYPES = ("HostClock", "SystemZone", "ZoneSource")
+HOST_CALLS = {"SYS_READLINK": 89, "SYS_CLOCK_GETTIME": 228, "SYS_CLOCK_GETRES": 229}
+# The whole first argument, and the whole of what each number is declared to be: a sum in
+# either place is some other call's number (`SYS_READLINK + 1i64`).
+_HOST_SYS = re.compile(r"(?<![A-Za-z0-9_.])sys%s*\(%s*([^,()]*(?:\([^()]*\))?[^,()]*?)%s*[,)]" % (_W, _W, _W))
+_HOST_NUMBER = re.compile(r"(?<![A-Za-z0-9_])(SYS_[A-Za-z0-9_]+)%s*=%s*([^;]*?)%s*;" % (_W, _W, _W))
+HOST_BUILTINS = ("sys", "mono_now", "environ", "open", "own_fd", "read")
+STRESS_LEAST = 40
+# A test is one of these; `tests/double/` and `tests/fixtures/` hold what a test imports.
+_HOST_TESTS = ("tests/unit/", "tests/golden/", "tests/conformance/", "tests/probe/")
+
+
+def host_shape(tree):
+    """`src/host/` against the names in `HOST.md` H-1's block and `HOST_CALLS`, and every test of one of
+    its functions against V-11's repeats."""
+    spec = os.path.join(tree, *HOST_SPEC.split("/"))
+    if not os.path.isfile(spec):
+        return []                       # a scratch tree's; `check_specs_current` holds ours
+    problems = []
+    names = re.findall(r"^pub func:(host_\w+)", lexical.read(spec), re.M)
+    have = host_public_names(tree)
+    for n in sorted(set(have) - set(names) - set(HOST_TYPES)):
+        problems.append("`src/host/` makes `%s` public, and `HOST.md` H-1 lists no such function." % n)
+    for n in sorted((set(names) | set(HOST_TYPES)) - set(have)):
+        problems.append("`HOST.md` names `%s`, and `src/host/` makes no such name public." % n)
+    for rel in src_files(tree):
+        if not rel.startswith(HOST_DIR):
+            continue
+        code = blank_code(lexical.read(os.path.join(tree, rel)))
+        for name, number in _HOST_NUMBER.findall(code):
+            if number != "%di64" % HOST_CALLS.get(name, -1):
+                problems.append("%s gives `%s` the number `%s`; `host` makes the kernel calls %s and "
+                                "no other (H-1)." % (rel, name, number, HOST_CALLS))
+        for m in _HOST_SYS.finditer(code):
+            if m.group(1) not in HOST_CALLS:
+                problems.append("%s:%d asks the kernel for `%s`, which is none of %s (H-1)."
+                                % (rel, _line(code, m.start()), m.group(1), ", ".join(HOST_CALLS)))
+        for m in _PURITY_CALL.finditer(code):
+            if m.group(1) not in HOST_BUILTINS:
+                problems.append("%s:%d calls `%s`. Of what reaches past the program's memory `host` "
+                                "calls %s, and no other (H-1)."
+                                % (rel, _line(code, m.start()), m.group(1), ", ".join(HOST_BUILTINS)))
+    for rel in all_npk(tree):
+        rel = rel.replace(os.sep, "/")
+        if not rel.startswith(_HOST_TESTS):
+            continue
+        code = blank_code(lexical.read(os.path.join(tree, rel)))
+        called = sorted({n for n in names if re.search(r"(?<![A-Za-z0-9_.])%s\s*\(" % n, code)})
+        said = stages.read(tree, rel) if called else None
+        if said and said.is_run and said.stress < STRESS_LEAST:
+            problems.append("%s calls `%s` and is run fewer than %d times: a clock's fault can be "
+                            "one run in many, so it carries `// stress: %d` (V-11)."
+                            % (rel, "`, `".join(called), STRESS_LEAST, STRESS_LEAST))
+    return problems
+
+
 def check_host_isolation(tree, **_):
     """No module outside `src/host/` and `src/lib.npk` names a `host_` symbol,
-    or any name `src/host/` makes public (TM-253).
+    or any name `src/host/` makes public (TM-253) -- and, since cycle 0.8.4,
+    `src/host/` is what `HOST.md` H-1 says it is (`host_shape`).
 
     The second half of the purity boundary. `check_purity` catches a module
     that reaches the kernel ITSELF, by a name on its list; this catches one
@@ -1703,7 +1792,7 @@ def check_host_isolation(tree, **_):
                 "src/ (%s and %s exempt)"
                 % (len(problems), len(public), ", ".join(public) or "none",
                    len(files), total, HOST_DIR, ", ".join(HOST_ISOLATION_EXEMPT)))
-    return Result("check_host_isolation", headline, problems)
+    return Result("check_host_isolation", headline, problems + host_shape(tree))
 
 
 # ---------------------------------------------------------------------------
@@ -2298,7 +2387,15 @@ CITATION_SOURCES = {
     "N": ("meta/specs/SPAN_MODEL.md", r"^\*\*Rule N-%s\b"),
     "F": ("meta/specs/FORMAT_MODEL.md", r"^\*\*Rule F-%s\b"),
     "C": ("meta/specs/CALENDAR.md", r"^\*\*Rule C-%s\b"),
+    "H": ("meta/specs/HOST.md", r"^\*\*Rule H-%s\b"),
+    "K": ("meta/specs/COMPAT.md", r"^\*\*Rule K-%s\b"),
 }
+# The specification's own list of its documents. One it names and the tree does not hold
+# fails the run, as a stale exemption does and a citation does not: with it gone, every rule it declared would go
+# unread in silence (cycle 0.8.4, TM-317). `P-` is not above, because the plans number their
+# own items so.
+SPEC_INDEX = "meta/specs/README.md"
+# A RULE'S NUMBER HAS THREE DIGITS AT MOST, which keeps an offset's text, a `Z` and then four, out of it.
 # A citation's ENDS ARE ASCII LOOK-AROUNDS, NOT `\b` (cycle 0.1.5's second
 # half, TM-206). This scanner reads every kind of file through `lexical.read`,
 # one character per BYTE (TM-199), so in UTF-8 prose the lead byte of any
@@ -2307,7 +2404,7 @@ CITATION_SOURCES = {
 # no boundary there: the citation was neither counted nor resolved nor reported
 # (the first half's execution finding 1, the audit's C11). ASCII look-arounds
 # read the same under either decoding.
-_CITATION = re.compile(r"(?<![A-Za-z0-9_])(TM|S|B|V|M|Z|N|F|C)-(\d+[a-z]?)"
+_CITATION = re.compile(r"(?<![A-Za-z0-9_])(TM|S|B|V|M|Z|N|F|C|H|K)-(\d{1,3}[a-z]?)"
                        r"(?![A-Za-z0-9_])")
 SPEC_SCAN_DIRS = ("meta/specs", "meta/roadmap", "harness", "src", "tests")
 SPEC_SCAN_ROOT_FILES = ("CLAUDE.md", "CONTRIBUTING.md", "README.md",
@@ -2332,6 +2429,14 @@ CITATION_EXEMPT = {
         "recording that this check found it on its first run and that it "
         "resolves in the sibling library. The finding is the entry directly "
         "above this one; this is the write-up of it.",
+    # THE THREE THAT WERE REPORTED ON EVERY RUN SINCE CYCLE 0.4.0b, read at cycle 0.8.4.
+    ("meta/roadmap/0.4/0.4.0b.md", "B-011"):
+        "that record's short form of the compiler's `NITPICK-BORROW-011`, in its table of sites.",
+    ("meta/roadmap/0.4/0.4.0b.md", "S-23"):
+        "the rule its plan reserved a number for, had a header's pointer been crossed; none was, so "
+        "the rule was never written (TM-266), and one of the nine is `nitpick-regex`'s.",
+    ("meta/roadmap/0.4/0.4.0b.md", "S-26"):
+        "`nitpick-regex`'s rule, whose shape that plan took; its own text says whose it is.",
 }
 # THERE IS NO WHOLE-FILE EXEMPTION IN THIS TABLE ANY MORE, and that is a rule
 # rather than a coincidence (TM-145). `harness/selfcheck.py` had one, excused
@@ -2348,7 +2453,7 @@ CITATION_EXEMPT = {
 # excuses. Per-rule rather than whole-file, so every OTHER citation in this file
 # is still resolved -- there are a dozen and they are the reasons the checks
 # give when they fail.
-for _r in ("S-23", "S-77", "TM-999"):
+for _r in ("S-23", "S-26", "B-011", "S-77", "TM-999"):
     CITATION_EXEMPT[("harness/checks.py", _r)] = (
         "named in this file's own exemption table while explaining why it is "
         "excused elsewhere. Exempting the whole file would stop the dozen "
@@ -2357,7 +2462,8 @@ del _r
 
 
 def check_specs_current(tree, **_):
-    """Cited rule identifiers that no longer resolve. REPORTS, never fails.
+    """Cited rule identifiers that no longer resolve. REPORTS them, and fails on a document the
+    specification's index lists and the tree does not hold, and on a stale exemption.
 
     It does not fail on purpose: a citation can be wrong in two ways -- the rule
     was renumbered, or the citation was a typo -- and neither is a reason to
@@ -2365,6 +2471,15 @@ def check_specs_current(tree, **_):
     and it is worth having at cycle 0.0 precisely because the citations are
     dense here before any code exists.
     """
+    gone = []
+    index = os.path.join(tree, *SPEC_INDEX.split("/"))
+    if not os.path.isfile(index):
+        if os.path.isfile(os.path.join(tree, "harness", "run.py")):     # ours, and no scratch tree
+            gone.append("%s is not there, and it is what lists the others." % SPEC_INDEX)
+    else:
+        for n in sorted(set(re.findall(r"\]\(([A-Z_]+\.md)\)", lexical.read(index)))):
+            if not os.path.isfile(os.path.join(os.path.dirname(index), n)):
+                gone.append("%s lists `%s`, which is not there." % (SPEC_INDEX, n))
     declared = {}
     for prefix, (relpath, pattern) in CITATION_SOURCES.items():
         path = os.path.join(tree, relpath)
@@ -2458,7 +2573,7 @@ def check_specs_current(tree, **_):
                 % (cited, len(set(targets)),
                    sum(len(v) for v in declared.values()), len(declared),
                    len(unresolved), len(problems)))
-    return Result("check_specs_current", headline, problems, reports)
+    return Result("check_specs_current", headline, gone + problems, reports)
 
 
 # ---------------------------------------------------------------------------
@@ -2466,8 +2581,7 @@ def check_specs_current(tree, **_):
 # ---------------------------------------------------------------------------
 
 # LIVE: run on every full invocation, and each one FAILS the run.
-# `check_specs_current` is live and reports only -- its Result carries no
-# problems by construction.
+# `check_specs_current` reports citations, and fails on a missing document or a stale exemption.
 # ---------------------------------------------------------------------------
 # check_denominators -- TESTING.md V-1g / TM-142
 # ---------------------------------------------------------------------------
@@ -2631,6 +2745,16 @@ def denominators(tree, extra=None):
             continue                  # `check_expect_headers` names the file
         if e.sweep_count is not None:
             d["domain_" + os.path.basename(rel)[:-4]] = e.sweep_count
+        d["sweep_members"] = d.get("sweep_members", 0) + 1
+    # THE ZONE TABLES' SIZES, which `ZONE_MODEL.md` states and nothing measured (cycle 0.8.4).
+    zoned = os.path.join(tree, *TZDB.split("/"))
+    if os.path.isfile(zoned):
+        rows, broken = read_tzdb(lexical.read(zoned))
+        if not broken:
+            for what, size in (("TRANSITIONS", 16), ("TYPES", 8), ("ZONES", 28), ("POSIX_RULES", 32),
+                               ("NAME_POOL", 1), ("ABBR_POOL", 1)):
+                d["zone_" + what.lower()] = len(rows[what])
+                d["zone_bytes"] = d.get("zone_bytes", 0) + size * len(rows[what])
     lib = os.path.join(tree, "src", "lib.npk")
     if os.path.isfile(lib):
         # THE COMPILER'S COUNT (TM-199): every `pub use` that is code, however
@@ -3676,6 +3800,14 @@ def check_tables_regenerate(tree, **_):
             if m:
                 problems.append("%s says `tools/%s` generated it, and no row of "
                                 "`checks.GENERATED` compares it." % (rel, m.group(1)))
+    # AND THE INPUT IS THE ONE WHOSE SOURCE IS WRITTEN DOWN: its README gives its SHA-256.
+    zi, said = (os.path.join(tree, *TZDATA, n) for n in ("tzdata.zi", "README.md"))
+    if os.path.isfile(zi) and os.path.isfile(said):
+        with open(zi, "rb") as fh:
+            digest = hashlib.sha256(fh.read()).hexdigest()
+        if digest not in lexical.read(said):
+            problems.append("tools/tzdata/tzdata.zi has the SHA-256 %s, and the README beside it "
+                            "names another. It is a release's file and is never edited." % digest)
     with tempfile.TemporaryDirectory() as into, ThreadPoolExecutor() as pool:
         for found in pool.map(lambda j: _regenerate(tree, *j, os.path.join(
                 into, os.path.basename(j[0]))), jobs):
@@ -3685,7 +3817,11 @@ def check_tables_regenerate(tree, **_):
                   % (sum(len(n) for _, _, n in jobs), len(jobs)), problems)
 
 
+TZDATA = ("tools", "tzdata")
 TZDB = "src/zone/tzdb.npk"
+# Each of these is read in one place, which asks first that the row is the zone's own (S-17,
+# VERIFICATION P-2): the array's bound alone would let another zone's through.
+ONE_READER = ("TRANSITIONS", "TYPES")
 _ARRAY = re.compile(r"^pub fixed (\w+)\[([0-9]+)\]:(\w+) = \[\n(.*?)\n\];$", re.M | re.S)
 _TZDB_ROWS = {
     "TRANSITIONS": ("ZoneTransition", ("at_utc", "type_index")),
@@ -3838,6 +3974,15 @@ def check_table_invariants(tree, **_):
     for what, rows in (("TRANSITIONS", trans), ("TYPES", types), ("POSIX_RULES", rules)):
         for k in sorted(set(range(len(rows))) - used[what])[:5]:
             say(what, k, "no zone uses it.")
+    at = {what: [] for what in ONE_READER}
+    for rel in src_files(tree):
+        code = blank_code(lexical.read(os.path.join(tree, rel)))
+        for m in re.finditer(r"(?<![A-Za-z0-9_])(%s)%s*\[" % ("|".join(ONE_READER), _W), code):
+            at[m.group(1)].append("%s:%d" % (rel, _line(code, m.start())))
+    for what, sites in at.items():
+        if len(sites) > 1:
+            problems.append("`%s` is indexed at %s. One function reads it, which asks first that "
+                            "the row is the zone's own (S-17)." % (what, ", ".join(sites)))
     return Result(name, "%d name(s), %d change(s), %d type(s), %d rule(s)"
                   % (len(zones), len(trans), len(types), len(rules)), problems)
 

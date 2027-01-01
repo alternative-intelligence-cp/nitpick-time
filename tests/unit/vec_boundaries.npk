@@ -57,6 +57,8 @@ func:main = int32(cstring[]:argv) {
     drop vec_push(@v, 3i64);
     drop vec_truncate(@v, 99i64);              // longer than the vector
     if (v.count != 3i64)                       { exit 25i32; }
+    drop vec_truncate(@v, 5i64);               // longer than it is, with the room for it
+    if (v.count != 3i64)                       { exit 25i32; }
     drop vec_truncate(@v, 2i64);
     if (v.count != 2i64)                       { exit 26i32; }
     if (raw vec_at(v, 1i64) != 2i64)           { exit 27i32; }
@@ -91,10 +93,25 @@ func:main = int32(cstring[]:argv) {
     drop vec_reserve(@g, 1i64);
     if (g.cap != cap_before)                   { exit 35i32; }
 
+    // ---- and makes all the room asked for when it must, moving what it holds --
+    drop vec_reserve(@v, 1000i64);
+    if (v.cap < 1000i64)                       { exit 38i32; }
+    drop vec_push(@v, 5i64);
+    drop vec_reserve(@v, 5000i64);
+    if (v.cap < 5001i64 || v.count != 1i64)    { exit 38i32; }
+    if (raw vec_at(v, 0i64) != 5i64)           { exit 39i32; }
+
+    // ---- asked for no room, or less, there is room for one ------------------
+    Vec<int64>:z = raw vec_init::<int64>(0i64);
+    if (z.cap != 1i64 || z.count != 0i64)      { exit 40i32; }
+    drop vec_push(@z, 9i64);
+    if (raw vec_at(z, 0i64) != 9i64)           { exit 40i32; }
+    drop vec_free(@z);
+
     drop vec_free(@g);
     drop vec_free(@v);
-    if (v.cap != 0i64)                         { exit 36i32; }
-    if (g.cap != 0i64)                         { exit 37i32; }
+    if (v.cap != 0i64 || v.count != 0i64)      { exit 36i32; }
+    if (g.cap != 0i64 || g.count != 0i64)      { exit 37i32; }
     // BOTH `vec_free`s ARE REQUIRED, and not for tidiness: `Vec`'s block is a
     // `wild` allocation, so a missed one traps `WildLeak` at `exit 0` under
     // D-151. That is the gate `0.0.4.md` §6 names -- FOR THE BLOCK ALONE.

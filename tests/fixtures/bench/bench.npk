@@ -1,0 +1,74 @@
+// TIMES ONE PIECE OF `work.npk` (`TESTING.md` V-12; TM-315). `harness/bench.py` builds it and runs it.
+//
+//   bench WHICH COUNT       one line: the nanoseconds the monotonic clock says it took, the sum,
+//                           and the work's name
+//
+// No suite runs it. EXIT CODES: 0; 2 the arguments; 3 the work failed, or the clock; 4 the line could not be
+// written.
+mod:bench;
+
+use "../../../src/lib.npk".*;
+use "./work.npk".{work, work_name, WORKS};
+
+// A number an argument spells, or -1.
+func:number = int64(string:text) never fails {
+    fixed uint8[]:b = string_bytes(text);
+    if ((b.len < 1i64) || (b.len > 18i64)) { pass -1i64; }
+    int64:v = 0i64;
+    for (int64:i in 0i64...b.len) {
+        if ((b[i] < 48u8) || (b[i] > 57u8)) { pass -1i64; }
+        v = (v * 10i64) + ((b[i] - 48u8) => int64);
+    }
+    pass v;
+};
+
+func:main = int32(cstring[]:argv) {
+    if (argv.len != 3i64) { exit 2i32; }
+    int64:which = raw number(string_from_bytes(argv[1i64].ptr, argv[1i64].len));
+    int64:count = raw number(string_from_bytes(argv[2i64].ptr, argv[2i64].len));
+    if ((which < 0i64) || (which >= WORKS) || (count < 0i64)) { exit 2i32; }
+
+    Instant:start = raw host_now_instant();
+    Result<int64>:sum = work(which, count);
+    Instant:stop = raw host_now_instant();
+    if (sum.is_error) { exit 3i32; }
+    Duration:took = instant_since(stop, start) ?| (raw duration_ns(-1i64));
+    if (took.ns < 0i64) { exit 3i32; }
+
+    Bytes:line = raw bytes_init(128i64);
+    drop bytes_put_int(@line, took.ns);
+    drop bytes_push(@line, 32u8);
+    drop bytes_put_int(@line, sum.value);
+    drop bytes_push(@line, 32u8);
+    drop bytes_extend_str(@line, raw work_name(which));
+    drop bytes_push(@line, 10u8);
+    Result<cstring>:c = to_cstring(raw bytes_take(@line));
+    if (c.is_error) { exit 4i32; }
+    cstring:s = move(c.value);
+    Result<int64>:w = sys(1i64, 1i64, s.ptr, s.len);
+    if (w.is_error) { exit 4i32; }
+    if (w.value != s.len) { exit 4i32; }
+    exit 0i32;
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)        { exit 87i32; },
+        (ETimeParse)        { exit 86i32; },
+        (ETimeZone)         { exit 85i32; },
+        (HeapBadRequest)    { exit 91i32; },
+        (HeapOom)           { exit 92i32; },
+        (IntOverflow)       { exit 93i32; },
+        (OutOfBounds)       { exit 94i32; },
+        (Unreachable)       { exit 95i32; },
+        (WildLeak)          { exit 96i32; },
+        (DivByZero)         { exit 97i32; },
+        (DivOverflow)       { exit 98i32; },
+        (StackExhausted)    { exit 106i32; },
+        (MachineFault)      { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (LimitViolated)     { exit 109i32; },
+        (*)                 { exit 99i32; }
+    }
+    exit 9i32;
+};

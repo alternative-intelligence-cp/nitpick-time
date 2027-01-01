@@ -78,6 +78,7 @@
 // `span`: its eleven (`SAFETY.md` S-4).
 mod:timestamp_add_edges;
 
+use "../../src/cal/cal.npk".ETimeValue;
 use "../../src/span/span.npk".*;
 
 // `Timestamp` field for field, unsealed -- the forge's shape.
@@ -136,6 +137,7 @@ func:main = int32(cstring[]:_~argv) {
         Result<Timestamp>:r = timestamp_add(t, raw duration_ns(dn));
         if (r.is_error) {
             if (want >= lo && want <= hi) { exit 44i32; }
+            if (r.err != ETimeValue) { exit 44i32; }
             refused = refused + 1i64;
         } else {
             Timestamp:u = r.value;
@@ -196,7 +198,7 @@ func:check_case = int32(int64:ts, int64:tn, int64:dn, bool:inr, int64:ws, int64:
     if (t.is_error) { pass 40i32; }
     Result<Timestamp>:r = timestamp_add(t.value, raw duration_ns(dn));
     if (r.is_error) {
-        if (inr) { pass 40i32; }
+        if (inr || r.err != ETimeValue) { pass 40i32; }
         pass 0i32;
     }
     Timestamp:u = r.value;
@@ -215,7 +217,10 @@ func:check_forged = int32(wild int8->:mem, int64:ts, uint32:tn, int64:dn) never 
     Timestamp:t = <-p;
     if (t.secs != ts || t.nanos != tn) { pass 43i32; }
     Result<Timestamp>:r = timestamp_add(t, raw duration_ns(dn));
-    if (r.is_error) { pass 0i32; }
+    if (r.is_error) {
+        if (r.err != ETimeValue) { pass 43i32; }
+        pass 0i32;
+    }
     pass (raw check_answer(r.value));
 };
 

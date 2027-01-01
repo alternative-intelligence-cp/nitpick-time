@@ -20,11 +20,12 @@
 //
 // EXIT CODES, clear of every arm code (TM-152): 10 `instant_since` refused a
 // same-clock pair; 11 its distance is not 3 500 ns; 12 `instant_cmp` refused a
-// same-clock pair; 13 the sum is not `Equal` to the later reading; 14
+// same-clock pair; 13 the sum is not `Equal` to the later reading,
+// or the earlier is not `Less` than it, or it not `Greater`; 14
 // `instant_add` did not keep the clock it was given; 15 a `Vec<Instant>` did
 // not hand a reading back (both types derive `Copy`, TM-215, and
 // `Vec<T: Copy>` asks it since cycle 0.2.0b); 16 `instant_since` accepted two
-// clocks; 17 `instant_cmp` accepted two clocks. EACH WAS SEEN RED ON A MUTANT
+// clocks; 17 `instant_cmp` accepted two clocks; 16 and 17 too where the error was not `ETimeValue`. EACH WAS SEEN RED ON A MUTANT
 // AT CYCLE 0.2.1'S PLANNING, on both legs, in a copy of the tree
 // (`meta/roadmap/done/0.2/0.2.1.md`, step 1): 10 and 12 `instant_since`'s and
 // `instant_cmp`'s clock tests inverted; 11 `instant_since`'s operands swapped;
@@ -51,6 +52,7 @@
 // `Vec`'s `ListLen` adds -- twelve.
 mod:instant_ops;
 
+use "../../src/cal/cal.npk".ETimeValue;
 use "../../src/span/span.npk".*;
 use "../../src/core/vec.npk".*;
 
@@ -68,6 +70,12 @@ func:main = int32(cstring[]:_~argv) {
     Result<Ordering>:o = instant_cmp(c, b);
     if (o.is_error) { exit 12i32; }
     if (o.value != Ordering.Equal) { exit 13i32; }
+    Result<Ordering>:below = instant_cmp(a, b);
+    if (below.is_error) { exit 12i32; }
+    if (below.value != Ordering.Less) { exit 13i32; }
+    Result<Ordering>:above = instant_cmp(b, a);
+    if (above.is_error) { exit 12i32; }
+    if (above.value != Ordering.Greater) { exit 13i32; }
     Vec<Instant>:v = raw vec_init::<Instant>(2i64);
     drop vec_push(@v, b);
     drop vec_push(@v, x);
@@ -79,8 +87,10 @@ func:main = int32(cstring[]:_~argv) {
     if (r3.ns != 4500i64 || r3.clock != InstantClock.Boottime) { exit 15i32; }
     Result<Duration>:e = instant_since(x, a);
     if (!(e.is_error)) { exit 16i32; }
+    if (e.err != ETimeValue) { exit 16i32; }
     Result<Ordering>:f = instant_cmp(x, a);
     if (!(f.is_error)) { exit 17i32; }
+    if (f.err != ETimeValue) { exit 17i32; }
     exit 0i32;
 };
 

@@ -43,6 +43,10 @@ last two tree checks (TM-289 … TM-292), 177 units. And cycle 0.6, zoned time, 
 span's text (TM-299 … TM-305), 196 units. And 0.7.4, on `team/time-0.7.4`, DONE (2027-01-01): two
 programs were written with the library from outside, 29 awkward things noted, and what could make
 a date wrong put right, ten names (TM-306 … TM-313), 201 units. The two programs belong in `nitpick-posix`.
+And cycle 0.8, hardening, on `team/time-0.8.0`: 0.8.0 to 0.8.4 DONE (2027-01-01), the parsers'
+fuzzer, `harness/bench.py` and its baseline, [`meta/OBLIGATIONS.md`](meta/OBLIGATIONS.md), and every rule of the
+specification read against the code (TM-314 … TM-318), 203 units. What is left before 1.0 is
+the closes and the last gate.
 Since 2027-01-01 the cycle's steps are all made on one branch, `team/time-0.4.0`,
 and reviewed at its end; what waits for that review is `meta/roadmap/0.4/README.md`'s
 "For the last gate".)*.
@@ -630,7 +634,7 @@ umbrella line, three test impls *(made at cycle 0.2.0a, the adoption of
 `5fbaf4a`: TM-211)*. The umbrella re-exports 59 names *(58 from then, and 64 since cycle 0.2.0)* —
 `Pod` and `bytes_capacity` joined — and eight files' managed memory is held to
 the runtime's count *(six since cycle 0.2.0b retired the churn pair,
-TM-214)*<!-- [[sweep: heap_bounded=6]] -->. No arm bill moved. A
+TM-214, and seven since cycle 0.8)*<!-- [[sweep: heap_bounded=7]] -->. No arm bill moved. A
 full invocation is **112 units green** at pin `c970483`.
 
 **After cycle 0.1.4c: the adoption to compiler `c970483`** — the end
@@ -1147,7 +1151,8 @@ concatenate; `discard(x);` takes parentheses and `defer { … }` takes no
 trailing semicolon; declarations end `};` and control-flow blocks do not.
 
 **And a file's `mod:` name must equal its basename** — the loader reports
-`NITPICK-RESOLVE-005` at line 1 and says nothing about the name. Since D-248 a
+`NITPICK-RESOLVE-012` at line 1 and says which name it wants *(`RESOLVE-005`, which
+said nothing about the name, at the compiler this was first written for)*. Since D-248 a
 module name is an **identifier**, so a file named after a reserved word, or
 beginning with a digit, is refused: hence `probeNN_topic.npk` and never
 `NN_topic.npk`.

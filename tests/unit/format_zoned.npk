@@ -80,8 +80,10 @@ func:main = int32(cstring[]:argv) {
     // An offset is not a zone, and a reading alone is less.
     Result<NIL>:o = format_with_offset(sun.civil, 3600i64, @bare, @sink);
     if (!o.is_error) { exit 23i32; }
+    if (o.err != ETimeValue) { exit 23i32; }
     Result<NIL>:w = format_with(sun.civil, @bare, @sink);
     if (!w.is_error) { exit 24i32; }
+    if (w.err != ETimeValue) { exit 24i32; }
     if (raw layout_validate(@bare)) { exit 25i32; }
 
     // The first part is asked as the others are.
@@ -89,7 +91,8 @@ func:main = int32(cstring[]:argv) {
     drop layout_push(@begins, FmtPart.OffsetColon);
     drop layout_push(@begins, FmtPart.ZoneName);
     Result<NIL>:y = format_zoned(sun, @begins, @sink);
-    if (!y.is_error || raw bytes_len(@sink) != 0i64) { exit 27i32; }
+    if (!y.is_error) { exit 27i32; }
+    if (y.err != ETimeValue || raw bytes_len(@sink) != 0i64) { exit 27i32; }
     drop layout_free(move(begins));
 
     // A layout that refused a step is refused here too (F-4): a literal of no bytes.
@@ -97,7 +100,8 @@ func:main = int32(cstring[]:argv) {
     drop layout_push(@broken, FmtPart.ZoneName);
     drop layout_lit(@broken, "");
     Result<NIL>:x = format_zoned(sun, @broken, @sink);
-    if (!x.is_error || raw bytes_len(@sink) != 0i64) { exit 26i32; }
+    if (!x.is_error) { exit 26i32; }
+    if (x.err != ETimeValue || raw bytes_len(@sink) != 0i64) { exit 26i32; }
     drop layout_free(move(broken));
 
     drop layout_free(move(full));

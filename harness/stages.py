@@ -63,6 +63,7 @@ class Expect:
         self.error_at = []          # "line:col"
         self.golden = None
         self.stress = 1
+        self.said = set()           # every marker the block holds
         self.argv = []
         self.env = {}               # name -> value
         self.sweep_count = None     # int, the sweep stage's evidence (TM-122)
@@ -99,6 +100,7 @@ def read(root, rel):
     for lineno, line in enumerate(lines[:end], 1):
         key, value = _MARKER.match(line).groups()
         value = value.strip()
+        e.said.add(key)
         if key == "expect-exit":
             if e.exit is not None:
                 raise MarkerError("%s:%d: a second `expect-exit`; a file has "
@@ -221,6 +223,10 @@ def read(root, rel):
     if (e.heap or e.cap) and not e.is_run:
         raise MarkerError("%s: `heap` and `cap` describe a RUN, and a file "
                           "without `expect-exit` is never run (TM-184)" % rel)
+    idle = [k for k in ("expect-golden", "sweep-count", "stress", "argv", "env") if k in e.said]
+    if idle and not e.is_run:
+        raise MarkerError("%s: `%s` describes a RUN, and a file that must not compile is never "
+                          "run: here it does nothing (V-1f)" % (rel, "`, `".join(idle)))
     return e
 
 
@@ -538,7 +544,13 @@ def program(bld, rel, e, require_failsafe=True):
             "%s carries `sweep-count`, which only the `sweep` stage reads. "
             "Here it is an expectation that does nothing (V-1f). Move the file "
             "under a `sweep` entry, or drop the marker." % rel)
-    return problems
+    return problems + _unread_golden(rel, e)
+
+
+def _unread_golden(rel, e):
+    return [] if not e.golden else [
+        "%s carries `expect-golden`, which only the `golden` stage reads. Here it is an "
+        "expectation that does nothing (V-1f)." % rel]
 
 
 # ---------------------------------------------------------------------------
@@ -671,6 +683,9 @@ def golden(bld, rel, e):
                 "wrong name -- which is a suite reporting green while checking "
                 "nothing (B-8)." % rel]
     problems, captured = _legs(bld, rel, e)
+    if e.sweep_count is not None:
+        problems.append("%s carries `sweep-count`, which only the `sweep` stage reads. Here it is "
+                        "an expectation that does nothing (V-1f)." % rel)
     path = os.path.join(bld.root, os.path.dirname(rel), e.golden + ".txt")
     if not os.path.isfile(path):
         problems.append(
@@ -735,6 +750,7 @@ def sweep(bld, rel, e):
     summary and the transcript cannot disagree about it.
     """
     problems, captured = _legs(bld, rel, e)
+    problems += _unread_golden(rel, e)
     if e.sweep_count is None:
         problems.append(
             "%s is a `sweep` member and declares no `// sweep-count:`. The "

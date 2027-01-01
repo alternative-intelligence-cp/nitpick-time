@@ -81,6 +81,11 @@ restate.)*
 - [ ] the current error identity count (three) published, so a consumer can see
       the budget rather than infer it
 
+### From cycle 0.8
+- [ ] a plant for each part of the harness that none commissions, which `TESTING.md` V-14c lists: the symbol
+      scan, the two builds compared, the exact LLVM version, a test's environment, `stress:`'s repeats,
+      `expect-error-at`, a golden's two legs, an entry that selects no file, a sweep with no count
+
 ## Gate
 
 A person who has not seen the code can build a working program from `docs/`

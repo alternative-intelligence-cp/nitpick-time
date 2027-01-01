@@ -56,7 +56,8 @@ WHAT A GREEN RUN HERE IS, AND IS NOT.
   ONLY WHERE A HEADER SAYS SO: D-151's exit-0 trap counts `wild` allocations
   and a `buffer` is managed (TM-106), so exit 0 says nothing about `Bytes`
   (S-18b, S-18e). Since cycle 0.1.4b the files whose headers carry `heap:`
-  -- six [[sweep: heap_bounded=6]], the two leak/remedy twin pairs and the
+  -- seven [[sweep: heap_bounded=7]], the two leak/remedy twin pairs, the
+  timed operations' own count since cycle 0.8.2, and the
   two `Bytes` tests (eight, and three pairs, from cycle 0.1.3c, which
   committed TM-150's churn pair, until cycle 0.2.0b retired it: TM-214) --
   are held on both legs to the runtime's own `NPK_HEAP_STATS` line, and the
@@ -211,6 +212,22 @@ EXPECT_EXEMPT = {
     "tests/fixtures/zone/zone_oracle.npk": ("none",
         "the zone cross-oracle's corpus: a generated data module a sweep member "
         "imports, never run and never refused (TESTING.md V-7)"),
+    # THE RANDOM TEXTS AND THE TIMED WORK -- cycle 0.8 (TM-314, TM-315). Two modules a
+    # test imports; and two programs, which `tools/fuzz_parse.py` and `harness/bench.py`
+    # run with arguments and no stage runs at all. Without arguments each of those exits
+    # 2, and that is its verdict here: every full run builds them, so neither can rot.
+    "tests/fixtures/fuzz/fuzz.npk": ("none",
+        "the random texts and what is owed of each: a module a sweep member and "
+        "the program beside it import (TESTING.md V-9)"),
+    "tests/fixtures/fuzz/fuzz_many.npk": ("run:2",
+        "the program `tools/fuzz_parse.py` runs over a hundred million texts, by "
+        "hand; it takes a seed and a count, and exits 2 without them"),
+    "tests/fixtures/bench/work.npk": ("none",
+        "the timed pieces of work: a module a unit and the program beside it "
+        "import (TESTING.md V-12)"),
+    "tests/fixtures/bench/bench.npk": ("run:2",
+        "the program `harness/bench.py` runs, by hand; it takes a piece and a "
+        "count, and exits 2 without them"),
     # THE TEST HOST -- cycle 0.3.3 (TM-261). The double: the seam a
     # clock-dependent function takes, the machine's `host` behind it and
     # `FakeHost` beside it, imported by its three tests. No `main`, no
@@ -453,12 +470,14 @@ def _verdict(bld, root, rel, out_dir):
     if st != 0 or not os.path.isfile(ll):
         return "npkc"
     try:
+        bld.module_header(ll)           # B-1a and B-2 hold of this program as of any other
         bld.assemble(ll, obj)
     except build_mod.BuildError:
         return "llc"
     if not os.path.isfile(obj):
         return "llc"
     try:
+        bld.scan(obj)
         bld.link([obj], exe)
     except build_mod.BuildError:
         return "ld"
@@ -549,7 +568,8 @@ def run_defect_corpus(rep, root, bld, subdir=None):
     the directory, so a NEW subdirectory is covered the day it is created --
     which is the property that failed here.
 
-    THE ARITHMETIC IS PRINTED AND ASSERTED: 36 = 1 exempt + 35 asserted at
+    THE ARITHMETIC IS PRINTED AND ASSERTED: 40 = 1 exempt + 39 asserted since
+    cycle 0.4.0b's four crossed rows; 36 = 1 exempt + 35 asserted at
     compiler `c970483` since cycle 0.1.4c, whose re-pin gave O-N20's three
     reproductions their `expect-error:` markers (its fix landed, TM-189) and
     whose `fixed_import_scope/` (O-N23) brought seven asserted cases and one
@@ -674,10 +694,11 @@ def run_parse(rep, root, bld):
     """Every `.npk` in the tree in front of the real parser, each exactly once.
 
     THE DENOMINATOR IS THE WHOLE TREE AND THAT IS WHY THE STAGE IS WORTH ITS
-    COST. Re-measured at cycle 0.7.4 (`[6/9] parse -- 226 .npk`): of the 226 `.npk`
-    files here [[sweep: npk_total=226]] the library build roots 12
-    [[sweep: lib_reach=12]], the suite roots 162 [[sweep: suite_roots=162]]
-    (221 and 157 until cycle 0.7.4 added three units, a sweep and a golden; 210 and 146 until cycle 0.7 added three units, five sweeps and three probes; 201, 10 and 138 until cycle 0.6 added three units, three sweeps, their corpus and two probes, and the
+    COST. Re-measured at cycle 0.8 (`[6/9] parse -- 232 .npk`): of the 232 `.npk`
+    files here [[sweep: npk_total=232]] the library build roots 12
+    [[sweep: lib_reach=12]], the suite roots 164 [[sweep: suite_roots=164]]
+    (226 and 162 until cycle 0.8 added a unit, a sweep and the four modules of `tests/fixtures/fuzz/` and
+    `tests/fixtures/bench/`; 221 and 157 until cycle 0.7.4 added three units, a sweep and a golden; 210 and 146 until cycle 0.7 added three units, five sweeps and three probes; 201, 10 and 138 until cycle 0.6 added three units, three sweeps, their corpus and two probes, and the
     lookup, which imports the tables; 197, 8 and 137 until cycle 0.5 gave `src/zone/` its tables, their rows and the release's name, and added a unit; 189 and 133 until cycles 0.4.3 and 0.4.4 added the round trip's two sweeps and a unit, the standards' unit, and four data modules; 183 and 127 until cycle 0.4.2 added the parsers' three goldens, two units and a probe; 179 and 123 until cycle 0.4.1 added the printer's two goldens and two units; 171, 7 and 115 until cycle 0.4.0 gave `fmt` a body the library reaches and
     added its three units and five probes; 169 until cycle 0.4.0b's step 4b wrote `case1b` and `case5b`; 166 and 114 until cycle 0.4.0b's step 4 added `tests/probe/probe03b_timespec_uncrossed_refused.npk`
     and two crossed defect rows; 165 and 113 until cycle 0.4.0b added `tests/unit/bytes_range_traps.npk`;
@@ -702,8 +723,10 @@ def run_parse(rep, root, bld):
     a suite root -- and since cycle 0.1.4 so is the civil cross-oracle's
     corpus, which only its member imports, and since cycle 0.3.3 the double,
     `tests/double/host_double.npk`, which its three tests import (TM-261) --
-    so 42 are put in front of the compiler by NOTHING ELSE (cycle 0.7.4, by this
-    docstring's own formula: 226 - 12 - 162 - 3 - 1 - 1 - 4 - 1 = 42, the 1 being
+    so 44 are put in front of the compiler by NOTHING ELSE (cycle 0.8, by this
+    docstring's own formula: 232 - 12 - 164 - 3 - 1 - 1 - 4 - 1 - 2 = 44, the 2 being
+    `fuzz.npk` and `work.npk`, which a sweep and a unit import, where `fuzz_many.npk` and
+    `bench.npk` are programs no stage runs; 42 at cycle 0.7.4: 226 - 12 - 162 - 3 - 1 - 1 - 4 - 1 = 42, the 1 being
     `tests/fixtures/zone/zone_oracle.npk`; 42 at cycle 0.7; 42 at cycle 0.6; 42 at cycle 0.5, by this
     docstring's own formula: 201 - 10 - 138 - 3 - 1 - 1 - 4 - 2 = 42, the 2 being
     `src/zone/rows.npk` and `tzdb.npk`, which a unit imports and the library does not
@@ -904,6 +927,10 @@ def select(root, entry):
         for n in os.listdir(d) if n.endswith(".npk"))
 
 
+# `BUILD.md` B-9's threshold for the `sweep` stage's sum, in seconds.
+SWEEP_THRESHOLD = 180
+
+
 def run_entry(rep, root, bld, entry, only, quick):
     name, stage, path = entry["name"], entry["stage"], entry["path"]
 
@@ -936,6 +963,7 @@ def run_entry(rep, root, bld, entry, only, quick):
 
     chosen = [f for f in files if only is None or only in f]
     refusals, runs = 0, 0
+    began = time.time()
     for rel in chosen:
         try:
             e = stages.read(root, rel)
@@ -991,6 +1019,15 @@ def run_entry(rep, root, bld, entry, only, quick):
     rep.say("      %s: %d of %d file(s) -- %d run, %d refusal%s"
             % (name, len(chosen), len(files), runs, refusals,
                "" if only is None else "  [FILTERED by --only]"))
+    if stage == "sweep" and runs:
+        # B-9: the sum stands beside the threshold past which the stage's place
+        # is asked again. It is a note and never a failure: a slow machine is
+        # not a wrong library.
+        took = time.time() - began
+        rep.say("      %s: %.1f s in all, against B-9's %d s%s"
+                % (name, took, SWEEP_THRESHOLD,
+                   "" if took <= SWEEP_THRESHOLD else
+                   " -- PAST IT: read `BUILD.md` B-9 before adding a member"))
 
 
 # ---------------------------------------------------------------------------

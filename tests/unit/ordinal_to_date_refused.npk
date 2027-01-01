@@ -27,6 +27,7 @@
 // date.
 mod:ordinal_to_date_refused;
 
+use "../../src/cal/cal.npk".ETimeValue;
 use "../../src/cal/cal.npk".CivilDate;
 use "../../src/cal/cal.npk".ordinal_to_date;
 use "../../src/core/limits.npk".NTIME_YEAR_MIN;
@@ -45,25 +46,31 @@ func:accepts = int32(int64:y, int64:doy, int64:ey, int64:em, int64:ed,
     pass 0i32;
 };
 
+// Refused, and as a value outside its range is.
+func:refuses = bool(Result<CivilDate>:r) never fails {
+    if (!r.is_error) { pass false; }
+    pass (r.err == ETimeValue);
+};
+
 func:main = int32(cstring[]:_~argv) {
     int64:top = 9223372036854775807i64;
     int64:bottom = (0i64 - 9223372036854775807i64) - 1i64;
 
     // ---- refused, each one step outside its bound --------------------
-    if (!ordinal_to_date(NTIME_YEAR_MIN - 1i64, 1i64).is_error)  { exit 10i32; }  // YearRange
-    if (!ordinal_to_date(NTIME_YEAR_MAX + 1i64, 1i64).is_error)  { exit 11i32; }  // YearRange
-    if (!ordinal_to_date(2021i64, 0i64).is_error)                { exit 12i32; }  // DayRange
-    if (!ordinal_to_date(2021i64, 366i64).is_error)              { exit 13i32; }  // DayOfYear, common
-    if (!ordinal_to_date(2020i64, 367i64).is_error)              { exit 14i32; }  // DayOfYear, leap
-    if (!ordinal_to_date(1900i64, 366i64).is_error)              { exit 15i32; }  // century, not leap
-    if (!ordinal_to_date(0i64, 367i64).is_error)                 { exit 16i32; }  // year 0, leap
-    if (!ordinal_to_date(0i64 - 1i64, 366i64).is_error)          { exit 17i32; }  // year -1, common
+    if (!(raw refuses(ordinal_to_date(NTIME_YEAR_MIN - 1i64, 1i64))))  { exit 10i32; }  // YearRange
+    if (!(raw refuses(ordinal_to_date(NTIME_YEAR_MAX + 1i64, 1i64))))  { exit 11i32; }  // YearRange
+    if (!(raw refuses(ordinal_to_date(2021i64, 0i64))))                { exit 12i32; }  // DayRange
+    if (!(raw refuses(ordinal_to_date(2021i64, 366i64))))              { exit 13i32; }  // DayOfYear, common
+    if (!(raw refuses(ordinal_to_date(2020i64, 367i64))))              { exit 14i32; }  // DayOfYear, leap
+    if (!(raw refuses(ordinal_to_date(1900i64, 366i64))))              { exit 15i32; }  // century, not leap
+    if (!(raw refuses(ordinal_to_date(0i64, 367i64))))                 { exit 16i32; }  // year 0, leap
+    if (!(raw refuses(ordinal_to_date(0i64 - 1i64, 366i64))))          { exit 17i32; }  // year -1, common
 
     // ---- refused at the `int64` extremes, through the `Result` --------
-    if (!ordinal_to_date(top, 1i64).is_error)                    { exit 18i32; }
-    if (!ordinal_to_date(bottom, 1i64).is_error)                 { exit 19i32; }
-    if (!ordinal_to_date(2021i64, top).is_error)                 { exit 20i32; }
-    if (!ordinal_to_date(2021i64, bottom).is_error)              { exit 21i32; }
+    if (!(raw refuses(ordinal_to_date(top, 1i64))))                    { exit 18i32; }
+    if (!(raw refuses(ordinal_to_date(bottom, 1i64))))                 { exit 19i32; }
+    if (!(raw refuses(ordinal_to_date(2021i64, top))))                 { exit 20i32; }
+    if (!(raw refuses(ordinal_to_date(2021i64, bottom))))              { exit 21i32; }
 
     // ---- accepted, each one step inside the bound beside it -----------
     int32:r = 0i32;

@@ -331,6 +331,11 @@ def check(doc, path):
         if kind is not None and kind not in KNOWN_KINDS:
             problems.append("[[test]] `%s`: kind `%s` is not one of %s"
                             % (who, kind, ", ".join(KNOWN_KINDS)))
+        elif kind is not None and (stage != "compile" or kind != "positive"):
+            # REFUSED BY NAME, as a stage is: nothing here reads a `kind` but this, so
+            # `negative` ran as `positive` does until cycle 0.8.4.
+            problems.append("[[test]] `%s`: kind `%s` at stage `%s`: this harness does `positive` "
+                            "at `compile` and no other (BUILD.md §3)." % (who, kind, stage))
         if stage == "compile" and kind is None:
             problems.append(
                 "[[test]] `%s`: a `compile` entry needs a `kind` (B-4b). "

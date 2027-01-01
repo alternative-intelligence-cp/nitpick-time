@@ -52,6 +52,7 @@
 // `span` and `cal`: `span`'s eleven (`SAFETY.md` S-4).
 mod:civil_to_utc_edges;
 
+use "../../src/cal/cal.npk".ETimeValue;
 use "../../src/span/span.npk".*;
 use "../../src/cal/cal.npk".CivilDate;
 use "../../src/cal/cal.npk".CivilTime;
@@ -111,6 +112,7 @@ func:main = int32(cstring[]:_~argv) {
                 accepted = accepted + 1i64;
             } else {
                 if (!(r.is_error)) { dalloc(md); dalloc(mt); exit 37i32; }
+                if (r.err != ETimeValue) { dalloc(md); dalloc(mt); exit 37i32; }
                 refused = refused + 1i64;
             }
         }

@@ -14,6 +14,12 @@
 //     30         the control: a good layout, refused
 //     40, 41     a text that does not read was not `ETimeParse`, by name or by
 //                layout
+//     42         the end of the calendar's last day, which is the start of no day
+//     43, 44     a prefix of 128 bytes read from a longer text, which may be half of
+//                something; and refused where the text ends there
+//     45         a year of two digits that is past the calendar's end
+//     46, 47, 48 by layout, a year's 366th day where it has none, a 53rd week where it has
+//                none, and seconds whose reading is past the calendar's end
 //     60         a text that reads wrote `why`
 //     70 ... 81  `parse_error_text`'s words, in `ParseExpect`'s order
 mod:parse_refused;
@@ -125,6 +131,54 @@ func:main = int32(cstring[]:_~argv) {
     if (w2.at != 1i64) { exit 41i32; }
 
     drop layout_free(move(good));
+
+    ParseError:w4 = raw untouched();
+    Result<Parsed>:after_all = parse_iso_datetime(string_bytes("9999-12-31T24:00:00"), @w4);
+    if ((raw told(after_all)) != 2i64) { exit 42i32; }
+    if (w4.at != 0i64) { exit 42i32; }
+    Layout:full = raw layout_new();
+    fixed uint8[]:ones = string_bytes(long);
+    fixed uint8[]:front = ones[0i64...128i64];
+    string:most = string_from_bytes(front.ptr, front.len);
+    drop layout_lit(@full, most);
+    ParseError:w5 = raw untouched();
+    Result<Parsed>:cut = parse_with_prefix(ones, @full, @w5);
+    if ((raw told(cut)) != 2i64) { exit 43i32; }
+    if (w5.at != 128i64) { exit 43i32; }
+    if (!(raw by_layout(most, @full, true, 0i64))) { exit 44i32; }
+    drop layout_free(move(full));
+
+    // Read in June 9999, when a year written 10 is 10010.
+    Timestamp:late = civil_to_utc(CivilDateTime{ date: civil_date(9999i64, 6i64, 1i64) ?| #unreachable(),
+                                                 time: civil_time(0i64, 0i64, 0i64, 0i64) ?| #unreachable() }) ?| #unreachable();
+    ParseError:w6 = raw untouched();
+    Result<Parsed>:past = parse_http_date(string_bytes("Monday, 01-Jan-10 00:00:00 GMT"), late, @w6);
+    if (((raw told(past)) != 2i64) || (w6.at != 15i64)) { exit 45i32; }
+    for (int64:k in 0i64...3i64) {
+        Layout:l = raw layout_new();
+        string:s = "";
+        int64:stops = 4i64;
+        pick (k) {
+            (0i64) { drop layout_push(@l, FmtPart.Year4); drop layout_push(@l, FmtPart.DayOfYear3); s = "2026366"; },
+            (1i64) {
+                drop layout_push(@l, FmtPart.IsoWeekYear4);
+                drop layout_push(@l, FmtPart.IsoWeek2);
+                drop layout_push(@l, FmtPart.WeekdayIsoNum);
+                s = "2025531";
+            },
+            (*)    {
+                // The last second there is, where a clock an hour ahead says tomorrow.
+                drop layout_push(@l, FmtPart.UnixSecs);
+                drop layout_push(@l, FmtPart.OffsetColon);
+                s = "253402300799+01:00";
+                stops = 0i64;
+            }
+        }
+        ParseError:w7 = raw untouched();
+        Result<Parsed>:no = parse_with(string_bytes(s), @l, @w7);
+        if (((raw told(no)) != 2i64) || (w7.at != stops)) { exit 46i32 + (k =>! int32); }
+        drop layout_free(move(l));
+    }
 
     ParseError:w3 = raw untouched();
     Result<Parsed>:fine2 = parse_rfc3339(string_bytes("2026-09-03T14:05:00Z"), @w3);

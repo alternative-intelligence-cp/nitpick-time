@@ -1,0 +1,9 @@
+# Written by `python3 harness/bench.py --write`, which says what each number is.
+machine: Intel(R) Xeon(R) Processor @ 2.10GHz, 4 processors
+     30.6 ns   0.000 allocations  a timestamp to its civil reading and back
+    150.6 ns   0.000 allocations  a zone's offset, a second from a change
+    156.2 ns   0.000 allocations  a zone's offset, far from a change
+    150.5 ns   0.000 allocations  RFC 3339 written
+     61.0 ns   0.000 allocations  RFC 3339 read
+   1150.2 ns   0.000 allocations  a day added over a change of clocks
+    274.1 ns   2.000 allocations  RFC 3339 written and taken as a string

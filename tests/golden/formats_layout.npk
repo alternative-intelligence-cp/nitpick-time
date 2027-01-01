@@ -166,17 +166,23 @@ func:name_of = string(int64:k) never fails {
 };
 
 // What `l` writes for `c`, in brackets, or `refused`; 11 when a refusal had
-// written.
+// written, or was not `ETimeValue`.
 func:text_of = int32(CivilDateTime:c, bool:known, int64:off, Layout->:l,
                      Bytes->:page) never fails {
     Bytes:trial = raw bytes_init(64i64);
     bool:refused = false;
     if (known) {
         Result<NIL>:a = format_with_offset(c, off, l, @trial);
-        refused = a.is_error;
+        if (a.is_error) {
+            refused = true;
+            if (a.err != ETimeValue) { pass 11i32; }
+        }
     } else {
         Result<NIL>:b = format_with(c, l, @trial);
-        refused = b.is_error;
+        if (b.is_error) {
+            refused = true;
+            if (b.err != ETimeValue) { pass 11i32; }
+        }
     }
     if (refused) {
         if ((raw bytes_len(@trial)) != 0i64) { pass 11i32; }

@@ -1,0 +1,100 @@
+// WHAT THE LIBRARY'S SPEED IS MEASURED ON (`TESTING.md` V-12; TM-315): seven pieces of work, each done so
+// many times. `bench.npk` beside it times them, for `harness/bench.py`, and
+// `tests/unit/work_allocates.npk` counts what they allocate, on every full run.
+//
+// EACH CALL HAS AN INPUT OF ITS OWN, made from its number, and its answer goes into a sum that is
+// handed back: a compiler that could see that nothing used an answer would leave the work out.
+mod:work;
+
+use "../../../src/lib.npk".*;
+
+pub fixed int64:WORKS = 7i64;
+
+pub func:work_name = string(int64:which) never fails {
+    pick (which) {
+        (0i64) { pass "a timestamp to its civil reading and back"; },
+        (1i64) { pass "a zone's offset, a second from a change"; },
+        (2i64) { pass "a zone's offset, far from a change"; },
+        (3i64) { pass "RFC 3339 written"; },
+        (4i64) { pass "RFC 3339 read"; },
+        (5i64) { pass "a day added over a change of clocks"; },
+        (6i64) { pass "RFC 3339 written and taken as a string"; },
+        (*)    { pass "no such work"; }
+    }
+    pass "";
+};
+
+// Four texts, for the reader to have something to tell apart.
+func:text_of = string(int64:i) never fails {
+    int64:k = i % 4i64;
+    if (k == 0i64) { pass "2026-09-03T14:05:00Z"; }
+    if (k == 1i64) { pass "1999-12-31T23:59:59.999999999-05:00"; }
+    if (k == 2i64) { pass "2024-02-29T00:00:00.123+05:30"; }
+    pass "0001-01-01T12:34:56+00:00";
+};
+
+// Piece `which` of work, `n` times. What it answers is a sum of the answers.
+pub func:work = int64(int64:which, int64:n) {
+    int64:sum = 0i64;
+    ZoneId:york = relay zone_by_name("America/New_York");
+    ZoneId:london = relay zone_by_name("Europe/London");
+    Bytes:sink = raw bytes_init(64i64);
+    if (which == 0i64) {
+        for (int64:i in 0i64...n) {
+            Timestamp:t = relay timestamp_of(((i % 4000000i64) * 86413i64) - 100000000000i64, i % 1000000000i64);
+            CivilDateTime:c = raw timestamp_to_utc(t);
+            Timestamp:back = relay civil_to_utc(c);
+            sum = sum + (back.secs & 255i64) + (c.date.day => int64);
+        }
+    }
+    if (which == 1i64) {
+        for (int64:i in 0i64...n) {             // 8 March 2026 and 1 November 2026, each way
+            int64:at = 1772953200i64;
+            if ((i & 2i64) != 0i64) { at = 1793512800i64; }
+            Timestamp:t = relay timestamp_of(at - (i & 1i64), 0i64);
+            sum = sum + ((raw zone_offset_at(york, t)) & 255i64) + (i & 1i64);
+        }
+    }
+    if (which == 2i64) {
+        for (int64:i in 0i64...n) {             // the winter of 2019 to 2020
+            Timestamp:t = relay timestamp_of(1577836800i64 + (i % 4000000i64), 0i64);
+            sum = sum + ((raw zone_offset_at(york, t)) & 255i64) + (i & 1i64);
+        }
+    }
+    if (which == 3i64) {
+        for (int64:i in 0i64...n) {
+            Timestamp:t = relay timestamp_of((i % 200000000i64) * 1009i64, (i % 1000i64) * 1000000i64);
+            drop bytes_clear(@sink);
+            relay to_rfc3339(t, @sink);
+            sum = sum + (raw bytes_len(@sink));
+        }
+    }
+    if (which == 4i64) {
+        ParseError:why = ParseError{ at: 0i64, expected: ParseExpect.Digit };
+        for (int64:i in 0i64...n) {
+            string:text = raw text_of(i);
+            Parsed:p = relay parse_rfc3339(string_bytes(text), @why);
+            sum = sum + p.consumed + (p.civil.date.day => int64);
+        }
+    }
+    if (which == 5i64) {
+        ZoneFault:unused = ZoneFault.Unknown;
+        Period:day = raw period_days(1i32);
+        for (int64:i in 0i64...n) {             // noon and after, on 28 March 2026 in London
+            Timestamp:t = relay timestamp_of(1774699200i64 + (i % 36000i64), 0i64);
+            ZonedDateTime:z = relay zone_at(t, london);
+            ZonedDateTime:next = relay zoned_add(z, day, ZoneChoice.Compatible, @unused);
+            sum = sum + (next.offset_secs => int64) + (next.timestamp.secs & 255i64);
+        }
+    }
+    if (which == 6i64) {
+        for (int64:i in 0i64...n) {
+            Timestamp:t = relay timestamp_of((i % 200000000i64) * 1009i64, (i % 1000i64) * 1000000i64);
+            Bytes:own = raw bytes_init(32i64);
+            relay to_rfc3339(t, @own);
+            string:text = raw bytes_take(@own);
+            sum = sum + text.len;
+        }
+    }
+    pass sum;
+};

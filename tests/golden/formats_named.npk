@@ -133,6 +133,7 @@ func:main = int32(cstring[]:_~argv) {
             Bytes:trial = raw bytes_init(64i64);
             Result<NIL>:answer = emit(f, t, c, r.off, @trial);
             if (answer.is_error) {
+                if (answer.err != ETimeValue) { exit 11i32; }
                 if ((raw bytes_len(@trial)) != 0i64) { exit 11i32; }
                 drop bytes_extend_str(@page, "refused");
             } else {

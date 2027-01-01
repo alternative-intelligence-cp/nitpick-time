@@ -44,10 +44,10 @@ func:refuses = bool(bool:known, int64:off, Layout->:l) never fails {
     bool:refused = false;
     if (known) {
         Result<NIL>:a = format_with_offset(raw reading(), off, l, @sink);
-        refused = a.is_error;
+        if (a.is_error) { refused = a.err == ETimeValue; }
     } else {
         Result<NIL>:b = format_with(raw reading(), l, @sink);
-        refused = b.is_error;
+        if (b.is_error) { refused = b.err == ETimeValue; }
     }
     pass (refused && (raw untouched(@sink)));
 };
@@ -58,8 +58,10 @@ func:mail_refuses = bool(int64:off) never fails {
     drop bytes_push(@sink, 120u8);
     Result<NIL>:a = to_rfc5322(t, off, @sink);
     if (!(a.is_error)) { pass false; }
+    if (a.err != ETimeValue) { pass false; }
     Result<NIL>:b = to_rfc3339_offset(t, off, @sink);
     if (!(b.is_error)) { pass false; }
+    if (b.err != ETimeValue) { pass false; }
     pass raw untouched(@sink);
 };
 
@@ -73,6 +75,7 @@ func:unix_refused = bool(int64:secs, int64:off) never fails {
     Result<NIL>:a = format_with_offset(raw timestamp_to_utc(t), off, @l, @sink);
     drop layout_free(move(l));
     if (!(a.is_error)) { pass false; }
+    if (a.err != ETimeValue) { pass false; }
     pass raw untouched(@sink);
 };
 

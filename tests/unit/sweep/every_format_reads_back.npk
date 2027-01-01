@@ -87,7 +87,8 @@ func:shape_of = Shape(int64:f) never fails {
 fixed int64:NAMED = 11i64;
 fixed int64:FORMATS = 23i64;
 
-// The layouts. Between them they have every part a parser reads (20 has nearly all).
+// The layouts. Between them they have every part a parser reads but the five of cycle 0.7.4
+// (`Month`, `Day`, `Hour24`, `Hour12`, `AmPmSmall`), which `every_sampled_layout` puts anywhere.
 func:lay = NIL(int64:f, Layout->:l) never fails {
     pick (f) {
         (11i64) {                       // 2026-09-03T14:05:00.123456789+05:30
@@ -142,7 +143,7 @@ func:lay = NIL(int64:f, Layout->:l) never fails {
             drop layout_push(l, FmtPart.Minute2);
         },
         (19i64) { drop ymd(l, FmtPart.YearExpanded, "/"); },
-        (20i64) {                       // every part but `YearExpanded`, which 12 has
+        (20i64) {                       // all of those but `YearExpanded`, which 12 has
             drop layout_push(l, FmtPart.UnixSecs); drop layout_lit(l, "|");
             drop layout_push(l, FmtPart.OffsetOrZ); drop layout_push(l, FmtPart.OffsetCompact);
             drop layout_push(l, FmtPart.OffsetColon); drop layout_push(l, FmtPart.Year4);

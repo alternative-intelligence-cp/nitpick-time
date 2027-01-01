@@ -54,6 +54,7 @@ THE SPECIMENS ARE REAL WHERE A REAL ONE EXISTS.
   well-formedness and this stage must not depend on which pin it runs against.
 """
 
+import hashlib
 import os
 import shutil
 import subprocess
@@ -64,6 +65,7 @@ import arms as arms_mod
 import build as build_mod
 import checks as checks_mod
 import manifest as manifest_mod
+import stages as stages_mod
 
 HARNESS = os.path.dirname(os.path.abspath(__file__))
 
@@ -1340,7 +1342,7 @@ PLANTED = [
      ("src/core/vec.npk",
       "mod:vec;\nfunc:f = int64(Vec:v) never fails {\n"
       "    wild int64->:p = v.items;\n"
-      "    int64[]:s = #wild_slice<int64>(p, v.count);\n    pass s[4i64];\n};\n"),
+      "    int64[]:s = #wild_slice<int64>(v.items, v.count);\n    pass s[4i64];\n};\n"),
      "which is bound as a BARE POINTER"),
     (checks_mod.check_no_owning_fields,
      ("src/zone/zone.npk",
@@ -1507,7 +1509,7 @@ PLANTED = [
      ("src/core/vec.npk",
       "mod:vec;\nfunc:f = int64(Vec:v) never fails {\n"
       "    wild int64->\n    :p = v.items;\n"
-      "    int64[]:s = #wild_slice<int64>(p, v.count);\n"
+      "    int64[]:s = #wild_slice<int64>(v.items, v.count);\n"
       "    pass s\n    [4i64];\n};\n"),
      "which is bound as a BARE POINTER"),
     (checks_mod.check_error_budget,
@@ -2063,6 +2065,86 @@ PLANTED = [
 ]
 
 
+# `src/host/` AGAINST `HOST.md` H-1 (cycle 0.8.4, TM-317): a tree that holds both.
+def _hosted(more="", unit="", spec="pub func:host_now = Timestamp();\n"):
+    """H-1's list, a `host` that is what it says, and a unit."""
+    return [("meta/specs/HOST.md", "# Host\n\n```\n%s```\n" % spec),
+            ("src/host/host.npk",
+             "mod:host;\npub enum:HostClock = { Realtime; };\npub enum:ZoneSource = { NotFound; };\n"
+             "pub struct:SystemZone = { bool:found; };\nfixed int64:SYS_CLOCK_GETTIME = 228i64;\n"
+             "pub func:host_now = Timestamp() {\n    int64:r = sys(SYS_CLOCK_GETTIME, 0i64) ?| 0i64;\n"
+             "    #unreachable();\n};\n" + more),
+            ("tests/unit/u.npk", (unit or "// expect-exit: 0\n// stress: 40\nmod:u;\n")
+             + "func:f = NIL() { drop host_now(); pass NIL; };\n")]
+
+
+PLANTED += [
+    # A SIXTH FUNCTION, ONE THE DOCUMENT HAS AND THE MODULE DOES NOT, A KERNEL CALL BY ANOTHER
+    # NUMBER AND BY NO NAME, AND A CLOCK'S TEST RUN ONCE (V-11).
+    (checks_mod.check_host_isolation,
+     _hosted("pub func:host_pid = int64() never fails { pass 0i64; };\n"), _hosted(),
+     "makes `host_pid` public, and `HOST.md` H-1 lists no such function"),
+    (checks_mod.check_host_isolation,
+     _hosted(spec="pub func:host_now = Timestamp();\npub func:host_boot = Instant();\n"), _hosted(),
+     "`HOST.md` names `host_boot`"),
+    (checks_mod.check_host_isolation,
+     _hosted("fixed int64:SYS_READLINK = 87i64;\n"),
+     _hosted("fixed int64:SYS_READLINK = 89i64;\n"), "gives `SYS_READLINK` the number `87i64`"),
+    (checks_mod.check_host_isolation,       # A NUMBER THAT IS A SUM, AND A CALL BY ONE
+     _hosted("fixed int64:SYS_READLINK = 89i64 + 1i64;\n"),
+     _hosted("fixed int64:SYS_READLINK = 89i64;\n"), "the number `89i64 + 1i64`"),
+    (checks_mod.check_host_isolation,
+     _hosted("func:g = NIL() { drop sys(SYS_CLOCK_GETTIME + 1i64, 1i64); pass NIL; };\n"),
+     _hosted("func:g = NIL() { drop sys(\n SYS_CLOCK_GETTIME, 1i64); pass NIL; };\n"),
+     "asks the kernel for `SYS_CLOCK_GETTIME + 1i64`"),
+    (checks_mod.check_host_isolation,
+     _hosted("func:g = NIL() { drop sys((1i64), 1i64); pass NIL; };\n"), _hosted(),
+     "asks the kernel for `(1i64)`"),
+    (checks_mod.check_host_isolation,
+     _hosted("func:g = NIL() { drop sys(1i64, 1i64); pass NIL; };\n"),
+     _hosted("func:g = NIL() { drop sys(SYS_CLOCK_GETTIME, 1i64); pass NIL; };\n"),
+     "asks the kernel for `1i64`"),
+    (checks_mod.check_host_isolation,
+     _hosted(unit="// expect-exit: 0\n// stress: 39\nmod:u;\n"), _hosted(),
+     "is run fewer than 40 times"),
+    (checks_mod.check_host_isolation,       # a golden is a test as a unit is
+     _hosted() + [("tests/golden/g.npk", "// expect-exit: 0\n// expect-golden: g\nmod:g;\n"
+                                         "func:f = NIL() { drop host_now(); pass NIL; };\n")],
+     _hosted() + [("tests/golden/g.npk", "// expect-exit: 0\n// expect-golden: g\n// stress: 40\nmod:g;\n"
+                                         "func:f = NIL() { drop host_now(); pass NIL; };\n")],
+     "tests/golden/g.npk calls `host_now` and is run fewer than 40 times"),
+    (checks_mod.check_host_isolation,
+     _hosted("func:g = NIL() { drop write(1i64, 0i64); pass NIL; };\n"),
+     _hosted("func:g = NIL() { drop read(1i64, 0i64); pass NIL; };\n"), "calls `write`. Of what"),
+    # `.ptr[` HAS NO OWNER SINCE `Bytes` INDEXES ITS BUFFER (TM-266): the file it had is a finding.
+    (checks_mod.check_raw_index,
+     ("src/core/bytes.npk", "mod:bytes;\nfunc:f = uint8(Bytes:b) never fails "
+                            "{ pass b.body.ptr[0i64]; };\n"),
+     ("src/core/bytes.npk", "mod:bytes;\nfunc:f = uint8(Bytes:b) never fails "
+                            "{ pass b.body[0i64]; };\n"),
+     "That is a BARE POINTER"),
+    # THE LENGTH A SLICE IS GIVEN (TM-317): a read laid over `cap` is in range and wrong, and so is
+    # one over another container's count. The controls are the two right ones, `vec_push`'s among them.
+    (checks_mod.check_raw_index,
+     ("src/core/vec.npk", "mod:vec;\nfunc:vec_at = int64(Vec:v) never fails "
+                          "{ int64[]:s = #wild_slice<int64>(v.items, v.cap); pass s[0i64]; };\n"),
+     ("src/core/vec.npk", "mod:vec;\nfunc:vec_push = int64(Vec:v) never fails "
+                          "{ int64[]:s = #wild_slice<int64>(v.items, v.cap); pass s[0i64]; };\n"),
+     "is not `(x.items, x.count)`"),
+    (checks_mod.check_raw_index,
+     ("src/core/vec.npk", "mod:vec;\nfunc:vec_at = int64(Vec:v, Vec:w) never fails "
+                          "{ int64[]:s = #wild_slice<int64>(v.items, w.count); pass s[0i64]; };\n"),
+     ("src/core/vec.npk", "mod:vec;\nfunc:vec_at = int64(Vec:v, Vec:w) never fails "
+                          "{ int64[]:s = #wild_slice<int64>\n(v.items, v.count); pass s[0i64]; };\n"),
+     "is not `(x.items, x.count)`"),
+    # A DOCUMENT OF THE SPECIFICATION GONE, which silenced every citation of its rules.
+    (checks_mod.check_specs_current,
+     [("meta/specs/README.md", "1. [`HOST.md`](HOST.md)\n")],
+     [("meta/specs/README.md", "1. [`HOST.md`](HOST.md)\n"), ("meta/specs/HOST.md", "# Host\n")],
+     "lists `HOST.md`, which is not there"),
+]
+
+
 # THE ZONE TABLES (cycle 0.5): each row breaks one thing a reader of the tables relies on,
 # in the tables of `_ZI`, beside the same tables as generated.
 _TZ = "src/zone/tzdb.npk"
@@ -2135,6 +2217,18 @@ PLANTED += [
     (checks_mod.check_tables_regenerate,
      edited(_ZONED, "tools/tzdata/tzdata.zi", "TWO 1950", "TWO 1951"), _ZONED,
      "src/zone/tzdb.npk:"),
+    # THE SOURCE CHANGED AND THE TABLES MADE AGAIN FROM IT, which the README's SHA-256 alone sees.
+    (checks_mod.check_tables_regenerate,
+     _ZONED + [("tools/tzdata/README.md", "SHA-256 `%s`\n" % ("0" * 64))],
+     _ZONED + [("tools/tzdata/README.md", "SHA-256 `%s`\n" % hashlib.sha256(
+         dict(_ZONED)["tools/tzdata/tzdata.zi"].encode()).hexdigest())],
+     "and the README beside it names another"),
+    # A SECOND READER OF THE CHANGES, which would ask no one whose row it is (S-17).
+    (checks_mod.check_table_invariants,
+     _ZONED + [("src/zone/zone.npk", "mod:zone;\nfunc:a = int64() never fails { pass TRANSITIONS[0i64].at_utc; };\n"),
+               ("src/fmt/fmt.npk", "mod:fmt;\nfunc:b = int64() never fails { pass TRANSITIONS[1i64].at_utc; };\n")],
+     _ZONED + [("src/zone/zone.npk", "mod:zone;\nfunc:a = int64() never fails { pass TRANSITIONS[0i64].at_utc; };\n")],
+     "`TRANSITIONS` is indexed at src/fmt/fmt.npk:2, src/zone/zone.npk:2"),
     # A LINE ADDED AT THE END, WHICH A COMPARISON OF THE SHORTER'S LINES WOULD PASS.
     (checks_mod.check_tables_regenerate,
      edited(_ZONED, "src/zone/version.npk", '"2000a";\n', '"2000a";\n// more\n'), _ZONED,
@@ -2414,6 +2508,11 @@ def part_b_specs_current(rep, base):
     # apostrophe's are latin-1 LETTERS, and a pattern ending in `\b` saw no
     # boundary after the citation -- so neither of these was reported.
     bad_dash, bad_quote = "TM-" + "998", "S-" + "78"
+    # AND ONE OF EACH PREFIX CYCLE 0.8.4 ADDED, whose documents are here and have no such rule.
+    bad_h, bad_k = "H-" + "77", "K-" + "77"
+    for name in ("HOST", "COMPAT"):
+        _write(os.path.join(where, "meta", "specs", name + ".md"),
+               "# One\n\n**Rule %s-1.** A rule that exists.\n" % name[0].replace("C", "K"))
     _write(os.path.join(where, "meta", "DECISIONS.md"),
            "# Decisions\n\n### %s - a decision that exists\n" % ok_tm)
     _write(os.path.join(where, "meta", "specs", "SAFETY.md"),
@@ -2422,7 +2521,8 @@ def part_b_specs_current(rep, base):
            "This cites %s, which resolves, and %s, which does not.\n"
            "It cites %s, which resolves, and %s, which does not.\n"
            "And %s—with a dash, and %s’s own tail, neither.\n"
-           % (ok_tm, bad_tm, ok_s, bad_s, bad_dash, bad_quote))
+           "And %s, and %s.\n"
+           % (ok_tm, bad_tm, ok_s, bad_s, bad_dash, bad_quote, bad_h, bad_k))
     res = checks_mod.check_specs_current(where)
     if res.problems:
         problems.append(
@@ -2430,7 +2530,7 @@ def part_b_specs_current(rep, base):
             "(TESTING.md §2): a renumbered citation is not a reason to stop a "
             "build.\n      it said: %s" % res.problems[0])
     got = " ".join(res.reports)
-    for want in (bad_tm, bad_s, bad_dash, bad_quote):
+    for want in (bad_tm, bad_s, bad_dash, bad_quote, bad_h, bad_k):
         if want not in got:
             problems.append(
                 "check_specs_current did not report the planted dangling "
@@ -3075,6 +3175,66 @@ def part_e(rep, root, man, base, npkc, npkrt):
 
 # ---------------------------------------------------------------------------
 
+# ---------------------------------------------------------------------------
+# PART F -- a header and a manifest that say what nothing would do (cycle 0.8.4, TM-317)
+# ---------------------------------------------------------------------------
+
+# Each of these is refused BY NAME, and until this part no run had seen any of them refused:
+# with the refusal taken out the self-check still printed all green.
+_GOOD_HEAD = "// expect-exit: 0\nmod:t;\n"
+HEADERS = [
+    ("mod:t;\n", "carries neither"),
+    ("// expect-exit: 0\n// expect-error: NITPICK-TYPE-001\nmod:t;\n", "carries both"),
+    ("// expect-exit: 0\n\n// stress: 40\nmod:t;\n", "BELOW the header block"),
+    ("// expect-exit: 0\n// expect-exit: 1\nmod:t;\n", "a second `expect-exit`"),
+    ("// expect-error: expected a type\nmod:t;\n", "never message text"),
+    ("// expect-exit: 0\n// expect-error-at: 1:1\nmod:t;\n", "without `expect-error`"),
+    ("// expect-exit: 0\n// sweep-count: 0\nmod:t;\n", "takes a positive integer"),
+    ("// expect-error: NITPICK-TYPE-001\n// heap: count <= 1\nmod:t;\n", "describe a RUN"),
+    ("// expect-error: NITPICK-TYPE-001\n// stress: 40\nmod:t;\n", "`stress` describes a RUN"),
+    ("// expect-error: NITPICK-TYPE-001\n// stress: 1\nmod:t;\n", "`stress` describes a RUN"),
+    ("// expect-error: NITPICK-TYPE-001\n// expect-golden: g\n// argv: a\nmod:t;\n",
+     "`expect-golden`, `argv` describes a RUN"),
+]
+_GOOD_ENTRY = '\n[[test]]\nname = "t"\nstage = "compile"\nkind = "positive"\npath = "tests/"\n'
+MANIFESTS = [
+    ("\nntext = \"1.0\"\n" + _GOOD_ENTRY, "[dependencies] is not empty"),
+    (_GOOD_ENTRY.replace("positive", "negative"), "kind `negative` at stage `compile`"),
+    (_GOOD_ENTRY.replace("compile", "program"), "kind `positive` at stage `program`"),
+    (_GOOD_ENTRY.replace('kind = "positive"\n', ""), "a `compile` entry needs a `kind`"),
+    (_GOOD_ENTRY.replace("compile", "accept"), "this library does not use it"),
+    (_GOOD_ENTRY.replace("compile", "compiled"), "stage `compiled` is not one of"),
+    (_GOOD_ENTRY.replace("path", "paths"), "paths"),
+]
+
+
+def part_f(root, man, base):
+    """Every refusal in `HEADERS` and `MANIFESTS` said, and the good one beside them accepted."""
+    problems, where = [], os.path.join(base, "said_nowhere")
+    for i, (text, needle) in enumerate(HEADERS + [(_GOOD_HEAD, None)]):
+        _write(os.path.join(where, "t%d.npk" % i), text)
+        try:
+            stages_mod.read(where, "t%d.npk" % i)
+            got = None
+        except stages_mod.MarkerError as err:
+            got = str(err)
+        if (got is None) != (needle is None) or (needle and needle not in got):
+            problems.append("the header %r: wanted %r, and got %r" % (text, needle, got))
+    tc = man["toolchain"]
+    head = MANIFEST % {"llvm": tc["llvm"], "triple": tc["triple"], "datalayout": tc["datalayout"],
+                       "llc": "[]", "llcopt": "[]", "opt": "[]", "lld": "[]"}
+    for i, (text, needle) in enumerate(MANIFESTS + [(_GOOD_ENTRY, None)]):
+        _write(os.path.join(where, "m%d" % i, "nitpick.toml"), head + text)
+        try:
+            manifest_mod.load(os.path.join(where, "m%d" % i))
+            got = None
+        except manifest_mod.ManifestError as err:
+            got = str(err)
+        if (got is None) != (needle is None) or (needle and needle not in got):
+            problems.append("the manifest ending %r: wanted %r, and got %r" % (text, needle, got))
+    return problems
+
+
 def run(rep, root, steps):
     """The whole self-check. Returns True when the harness has proven it fails."""
     base = os.path.join(root, ".internal", "scratch", "selfcheck")
@@ -3164,6 +3324,20 @@ def run(rep, root, steps):
                    "%d specimen(s) for `_verdict`; exemption, defect corpus "
                    "and header sweep each driven RED and silent on the "
                    "control" % len(VERDICT_SPECIMENS)))
+
+    problems = part_f(root, man, base)
+    if problems:
+        ok = False
+        rep.fail("self-check: what a header and a manifest may say", "%d of them did not behave"
+                 % len(problems))
+        for p in problems:
+            rep.note("")
+            rep.note(p)
+    else:
+        rep.say("  ok    %-46s %s"
+                % ("what a header and a manifest may say",
+                   "%d header(s) and %d manifest(s) refused by name, and the good one of each read"
+                   % (len(HEADERS), len(MANIFESTS))))
 
     problems = part_e(rep, root, man, base, npkc, npkrt)
     if problems:

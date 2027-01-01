@@ -4,7 +4,7 @@
 // TM-309). The last two are why `period_times` is here: a series counted from its first against
 // one that steps from the last, which are two answers.
 //
-// EXIT CODES, clear of every arm code (V-1j): 10 to 14 one part; 20 to 24 so many times; 30 to
+// EXIT CODES, clear of every arm code (V-1j): 10 to 14 one part; 20 to 24 so many times; 29 to
 // 39 what does not fit, and what just does; 40 and 41 a monthly series each way; 42 and 43 a
 // daily one over a change of the clocks.
 mod:period_series;
@@ -65,6 +65,10 @@ func:main = int32(cstring[]:argv) {
     if (!(raw makes(raw period_days(1i32), 2147483647i64, raw period_days(2147483647i32)))) { exit 39i32; }
     if (!(raw makes(raw span(0i32, 0i32, 0i32, 1i64), NTIME_DURATION_NS_MAX,
                     raw span(0i32, 0i32, 0i32, NTIME_DURATION_NS_MAX)))) { exit 39i32; }
+
+    // The lower end is each part's own, a step past what just fits.
+    if (!(raw too_much(raw period_years(-1073741825i32), 2i64))) { exit 29i32; }
+    if (!(raw too_much(raw span(0i32, 0i32, 0i32, -4611686018427387905i64), 2i64))) { exit 29i32; }
 
     // Monthly from 31 January: counted from the first, and then stepped from the last.
     CivilDate:jan = civil_date(2026i64, 1i64, 31i64) ?| #unreachable();

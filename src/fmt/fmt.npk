@@ -144,7 +144,7 @@ pub func:layout_lit = NIL(Layout->:l, string:src) never fails {
     }
     drop bytes_push(@l.pool, n =>! uint8);
     drop bytes_extend_str(@l.pool, src);
-    drop vec_push(@l.parts, FmtPart.Literal(off =>! uint16));
+    drop vec_push(@l.parts, FmtPart.Literal(off =>! uint16));     // asked above, and never past 16 512
     pass NIL;
 };
 
@@ -276,7 +276,8 @@ pub func:layout_free = NIL(move Layout:l) never fails {
 
 // `v` in exactly `width` digits, zeros in front.
 //
-// `requires v >= 0 && v < 10^width && width >= 1 && width <= 9`
+// `requires v >= 0i64 && width >= 1i64 && width <= 9i64`, and `v` below ten to the `width`,
+// which a clause has no operator for
 //
 // Every caller asks the range first, or passes a sealed field that holds it. The
 // two belts are here because the answer to a caller that did not would be
@@ -1235,6 +1236,7 @@ func:parsed_of = Parsed(bool:has_date, CivilDate:day, bool:has_time, Clock:c,
         if (after.is_error) { drop note(why, dat, ParseExpect.Value); fail ETimeParse; }
         d = after.value;
     }
+    // `read_offset` holds an offset to 18 hours.
     pass Parsed{ civil: CivilDateTime{ date: d, time: t }, has_date: has_date,
                  has_time: has_time, has_offset: off.given,
                  offset_secs: off.secs =>! int32, offset_unknown: off.unknown,

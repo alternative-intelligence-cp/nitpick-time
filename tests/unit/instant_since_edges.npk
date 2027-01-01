@@ -44,6 +44,7 @@
 // `span`: its eleven (`SAFETY.md` S-4).
 mod:instant_since_edges;
 
+use "../../src/cal/cal.npk".ETimeValue;
 use "../../src/span/span.npk".*;
 
 func:main = int32(cstring[]:_~argv) {
@@ -85,12 +86,13 @@ func:answered = int32(int64:later, int64:earlier, int32:code) never fails {
     pass 0i32;
 };
 
-// 0 when `later - earlier` is refused; `code` when it is answered.
+// 0 when `later - earlier` is refused, `ETimeValue`; `code` when it is not.
 func:refused = int32(int64:later, int64:earlier, int32:code) never fails {
     Result<Duration>:r = instant_since(raw instant_of(later, InstantClock.Monotonic),
                                        raw instant_of(earlier, InstantClock.Monotonic));
-    if (r.is_error) { pass 0i32; }
-    pass code;
+    if (!r.is_error) { pass code; }
+    if (r.err != ETimeValue) { pass code; }
+    pass 0i32;
 };
 
 func:failsafe = int32(Error:e) {

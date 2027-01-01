@@ -70,37 +70,47 @@ func:main = int32(cstring[]:_~argv) {
 
     Result<CivilDate>:y_lo = civil_date(NTIME_YEAR_MIN - 1i64, 1i64, 1i64);
     if (!y_lo.is_error) { exit 20i32; }
+    if (y_lo.err != ETimeValue) { exit 20i32; }
     Result<CivilDate>:y_hi = civil_date(NTIME_YEAR_MAX + 1i64, 1i64, 1i64);
     if (!y_hi.is_error) { exit 21i32; }
+    if (y_hi.err != ETimeValue) { exit 21i32; }
 
     // ---- refused: month outside [1, 12] --------------------------------
 
     Result<CivilDate>:m_0 = civil_date(2000i64, 0i64, 1i64);
     if (!m_0.is_error) { exit 25i32; }
+    if (m_0.err != ETimeValue) { exit 25i32; }
     Result<CivilDate>:m_13 = civil_date(2000i64, 13i64, 1i64);
     if (!m_13.is_error) { exit 26i32; }
+    if (m_13.err != ETimeValue) { exit 26i32; }
     Result<CivilDate>:m_neg = civil_date(2000i64, 0i64 - 1i64, 1i64);
     if (!m_neg.is_error) { exit 27i32; }
+    if (m_neg.err != ETimeValue) { exit 27i32; }
 
     // ---- refused: day 0, and the day-of-month rows ---------------------
 
     Result<CivilDate>:d_0 = civil_date(2000i64, 1i64, 0i64);
     if (!d_0.is_error) { exit 30i32; }
+    if (d_0.err != ETimeValue) { exit 30i32; }
     Result<CivilDate>:d_neg = civil_date(2000i64, 1i64, 0i64 - 1i64);
     if (!d_neg.is_error) { exit 31i32; }
+    if (d_neg.err != ETimeValue) { exit 31i32; }
 
     // February 30th -- the row `days_in_month` exists for.
     Result<CivilDate>:feb30 = civil_date(2000i64, 2i64, 30i64);
     if (!feb30.is_error) { exit 32i32; }
+    if (feb30.err != ETimeValue) { exit 32i32; }
     // April 31st -- a 30-day month, which the table decides rather than the
     // leap rule, so it exercises the other branch of `days_in_month`.
     Result<CivilDate>:apr31 = civil_date(2000i64, 4i64, 31i64);
     if (!apr31.is_error) { exit 33i32; }
+    if (apr31.err != ETimeValue) { exit 33i32; }
     // February 29th in a COMMON year is refused, and in a LEAP year accepted
     // -- the pair, because the refusal alone would also pass a constructor
     // that refused every 29 February.
     Result<CivilDate>:feb29_common = civil_date(1900i64, 2i64, 29i64);
     if (!feb29_common.is_error) { exit 34i32; }
+    if (feb29_common.err != ETimeValue) { exit 34i32; }
     CivilDate:feb29_leap = civil_date(1996i64, 2i64, 29i64) ?! ETimeValue;
     if (feb29_leap.day != 29u8) { exit 35i32; }
     // 31 December is accepted, so "day > days_in_month" is a bound and not a
@@ -116,28 +126,34 @@ func:main = int32(cstring[]:_~argv) {
     // before validating would accept this and store December.
     Result<CivilDate>:m_268 = civil_date(2000i64, 268i64, 1i64);
     if (!m_268.is_error) { exit 40i32; }
+    if (m_268.err != ETimeValue) { exit 40i32; }
     // month 269 =>! uint8 == 13, refused BY LUCK. The control: it proves the
     // 268 case above is testing the order of the two checks rather than the
     // presence of one.
     Result<CivilDate>:m_269 = civil_date(2000i64, 269i64, 1i64);
     if (!m_269.is_error) { exit 41i32; }
+    if (m_269.err != ETimeValue) { exit 41i32; }
     // month 256 =>! uint8 == 0, which is also invalid -- so the third point
     // on the wrap, chosen because 0 and 12 fail the same check differently.
     Result<CivilDate>:m_256 = civil_date(2000i64, 256i64, 1i64);
     if (!m_256.is_error) { exit 42i32; }
+    if (m_256.err != ETimeValue) { exit 42i32; }
 
     // day 257 =>! uint8 == 1, a VALID day of every month.
     Result<CivilDate>:d_257 = civil_date(2000i64, 1i64, 257i64);
     if (!d_257.is_error) { exit 43i32; }
+    if (d_257.err != ETimeValue) { exit 43i32; }
     // day 288 =>! uint8 == 32 -- refused by luck, the control for 257.
     Result<CivilDate>:d_288 = civil_date(2000i64, 1i64, 288i64);
     if (!d_288.is_error) { exit 44i32; }
+    if (d_288.err != ETimeValue) { exit 44i32; }
 
     // year 4294969296 =>! int32 == 2000, a VALID year. The year field is
     // `int32` rather than `uint8`, so its wrap is a different width and is
     // asserted separately rather than assumed to follow from the others.
     Result<CivilDate>:y_wrap = civil_date(4294969296i64, 1i64, 1i64);
     if (!y_wrap.is_error) { exit 45i32; }
+    if (y_wrap.err != ETimeValue) { exit 45i32; }
 
     // ---- civil_time: accepted --------------------------------------------
 
@@ -159,33 +175,50 @@ func:main = int32(cstring[]:_~argv) {
     // parser's at cycle 0.4 (M-13, F-20) and is not smuggled in here.
     Result<CivilTime>:h24 = civil_time(24i64, 0i64, 0i64, 0i64);
     if (!h24.is_error) { exit 60i32; }
+    if (h24.err != ETimeValue) { exit 60i32; }
     Result<CivilTime>:h_neg = civil_time(0i64 - 1i64, 0i64, 0i64, 0i64);
     if (!h_neg.is_error) { exit 61i32; }
+    if (h_neg.err != ETimeValue) { exit 61i32; }
 
     Result<CivilTime>:mi60 = civil_time(0i64, 60i64, 0i64, 0i64);
     if (!mi60.is_error) { exit 62i32; }
+    if (mi60.err != ETimeValue) { exit 62i32; }
     // SECOND 60 IS REFUSED for C-9's reason: this type does not represent
     // leap seconds, and the parser folds `:60` to `:59` at 0.4 (TM-029).
     Result<CivilTime>:s60 = civil_time(0i64, 0i64, 60i64, 0i64);
     if (!s60.is_error) { exit 63i32; }
+    if (s60.err != ETimeValue) { exit 63i32; }
     Result<CivilTime>:n_over = civil_time(0i64, 0i64, 0i64,
                                           NTIME_NANOS_PER_SEC);
     if (!n_over.is_error) { exit 64i32; }
+    if (n_over.err != ETimeValue) { exit 64i32; }
     Result<CivilTime>:n_neg = civil_time(0i64, 0i64, 0i64, 0i64 - 1i64);
     if (!n_neg.is_error) { exit 65i32; }
+    if (n_neg.err != ETimeValue) { exit 65i32; }
+
+    // A minute and a second below none, which `>` alone would let through.
+    Result<CivilTime>:mi_neg = civil_time(0i64, 0i64 - 1i64, 0i64, 0i64);
+    if (!mi_neg.is_error) { exit 66i32; }
+    if (mi_neg.err != ETimeValue) { exit 66i32; }
+    Result<CivilTime>:s_neg = civil_time(0i64, 0i64, 0i64 - 1i64, 0i64);
+    if (!s_neg.is_error) { exit 67i32; }
+    if (s_neg.err != ETimeValue) { exit 67i32; }
 
     // The narrowing counter-examples for the time fields.
     // hour 256 =>! uint8 == 0, a VALID hour.
     Result<CivilTime>:h256 = civil_time(256i64, 0i64, 0i64, 0i64);
     if (!h256.is_error) { exit 70i32; }
+    if (h256.err != ETimeValue) { exit 70i32; }
     // minute 300 =>! uint8 == 44, a VALID minute.
     Result<CivilTime>:mi300 = civil_time(0i64, 300i64, 0i64, 0i64);
     if (!mi300.is_error) { exit 71i32; }
+    if (mi300.err != ETimeValue) { exit 71i32; }
     // nanos 2^32 =>! uint32 == 0, a VALID nanosecond count. This is the one
     // that a `uint32` field makes reachable at a value an `int64` argument
     // carries comfortably.
     Result<CivilTime>:n_wrap = civil_time(0i64, 0i64, 0i64, 4294967296i64);
     if (!n_wrap.is_error) { exit 72i32; }
+    if (n_wrap.err != ETimeValue) { exit 72i32; }
 
     exit 0i32;
 };

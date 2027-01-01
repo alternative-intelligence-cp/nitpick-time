@@ -1,0 +1,476 @@
+// RANDOM TEXTS, AND WHAT EVERY PARSER OWES EACH OF THEM (`TESTING.md` V-9; TM-314).
+// `fuzz_some` makes so many texts from a seed and gives each to a parser. Two programs use it:
+// `tests/unit/sweep/every_fuzzed_text.npk`, a million texts on every full run, and the one that
+// `tools/fuzz_parse.py` builds and runs over a hundred million.
+//
+// A TEXT IS, thirteen times in sixteen, a good one of the parser's own format, written here from a random
+// reading, or, for one in eleven of those, a lone 0, where the format has no spelling for the reading; once one of `fmt_texts` or of the standards' examples; once a good one of another's format; and
+// once bytes from anywhere. All but the last are then changed up to five times: a byte made another, put
+// in, taken out; cut short; a stretch said again at the end; a run of noughts or nines put in; a number made
+// 00, 24, 60, 99 or 98 or 18; another text put behind it.
+//
+// WHAT IS OWED, BY ANY TEXT WHATEVER:
+//   - an answer: no trap, and an end (a program that stops or hangs is the finding);
+//   - a refusal is `ETimeParse`, and `why` says where, no further in than the text goes;
+//   - what is read is a date, a time and an offset there are, of no more bytes than there were;
+//   - WHAT IS READ, WRITTEN IN THE SAME FORMAT AND READ AGAIN, IS THE SAME, and the writer takes it,
+//     unless the text's own offset puts its moment outside the calendar;
+//   - what a prefix parser took is read the same by the whole one, but where that text's moment is outside the
+//     calendar, which is not asked;
+//   - `why` is as it was where the text was read.
+//
+// WHAT IT CANNOT SEE is a text read as the wrong date and written back as that wrong date: the
+// goldens hold what a text means (`parse_named`, `parse_layout`, `parse_damaged`).
+mod:fuzz;
+
+use "../../../src/lib.npk".*;
+use "../fmt/fmt_texts.npk".{fmt_text, FmtText, FMT_TEXTS};
+use "../fmt/standards.npk".{std_text, StdText, STD_TEXTS};
+
+// A text being made. No parser reads past 128 bytes, so 200 is more than any has to see.
+pub struct:Text = { uint8[256]:b; int64:n; };
+fixed int64:ROOM = 200i64;
+
+// What was wrong, for the program that prints it: which parser, which text by its number, and the
+// text itself in the `Text` that was lent. With nothing wrong, `index` is how many texts there were.
+pub struct:Fault = { int32:code; int64:parser; int64:index; };
+
+pub func:next = uint64(uint64->:s) never fails {
+    uint64:x = <-s;
+    x = x ^ (x << 13u64);
+    x = x ^ (x >> 7u64);
+    x = x ^ (x << 17u64);
+    <-s = x;
+    pass x;
+};
+
+// A number from 0 to `n` - 1. Shifted first, so the value is a positive `int64`.
+pub func:below = int64(uint64->:s, int64:n) never fails {
+    pass (((raw next(s)) >> 11u64) =>! int64) % n;
+};
+
+// One part of a layout, or a literal, by number: `every_sampled_layout`'s list.
+pub func:add = NIL(Layout->:l, int64:k) never fails {
+    pick (k) {
+        (0i64)  { drop layout_push(l, FmtPart.Year4); },
+        (1i64)  { drop layout_push(l, FmtPart.YearExpanded); },
+        (2i64)  { drop layout_push(l, FmtPart.YearShort2); },
+        (3i64)  { drop layout_push(l, FmtPart.Month2); },
+        (4i64)  { drop layout_push(l, FmtPart.MonthName); },
+        (5i64)  { drop layout_push(l, FmtPart.MonthAbbr); },
+        (6i64)  { drop layout_push(l, FmtPart.Day2); },
+        (7i64)  { drop layout_push(l, FmtPart.DaySpace2); },
+        (8i64)  { drop layout_push(l, FmtPart.Hour24_2); },
+        (9i64)  { drop layout_push(l, FmtPart.Hour12_2); },
+        (10i64) { drop layout_push(l, FmtPart.AmPm); },
+        (11i64) { drop layout_push(l, FmtPart.Minute2); },
+        (12i64) { drop layout_push(l, FmtPart.Second2); },
+        (13i64) { drop layout_push(l, FmtPart.Nanos3); },
+        (14i64) { drop layout_push(l, FmtPart.Nanos6); },
+        (15i64) { drop layout_push(l, FmtPart.Nanos9); },
+        (16i64) { drop layout_push(l, FmtPart.WeekdayName); },
+        (17i64) { drop layout_push(l, FmtPart.WeekdayAbbr); },
+        (18i64) { drop layout_push(l, FmtPart.WeekdayIsoNum); },
+        (19i64) { drop layout_push(l, FmtPart.DayOfYear3); },
+        (20i64) { drop layout_push(l, FmtPart.IsoWeekYear4); },
+        (21i64) { drop layout_push(l, FmtPart.IsoWeek2); },
+        (22i64) { drop layout_push(l, FmtPart.OffsetColon); },
+        (23i64) { drop layout_push(l, FmtPart.OffsetCompact); },
+        (24i64) { drop layout_push(l, FmtPart.OffsetOrZ); },
+        (25i64) { drop layout_push(l, FmtPart.UnixSecs); },
+        (26i64) { drop layout_lit(l, "0"); },
+        (27i64) { drop layout_lit(l, "12"); },
+        (28i64) { drop layout_lit(l, "-"); },
+        (29i64) { drop layout_lit(l, ":"); },
+        (30i64) { drop layout_lit(l, " "); },
+        (31i64) { drop layout_lit(l, "+"); },
+        (32i64) { drop layout_lit(l, "5x"); },
+        (33i64) { drop layout_lit(l, "x5"); },
+        (34i64) { drop layout_lit(l, "Mon"); },
+        (35i64) { drop layout_lit(l, "-0"); },
+        (36i64) { drop layout_push(l, FmtPart.Month); },
+        (37i64) { drop layout_push(l, FmtPart.Day); },
+        (38i64) { drop layout_push(l, FmtPart.Hour24); },
+        (39i64) { drop layout_push(l, FmtPart.Hour12); },
+        (40i64) { drop layout_push(l, FmtPart.AmPmSmall); },
+        (*) { #unreachable(); }
+    }
+    pass NIL;
+};
+pub fixed int64:KINDS = 41i64;
+
+// A beginning that often makes a whole date or time, and more parts in any order.
+func:build = NIL(Layout->:l, uint64->:seed) never fails {
+    int64:style = raw below(seed, 6i64);
+    if (style == 0i64) { drop add(l, 25i64); }
+    if (style == 1i64) { drop add(l, 1i64); drop add(l, 19i64); }
+    if (style == 2i64) { drop add(l, 8i64); drop add(l, 11i64); }
+    if (style == 3i64) { drop add(l, 21i64); drop add(l, 20i64); drop add(l, 17i64); drop add(l, 8i64); }
+    if (style == 4i64) { drop add(l, 6i64); drop add(l, 3i64); drop add(l, 0i64); drop add(l, 12i64); drop add(l, 9i64); drop add(l, 11i64); drop add(l, 10i64); }
+    int64:more = 1i64 + (raw below(seed, 9i64));
+    for (int64:_k in 0i64...more) { drop add(l, raw below(seed, KINDS)); }
+    pass NIL;
+};
+
+pub fixed int64:PARSERS = 15i64;
+pub fixed int64:OF_A_LAYOUT = 13i64;            // it and the next read by a layout
+
+// -------------------------------- the texts --------------------------------
+
+func:put_byte = NIL(Text->:t, uint8:x) never fails {
+    if (t.n < ROOM) { t.b[t.n] = x; t.n = t.n + 1i64; }
+    pass NIL;
+};
+
+func:put_all = NIL(Text->:t, fixed uint8[]:from) never fails {
+    for (int64:i in 0i64...from.len) { drop put_byte(t, from[i]); }
+    pass NIL;
+};
+
+// A byte a text of a time might have where it should not, and sometimes any byte at all.
+func:odd_byte = uint8(uint64->:s) never fails {
+    int64:k = raw below(s, 8i64);
+    if (k < 3i64) { pass (48i64 + (raw below(s, 10i64))) =>! uint8; }
+    if (k == 3i64) { pass (raw below(s, 256i64)) =>! uint8; }
+    if (k == 4i64) { pass 0u8; }
+    fixed uint8[]:odd = string_bytes("-+:.,/ TtZzWPpYMDHSaAmMg()\\\";@");
+    pass odd[raw below(s, odd.len)];
+};
+
+// Byte `at` taken out.
+func:cut_one = NIL(Text->:t, int64:at) never fails {
+    for (int64:i in at...(t.n - 1i64)) { t.b[i] = t.b[i + 1i64]; }
+    t.n = t.n - 1i64;
+    pass NIL;
+};
+
+// A byte put in at `at`.
+func:put_in = NIL(Text->:t, int64:at, uint8:x) never fails {
+    if (t.n >= ROOM) { pass NIL; }
+    int64:i = t.n;
+    while (i > at) decreases i { t.b[i] = t.b[i - 1i64]; i = i - 1i64; }
+    t.b[at] = x;
+    t.n = t.n + 1i64;
+    pass NIL;
+};
+
+// The run of digits from `at` on made one of the numbers that stand at an edge.
+func:edge = NIL(Text->:t, int64:at, uint64->:s) never fails {
+    int64:k = raw below(s, 6i64);
+    fixed uint8[]:edges = string_bytes("002460999818");
+    for (int64:i in 0i64...2i64) {
+        if ((at + i) < t.n) {
+            bool:digit = (t.b[at + i] >= 48u8) && (t.b[at + i] <= 57u8);
+            if (digit) { t.b[at + i] = edges[(k * 2i64) + i]; }
+        }
+    }
+    pass NIL;
+};
+
+// One change.
+func:change = NIL(Text->:t, uint64->:s) never fails {
+    if (t.n < 1i64) { drop put_byte(t, raw odd_byte(s)); pass NIL; }
+    int64:at = raw below(s, t.n);
+    int64:k = raw below(s, 13i64);
+    if (k < 3i64) { uint8:x = raw odd_byte(s); t.b[at] = x; pass NIL; }
+    if (k < 5i64) { drop put_in(t, at, raw odd_byte(s)); pass NIL; }
+    if (k < 7i64) { drop cut_one(t, at); pass NIL; }
+    if (k == 7i64) { t.n = at; pass NIL; }
+    if (k == 8i64) {                                    // a stretch said again at the end
+        int64:stop = at + 1i64 + (raw below(s, 8i64));
+        if (stop > t.n) { stop = t.n; }
+        for (int64:i in at...stop) { uint8:x = t.b[i]; drop put_byte(t, x); }
+        pass NIL;
+    }
+    if (k == 9i64) {                                    // a run of one digit
+        uint8:d = 48u8;
+        if ((raw below(s, 2i64)) == 0i64) { d = 57u8; }
+        int64:more = 1i64 + (raw below(s, 24i64));
+        for (int64:_i in 0i64...more) { drop put_in(t, at, d); }
+        pass NIL;
+    }
+    if (k == 12i64) {                                   // another text behind it
+        if ((raw below(s, 2i64)) == 0i64) { drop put_byte(t, 32u8); }
+        FmtText:row = raw fmt_text(raw below(s, FMT_TEXTS));
+        drop put_all(t, string_bytes(row.text));
+        pass NIL;
+    }
+    drop edge(t, at, s);
+    pass NIL;
+};
+
+// A reading from anywhere, more often in the years four digits hold.
+struct:Reading = { CivilDateTime:wall; Timestamp:t; int64:off; };
+
+func:reading = Reading(uint64->:s) never fails {
+    int64:n = NTIME_DAY_MIN + 1i64 + (raw below(s, 7304482i64));
+    if ((raw below(s, 4i64)) != 0i64) { n = (raw below(s, 2958463i64)) - 25566i64; }        // 1900 to 9999
+    int64:nanos = 0i64;
+    int64:f = raw below(s, 4i64);
+    if (f == 1i64) { nanos = (raw below(s, 1000i64)) * 1000000i64; }
+    if (f == 2i64) { nanos = raw below(s, 1000000000i64); }
+    int64:off = 0i64;
+    if ((raw below(s, 3i64)) != 0i64) { off = ((raw below(s, 2161i64)) - 1080i64) * 60i64; }
+    Timestamp:t = timestamp_of((n * NTIME_SECS_PER_DAY) + (raw below(s, 86400i64)), nanos) ?| #unreachable();
+    Timestamp:seen = timestamp_of(t.secs + off, nanos) ?| t;
+    pass Reading{ wall: raw timestamp_to_utc(seen), t: t, off: off };
+};
+
+func:some_int32 = int32(uint64->:s) never fails {
+    int64:k = raw below(s, 4i64);
+    if (k == 0i64) { pass 0i32; }
+    if (k == 1i64) { pass ((raw below(s, 4294967295i64)) - 2147483647i64) =>! int32; }
+    pass ((raw below(s, 41i64)) - 20i64) =>! int32;
+};
+
+func:some_period = Period(uint64->:s) never fails {
+    int64:ns = 0i64;
+    int64:k = raw below(s, 4i64);
+    if (k == 1i64) { ns = ((raw below(s, 200001i64)) - 100000i64) * 1000000000i64; }
+    if (k == 2i64) { ns = (raw below(s, 9000000000000000i64)) - 4500000000000000i64; }
+    if (k == 3i64) { ns = ((raw below(s, 9000000000000000i64)) - 4500000000000000i64) * 1024i64; }
+    pass Period{ years: raw some_int32(s), months: raw some_int32(s), days: raw some_int32(s), ns: ns };
+};
+
+// A good text of parser `k`'s format, or a refusal where the format has no spelling for the reading, and
+// then `make` writes a 0.
+func:good = NIL(int64:k, Layout->:l, uint64->:s, Bytes->:sink) {
+    if (k == 12i64) { drop period_to_iso(raw some_period(s), sink); pass NIL; }
+    Reading:r = raw reading(s);
+    bool:zulu = (raw below(s, 2i64)) == 0i64;
+    pick (k) {
+        (1i64)  { relay to_iso_datetime(r.wall, sink); },
+        (3i64)  { relay to_iso_date(r.wall.date, sink); },
+        (4i64)  { drop to_iso_date_expanded(r.wall.date, sink); },
+        (5i64)  { drop to_iso_time(r.wall.time, sink); },
+        (6i64)  { relay to_iso_datetime(r.wall, sink); },
+        (7i64)  { relay to_iso_week_date(r.wall.date, sink); },
+        (8i64)  { relay to_iso_ordinal_date(r.wall.date, sink); },
+        (9i64)  { relay to_rfc5322(r.t, r.off, sink); },
+        (10i64) { relay to_http_date(r.t, sink); },
+        (11i64) { drop to_unix_secs(r.t, sink); },
+        (13i64) { relay format_with_offset(r.wall, r.off, l, sink); },
+        (14i64) { relay format_with_offset(r.wall, r.off, l, sink); },
+        (*) {
+            if (zulu) { relay to_rfc3339(r.t, sink); }
+            else { relay to_rfc3339_offset(r.t, r.off, sink); }
+        }
+    }
+    pass NIL;
+};
+
+pub func:make = NIL(Text->:t, int64:k, Layout->:l, uint64->:s, Bytes->:sink) never fails {
+    t.n = 0i64;
+    int64:from = raw below(s, 16i64);
+    if (from == 0i64) {                                 // bytes from anywhere
+        int64:n = raw below(s, 140i64);
+        for (int64:_i in 0i64...n) { drop put_byte(t, (raw below(s, 256i64)) =>! uint8); }
+        pass NIL;
+    }
+    if (from == 1i64) {
+        if ((raw below(s, 2i64)) == 0i64) {
+            FmtText:row = raw fmt_text(raw below(s, FMT_TEXTS));
+            drop put_all(t, string_bytes(row.text));
+        } else {
+            StdText:row = raw std_text(raw below(s, STD_TEXTS));
+            drop put_all(t, string_bytes(row.text));
+        }
+    } else {
+        int64:of = k;
+        if (from == 2i64) { of = raw below(s, PARSERS); }       // another's format
+        drop bytes_clear(sink);
+        Result<NIL>:w = good(of, l, s, sink);
+        if (w.is_error) { drop put_byte(t, 48u8); }
+        drop put_all(t, raw bytes_view(sink));
+    }
+    int64:changes = raw below(s, 6i64);
+    for (int64:_c in 0i64...changes) { drop change(t, s); }
+    pass NIL;
+};
+
+// -------------------------------- what is owed --------------------------------
+
+pub func:get = Parsed(int64:k, fixed uint8[]:t, Layout->:l, Timestamp:now, ParseError->:why) {
+    pick (k) {
+        (0i64)  { pass relay parse_rfc3339(t, why); },
+        (1i64)  { pass relay parse_rfc3339_lenient(t, why); },
+        (2i64)  { pass relay parse_rfc3339_prefix(t, why); },
+        (3i64)  { pass relay parse_iso_date(t, why); },
+        (4i64)  { pass relay parse_iso_date_expanded(t, why); },
+        (5i64)  { pass relay parse_iso_time(t, why); },
+        (6i64)  { pass relay parse_iso_datetime(t, why); },
+        (7i64)  { pass relay parse_iso_week_date(t, why); },
+        (8i64)  { pass relay parse_iso_ordinal_date(t, why); },
+        (9i64)  { pass relay parse_rfc5322(t, why); },
+        (10i64) { pass relay parse_http_date(t, now, why); },
+        (11i64) { pass relay from_unix_secs(t, why); },
+        (13i64) { pass relay parse_with(t, l, why); },
+        (14i64) { pass relay parse_with_prefix(t, l, why); },
+        (*)     { #unreachable(); }
+    }
+    #unreachable();
+};
+
+// What was read, written in the same format. THE WRITERS MAY REFUSE ONLY a moment outside the
+// calendar's years, which an offset can put one in: -1 then.
+func:written = int32(int64:k, Parsed->:p, Layout->:l, Bytes->:sink) never fails {
+    drop bytes_clear(sink);
+    CivilDateTime:c = p.civil;
+    int64:off = p.offset_secs => int64;
+    bool:moment = (k == 0i64) || (k == 2i64) || ((k == 1i64) && p.has_offset) || (k >= 9i64 && k <= 11i64);
+    Result<NIL>:w = to_iso_time(c.time, sink);
+    drop bytes_clear(sink);
+    if (moment) {
+        Result<Timestamp>:at = parsed_timestamp(<-p);
+        if (at.is_error) {
+            int64:secs = ((raw date_to_days(c.date)) * NTIME_SECS_PER_DAY) + ((c.time.hour => int64) * 3600i64)
+                         + ((c.time.minute => int64) * 60i64) + (c.time.second => int64) - off;
+            if ((secs < NTIME_SECS_MIN) || (secs > NTIME_SECS_MAX)) { pass -1i32; }
+            pass 31i32;
+        }
+        Timestamp:t = at.value;
+        if (k == 9i64) { w = to_rfc5322(t, off, sink); }
+        else if (k == 10i64) { w = to_http_date(t, sink); }
+        else if (k == 11i64) { w = to_unix_secs(t, sink); }
+        else if (p.offset_unknown) { w = to_rfc3339(t, sink); }
+        else { w = to_rfc3339_offset(t, off, sink); }
+    } else {
+        pick (k) {
+            (3i64) { w = to_iso_date(c.date, sink); },
+            (4i64) { w = to_iso_date_expanded(c.date, sink); },
+            (5i64) { w = to_iso_time(c.time, sink); },
+            (7i64) { w = to_iso_week_date(c.date, sink); },
+            (8i64) { w = to_iso_ordinal_date(c.date, sink); },
+            (13i64) { w = format_with_offset(c, off, l, sink); },
+            (14i64) { w = format_with_offset(c, off, l, sink); },
+            (*)    { w = to_iso_datetime(c, sink); }
+        }
+    }
+    if (w.is_error) { pass 32i32; }
+    pass 0i32;
+};
+
+func:same_read = bool(Parsed->:a, Parsed->:b) never fails {
+    CivilDateTime:x = a.civil;
+    CivilDateTime:y = b.civil;
+    if (!(x.eq(y) ?| false)) { pass false; }
+    if ((a.has_date != b.has_date) || (a.has_time != b.has_time)) { pass false; }
+    pass (a.has_offset == b.has_offset) && (a.offset_secs == b.offset_secs);
+};
+
+// Is what was read a date, a time and an offset there are?
+func:is_real = bool(Parsed->:p) never fails {
+    CivilDate:d = p.civil.date;
+    CivilTime:c = p.civil.time;
+    Result<CivilDate>:x = civil_date(d.year => int64, d.month => int64, d.day => int64);
+    if (x.is_error) { pass false; }
+    Result<CivilTime>:y = civil_time(c.hour => int64, c.minute => int64, c.second => int64, c.nanos => int64);
+    if (y.is_error) { pass false; }
+    pass (p.offset_secs >= -64800i32) && (p.offset_secs <= 64800i32);
+};
+
+// 0 where the text was refused, 1 where it was read, and a code from 20 for what it was owed and
+// did not get.
+func:owed = int32(int64:k, Text->:t, Layout->:l, Timestamp:now, Bytes->:sink) never fails {
+    fixed uint8[]:all = t.b[0i64...t.n];
+    ParseError:why = ParseError{ at: -1i64, expected: ParseExpect.Digit };
+    if (k == 12i64) { pass raw owed_span(all, @why, sink); }
+    Result<Parsed>:r = get(k, all, l, now, @why);
+    if (r.is_error) {
+        if (r.err != ETimeParse) { pass 20i32; }
+        pass raw refused_well(why.at, all.len);
+    }
+    Parsed:p = r.value;
+    if (!(raw as_it_was(@why))) { pass 27i32; }
+    bool:prefix = (k == 2i64) || (k == 14i64);
+    if ((p.consumed < 0i64) || (p.consumed > all.len) || (p.consumed > NTIME_PARSE_MAX)) { pass 22i32; }
+    if (!prefix && (p.consumed != all.len)) { pass 22i32; }
+    if (!(raw is_real(@p))) { pass 23i32; }
+
+    int32:w = raw written(k, @p, l, sink);
+    if (w < 0i32) { pass 1i32; }
+    if (w > 0i32) { pass w; }
+    Result<Parsed>:again = get(k, raw bytes_view(sink), l, now, @why);
+    if (again.is_error) { pass 24i32; }
+    Parsed:q = again.value;
+    if (!(raw same_read(@p, @q))) { pass 25i32; }
+    if (q.folded_leap || q.folded_hour24) { pass 25i32; }
+    // A number says the offset, so what was not known to be zero is zero, written back.
+    if ((q.offset_unknown != p.offset_unknown) && (p.offset_secs != 0i32)) { pass 25i32; }
+
+    if (prefix) {                       // the whole parser reads what this one took, as it did
+        int64:whole = 0i64;
+        if (k == 14i64) { whole = OF_A_LAYOUT; }
+        Result<Parsed>:front = get(whole, t.b[0i64...p.consumed], l, now, @why);
+        if (front.is_error) { pass 26i32; }
+        Parsed:f = front.value;
+        if (!(raw same_read(@p, @f)) || (f.folded_leap != p.folded_leap)) { pass 26i32; }
+        if ((f.offset_unknown != p.offset_unknown) || (f.folded_hour24 != p.folded_hour24)) { pass 26i32; }
+    }
+    pass 1i32;
+};
+
+// A text that is read leaves `why` alone (F-15).
+func:as_it_was = bool(ParseError->:why) never fails {
+    pass (why.at == -1i64) && (why.expected.eq(ParseExpect.Digit) ?| false);
+};
+
+func:refused_well = int32(int64:at, int64:len) never fails {
+    if ((at < 0i64) || (at > len) || (at > NTIME_PARSE_MAX)) { pass 21i32; }
+    pass 0i32;
+};
+
+func:owed_span = int32(fixed uint8[]:all, ParseError->:why, Bytes->:sink) never fails {
+    Result<Period>:r = period_parse_iso(all, why);
+    if (r.is_error) {
+        if (r.err != ETimeParse) { pass 20i32; }
+        pass raw refused_well(why.at, all.len);
+    }
+    Period:p = r.value;
+    if (!(raw as_it_was(why))) { pass 27i32; }
+    drop bytes_clear(sink);
+    drop period_to_iso(p, sink);
+    Result<Period>:again = period_parse_iso(raw bytes_view(sink), why);
+    if (again.is_error) { pass 24i32; }
+    Period:q = again.value;
+    if (!(p.eq(q) ?| false)) { pass 25i32; }
+    pass 1i32;
+};
+
+// -------------------------------- so many of them --------------------------------
+
+// `count` texts from `seed`, each given to a parser. What comes back is how many were read; the
+// rest were refused, as they may be. Where one was owed something and did not get it, it
+// stops there: `fault` says what, and `t` holds the text.
+pub func:fuzz_some = int64(uint64:seed, int64:count, Text->:t, Fault->:fault) never fails {
+    uint64:s = seed;
+    Bytes:sink = raw bytes_init(256i64);
+    Timestamp:now = timestamp_of(1798761600i64, 0i64) ?| #unreachable();
+    int64:was_read = 0i64;
+    int64:i = 0i64;
+    while (i < count) decreases count - i {
+        // A layout for the next 64 texts. Where it cannot be read by, the texts for it go to the first
+        // two parsers.
+        Layout:l = raw layout_new();
+        drop build(@l, @s);
+        bool:fits = raw layout_validate(@l);
+        int64:stop = i + 64i64;
+        if (stop > count) { stop = count; }
+        for (int64:at in i...stop) {
+            int64:k = raw below(@s, PARSERS);
+            if (!fits && (k >= OF_A_LAYOUT)) { k = k - OF_A_LAYOUT; }
+            drop make(t, k, @l, @s, @sink);
+            int32:e = raw owed(k, t, @l, now, @sink);
+            if (e > 1i32) {
+                fault.code = e; fault.parser = k; fault.index = at;
+                drop layout_free(move(l));
+                pass was_read;
+            }
+            was_read = was_read + (e => int64);
+        }
+        i = stop;
+        drop layout_free(move(l));
+    }
+    fault.index = i;
+    pass was_read;
+};

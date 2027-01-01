@@ -1,0 +1,71 @@
+// expect-exit: 0
+// sweep-count: 1000000
+//
+// A MILLION RANDOM TEXTS, AND WHAT EVERY PARSER OWES EACH (`TESTING.md` V-9; TM-314), from a
+// committed seed, on every full run. `tests/fixtures/fuzz/fuzz.npk` says what the texts are and
+// what is owed. `tools/fuzz_parse.py` runs the same over a hundred million with other seeds.
+//
+// HOW MANY WERE READ IS HELD TOO, 19: a parser that refused everything would owe nothing.
+//
+// EXIT CODES, clear of every arm code (V-1j): 19 another number were read; 20 to 22 the `swept`
+// line; 40 to 52 a text was owed something, 20 more than `fuzz.npk`'s own code: 40 another refusal
+// than `ETimeParse`; 41 `why` points nowhere; 42 `consumed` is wrong; 43 no such date, time or
+// offset; 44 what was read and written is refused; 45 it is read as another; 46 a prefix parser
+// and the whole one differ; 47 `why` was written though the text was read; 51 and 52 what was read
+// cannot be written.
+mod:every_fuzzed_text;
+
+use "../../../src/lib.npk".*;
+use "../../fixtures/fuzz/fuzz.npk".{fuzz_some, Text, Fault};
+
+fixed int64:TEXTS = 1000000i64;
+fixed int64:WERE_READ = 169066i64;
+
+func:main = int32(cstring[]:_~argv) {
+    Text:t = Text{ b: [], n: 0i64 };
+    Fault:fault = Fault{ code: 0i32, parser: 0i64, index: 0i64 };
+    int64:n = raw fuzz_some(20270114u64, TEXTS, @t, @fault);
+    if (fault.code != 0i32) { exit fault.code + 20i32; }
+    if (n != WERE_READ) { exit 19i32; }
+    int32:said = raw say_swept(fault.index);
+    if (said != 0i32) { exit said; }
+    exit 0i32;
+};
+
+// `swept <count>` and a newline, on stdout, exactly once -- the same helper
+// as `every_day_number.npk`'s, and every copy is checked on every run by the
+// harness reading what it printed.
+func:say_swept = int32(int64:count) never fails {
+    string:digits = int_to_string(count);
+    string:head = string_concat("swept ", digits);
+    string:line = string_concat(head, "\n");
+    Result<cstring>:c = to_cstring(line);
+    if (c.is_error) { pass 20i32; }
+    cstring:s = move(c.value);         // a `cstring` is move-only (TM-208)
+    Result<int64>:w = sys(1i64, 1i64, s.ptr, s.len);
+    if (w.is_error) { pass 21i32; }
+    if (w.value != s.len) { pass 22i32; }
+    pass 0i32;
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)        { exit 87i32; },
+        (ETimeParse)        { exit 86i32; },
+        (ETimeZone)         { exit 85i32; },
+        (HeapBadRequest)    { exit 91i32; },
+        (HeapOom)           { exit 92i32; },
+        (IntOverflow)       { exit 93i32; },
+        (OutOfBounds)       { exit 94i32; },
+        (Unreachable)       { exit 95i32; },
+        (WildLeak)          { exit 96i32; },
+        (DivByZero)         { exit 97i32; },
+        (DivOverflow)       { exit 98i32; },
+        (StackExhausted)    { exit 106i32; },
+        (MachineFault)      { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (LimitViolated)     { exit 109i32; },
+        (*)                 { exit 99i32; }
+    }
+    exit 9i32;
+};

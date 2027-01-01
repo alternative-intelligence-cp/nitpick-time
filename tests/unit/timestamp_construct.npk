@@ -55,6 +55,7 @@
 // and `LimitViolated`, which `Vec`'s `ListLen` adds -- twelve.
 mod:timestamp_construct;
 
+use "../../src/cal/cal.npk".ETimeValue;
 use "../../src/span/span.npk".*;
 use "../../src/core/vec.npk".*;
 use "../../src/core/limits.npk".NTIME_NANOS_PER_SEC;
@@ -94,6 +95,7 @@ func:main = int32(cstring[]:_~argv) {
                 accepted = accepted + 1i64;
             } else {
                 if (!(r.is_error))                                   { exit 34i32; }
+                if (r.err != ETimeValue) { exit 34i32; }
                 refused = refused + 1i64;
             }
         }

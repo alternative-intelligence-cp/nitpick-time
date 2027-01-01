@@ -701,7 +701,7 @@ used, and hiding it keeps the type opaque.
 Diagnosability beats opacity for a one-byte field, and the sibling library made
 the same call with `Caps.source_of_*`. Decide at cycle 0.2.
 
-### O-X4 — `Bytes` reuse in the formatters
+### ~~O-X4 — `Bytes` reuse in the formatters~~ — **SETTLED, TM-315**
 `FORMAT_MODEL.md` F-10 says every emitter writes into a caller-supplied
 `Bytes`, with the `string`-returning form a thin wrapper. Whether the wrapper
 should keep a thread-local scratch buffer to avoid an allocation per call is a
@@ -712,7 +712,8 @@ for anybody who measured. **Open by design until cycle 0.8's benchmark** says
 whether it matters; if it does, the answer is documentation pointing at the
 `Bytes` form, not hidden state. *(Cycle 0.4.1, TM-281: no emitter hands back a `string`,
 so there is no wrapper to give a buffer to. What is left for 0.8 is whether a caller's
-own three lines are too slow for it.)*
+own three lines are too slow for it.)* *(Cycle 0.8.2, TM-315: no buffer. The caller's own `Bytes` asks for no memory, and the
+three lines that end in a `string` ask twice and take 1.8 times as long.)*
 
 ### ~~O-X5 — the `sweep` stage under `--quick`~~ — **SETTLED, TM-125**
 ~~`BUILD.md` B-9 makes the exhaustive sweeps skippable under `--quick` with a
@@ -805,7 +806,8 @@ rediscovery.
 *The question.* `SAFETY.md` S-3 says the caller's distinctions ride as detail
 fields rather than as errors, and `ValueFault` is that detail — ten variants
 when this was raised, fourteen from cycle 0.1.3, which appended four (TM-173),
-and fifteen since cycle 0.2.0 appended `ClockMismatch` (TM-216), one per
+fifteen since cycle 0.2.0 appended `ClockMismatch` (TM-216), and seventeen since cycle 0.4.1
+appended `LayoutRefused` and `PartAbsent` (TM-278), one per
 refusal row. **TM-147 measured that an `error:` cannot carry a
 payload** (`tests/probe/probe14_error_payload_refused.npk`,
 `NITPICK-PARSE-001`, exit 1, no `.ll`), and a `Result<T>` is

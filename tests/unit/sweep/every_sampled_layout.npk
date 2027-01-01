@@ -177,6 +177,7 @@ func:one = int32(Layout->:l, Says->:s, CivilDateTime:c, int64:off, Bytes->:there
     if (!(raw layout_validate(l))) {
         Result<Parsed>:no = parse_with(raw bytes_view(there), l, @why);
         if (!no.is_error) { pass -10i32; }
+        if (no.err != ETimeValue) { pass -10i32; }
         if (why.at != -1i64) { pass -10i32; }
         pass 0i32;
     }

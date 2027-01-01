@@ -114,7 +114,7 @@ sibling libraries.
 | **0.5** | **The zone table** — the generator, the committed tables, the size measurement — **IN PROGRESS**: [its README](0.5/README.md); 0.5.0 … 0.5.3 DONE 2027-01-01, [`0.5/0.5.0.md`](0.5/0.5.0.md), TM-289 … TM-292, and the close left | 0.1 |
 | **0.6** | **Zoned time** — offset lookup, the four resolution modes, the transition sweep — **IN PROGRESS**: [its README](0.6/README.md); 0.6.0 … 0.6.4 DONE 2027-01-01, [`0.6/0.6.0.md`](0.6/0.6.0.md), TM-293 … TM-298, and the close left | 0.4, 0.5 |
 | **0.7** | **Calendar arithmetic** — `Period`, the clamping rules, `until`, rounding, the dogfood consumers — **IN PROGRESS**: [its README](0.7/README.md); 0.7.0 … 0.7.3 DONE 2027-01-01, [`0.7/0.7.0.md`](0.7/0.7.0.md), TM-299 … TM-305; 0.7.4 DONE 2027-01-01, [`0.7/0.7.4.md`](0.7/0.7.4.md), TM-306 … TM-313, its two programs handed on; the close left | 0.6 |
-| **0.8** | **Hardening** — the fuzz sweep, the stress sweep, the verification obligations, the audit | 0.7 |
+| **0.8** | **Hardening** — the fuzz sweep, the stress sweep, the verification obligations, the audit — **IN PROGRESS**: [its README](0.8/README.md); 0.8.0 … 0.8.4 DONE 2027-01-01, [`0.8/0.8.0.md`](0.8/0.8.0.md), TM-314 … TM-318, and the close left | 0.7 |
 | **1.0** | **Release** — documentation, the API freeze, the `failsafe` arm contract, versioning | 0.8 |
 
 ---
@@ -303,7 +303,7 @@ the version policy from TM-013 stated where a consumer will read it.
 | Cycle | Topic |
 |---|---|
 | **1.1** | The system tzdb reader (TM-028) — opt-in, its own error identity, its own fuzzer; a **major** version because of the fourth identity |
-| **1.2** | `aarch64` Linux — the syscall numbers differ, the structures do not (TM-008) |
+| **1.2** | `aarch64` Linux — the syscall numbers differ, and `readlink` is `readlinkat`; the structures do not (TM-008) |
 | **1.3** | Intervals, and possibly recurrence rules (Q-2) — `Interval` before `RRULE` |
 | **1.4** | Verified build — `ntime`'s obligations through the compiler's `npkg verify`, once that reaches libraries |
 | **1.5** | The `nparse` dependency (O-X1), once O-N1 closes |

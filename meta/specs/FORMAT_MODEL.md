@@ -49,6 +49,15 @@ pattern:
 | Unix seconds | `to_unix_secs` | `from_unix_secs` |
 | ISO 8601 duration (`P1Y2M3DT4H5M6S`) | `period_to_iso` | `period_parse_iso` |
 
+An emitter takes the value, then the offset where it has one, then the sink, `Bytes->`. A
+parser takes the text, `fixed uint8[]`, and last `ParseError->` (F-15), and answers a `Parsed`
+(F-13); `parse_http_date` takes between them a `Timestamp` for now, to place a year of two digits.
+`period_parse_iso` answers a `Period`.
+
+**Each named parser but `parse_rfc5322` asks for a time at full length: its seconds are not left out.** ISO 8601 lets
+a writer stop at the minutes, and a form in a browser sends `2026-09-03T14:05`. A layout of five
+parts reads that (F-7: what is not there is zero).
+
 **Rule F-3 — each emitter is total over the values its format can express, and
 refuses the rest.** RFC 3339 has no spelling for a negative year or a year
 above 9999, so `to_rfc3339` on one returns `ETimeValue`/`YearRange` rather than
@@ -70,11 +79,16 @@ holds half of one.
 | `to_iso_week_date` | a **week-year** outside 0 … 9999 |
 | `to_iso_date_expanded`, `to_iso_time`, `to_unix_secs`, `period_to_iso` | nothing: each is total |
 
+**An offset with seconds has no place in a named format or in an offset part.** `zone_name` writes a
+fixed zone's, `-04:56:02`, and so do `ZoneName` and `ZoneAbbr` in a layout. New York's clocks were 4 hours 56 minutes and 2 seconds behind until 1883. A
+program that has to write such a moment writes it in UTC.
+
 **A span is written as ISO 8601's duration, with a sign where it goes back** (cycle 0.7, TM-304):
 `P1Y2M3DT4H5M6S`; `-P1M2D` where every part does, and `P1M-2D` where one does and another does not;
 `PT0S` for none. Its time is in hours, minutes and seconds, and the hours go past 24, since a day is
 not a number of them. `period_parse_iso` reads each of those, and weeks (`P2W` is fourteen days; beside other parts, as `P1M2W`, they are ISO 8601-2's, as the signs are),
-zeros in front of a number, and a comma for the point. A fraction is read at the seconds and at no
+zeros in front of a number, a plus in front of the whole, which changes nothing, and a comma for
+the point. A fraction is read at the seconds and at no
 other part.
 
 *(Amended at cycle 0.4.1. Until then the rule said that an emitter refuses, and
@@ -110,6 +124,7 @@ pub enum:FmtPart = {
     OffsetColon; OffsetCompact; OffsetOrZ;
     ZoneAbbr; ZoneName;
     UnixSecs;
+    Month; Day; Hour24; Hour12; AmPmSmall;      // 9, 3, 14, 2, pm: no zero in front
 };
 
 pub struct:Layout = { hidden Vec<FmtPart>:parts; hidden Bytes:pool; hidden bool:refused; };
@@ -126,6 +141,24 @@ drop layout_push(@l, FmtPart.Month2);
 
 Asked once whether it can parse, `raw layout_validate(@l)` (F-7), and released
 once when it is done with, `drop layout_free(move(l));`.
+
+**A function that can leave early releases its layout in a `defer`**, written right after
+`layout_new` (cycle 0.7.4):
+
+```nitpick
+Layout:l = raw layout_new();
+defer { drop layout_free(move(l)); }
+```
+
+One `relay` between `layout_new` and a `layout_free` at the end leaves the layout behind when it
+fails. The program then stops with 96 although what it printed was right, and only where an input was
+bad, so a test with good input does not show it.
+
+**A part whose name ends in 2, 3, 4, 6 or 9 has that width, except that `Hour12` and `Hour24` say
+which clock** (TM-310): `Day2` writes `03`, `DaySpace2` a space and a 3, `Hour24_2` two digits.
+`Month`, `Day`, `Hour24` and `Hour12` are written as they come, `3`. With them and `AmPmSmall`, `3 September 2026, 2:05 pm` is `Day`, `MonthName`, `Year4`, `Hour12`, `Minute2` and
+`AmPmSmall`, with what stands between. Read back, `Month`, `Day`, `Hour24` and `Hour12` take one
+digit or two and no zero in front.
 
 - **The three fields are `hidden`** (TM-272). A consumer reads, writes and builds
   none of them, and moves or lends a layout, never copies one.
@@ -204,11 +237,13 @@ a layout that refused a step (F-4); failing for its parts alone, as one holding
 false `parse_with` fails `ETimeValue`, the layout's fault and not the text's. So it is
 false, too, for a layout that says **part** of a date or of a time. A date is a year, a
 month and a day; a year and a day of it; or a week-year, a week and a weekday. A time
-is an hour, with `AmPm` when it is an hour of twelve; then minutes, seconds and a
+is an hour, with `AmPm` or `AmPmSmall` when it is an hour of twelve; then minutes, seconds and a
 fraction may follow, each after the one before it, and what is not there is zero.
 `UnixSecs` is both. It is false for a layout with `ZoneAbbr` or `ZoneName`, which are written
 and not read: an abbreviation names no one zone, and a program asks `zone_by_name` about a
-name itself (TM-296). And it is false for one where `DaySpace2` follows `UnixSecs` with only digits between them.
+name itself (TM-296). And it is false for one where `DaySpace2` follows `UnixSecs`, `Month`, `Day`, `Hour24` or `Hour12`
+with only digits between them. Some layouts that refuses could be read one way only, as `Month` and
+`DaySpace2` alone could: a literal between the two is what to write (TM-310).
 
 **What a part says again has to agree.** A weekday beside a date, a two-digit year
 beside a whole one, or Unix seconds beside either is held to the date and time the text
@@ -219,7 +254,7 @@ variable-width parts "with no literal between them". It ended "refused at
 construction rather than at every use" until 2026-12-31. Building a layout never fails (TM-274), so
 the refusal is the parser's. `layout_validate = bool(Layout->:l) never fails`. The
 variable-width numbers are `YearExpanded` and
-`UnixSecs`; `NanosAuto` is a third, refused wherever it stands. A literal with any
+`UnixSecs`, and since cycle 0.7.4 `Month`, `Day`, `Hour24` and `Hour12`; `NanosAuto` is a third kind, refused wherever it stands. A literal with any
 byte that is no digit separates two of them, and so does a part that is no number.
 **One** such number may have digits on either side of it: its width is what they
 leave. It answers false for a layout that refused a step too, F-4's `refused`.)*
@@ -236,7 +271,8 @@ English.**
 canonical source, it varies by more than language (calendars, numerals,
 ordering), and getting it half-right is worse than not having it. A program
 that needs localised names supplies its own table and formats the numeric parts
-with `ntime`.
+with `ntime`. *(Cycle 0.7.4: `month_name(int64, Bytes->)` and `weekday_name(Weekday, Bytes->)` write
+one name and need no layout. `month_name` fails `ETimeValue` outside 1 to 12.)*
 
 **Rule F-9 — the names that appear in the standard formats are not locale.**
 RFC 5322 and HTTP-date mandate English abbreviations; those are protocol
@@ -294,6 +330,14 @@ pub struct:Parsed = {                                // every field `sealed`
 *(`has_date`, `has_time` and `offset_unknown` since cycle 0.4.2, TM-282. Without a date
 `civil`'s is 1970-01-01, and without a time it is 00:00:00.)*
 
+**THE POINT IN TIME A TEXT NAMES IS `parsed_timestamp(p)`** (cycle 0.7.4, TM-307), and never
+`civil_to_utc(p.civil)`, which compiles, and reads `14:05:00+01:00` as 14:05 in UTC. It fails
+`ETimeValue` for a text with no date, no time or no offset, since such a text names no point in
+time. A program that knows the zone such a text was written in asks `zoned_strict`, or one of its three fellows.
+
+A time of `24:00:00` **with no date** has no next day to go to: `civil` says 00:00:00, and
+`folded_hour24` is what tells the end of a day from its start.
+
 The two `folded_` flags are `SAFETY.md` S-3's detail-field rule: they are
 distinctions the *caller* may care about and a `failsafe` does not, so they ride
 on the value instead of becoming errors.
@@ -321,8 +365,11 @@ email's comments may hold no control character but a tab and a folded line's end
 ```nitpick
 pub struct:ParseError = { int64:at; ParseExpect:expected; };
 pub enum:ParseExpect = { Digit; Separator; TimeDesignator; Sign; MonthName;
-                         WeekdayName; AmPm; Literal; EndOfInput; Value; };
+                         WeekdayName; AmPm; Literal; EndOfInput; Value;
+                         Agreement; Length; };
 ```
+
+`at` counts bytes from 0.
 
 `ETimeParse` is the identity; this is the detail. A message is built from it by
 `parse_error_text`, which is the library's only prose and lives in one place.
@@ -331,8 +378,16 @@ pub enum:ParseExpect = { Digit; Separator; TimeDesignator; Sign; MonthName;
 every parser takes `ParseError->:why` last, writes it before it fails `ETimeParse`, and
 leaves it alone on a success. A layout no text can be read by fails `ETimeValue`, which is
 not about the text, and leaves it alone too (F-7). An `error:` can carry nothing. `Value` is what was expected where
-the digits stand and name nothing real, or deny another part. *(The list had
-`OffsetSign` and `Extra` until then, and neither `AmPm` nor `Value`.)*
+the digits stand and name nothing real, as a month 13, or are written as the format never writes
+them. `Agreement` is where what stands is real and another part of the text denies it, as a weekday
+that is not the date's. `Length` is a text of more bytes than any may have, F-16's. *(The list had
+`OffsetSign` and `Extra` until cycle 0.4.2, and neither `AmPm` nor `Value`; until cycle 0.7.4, TM-311,
+`Value` was said for what denies another part too, and `EndOfInput` for a text too long.)*
+
+**A program that tries several formats in turn shows one complaint**: one that says `Value` or
+`Agreement` before any other, since that text had the format's form as far as that field; and of the
+rest, the one that got furthest. Furthest alone is wrong: `2026-13-01` gets further as an ordinal date
+than as a date. It is a rule of thumb: for `2026-36x`, a mistyped ordinal date, it shows the date's.
 
 **Rule F-16 (TM-030) — parsing is bounded and non-recursive.** Every parser is a
 straight-line scan over a `uint8[]` with a stated maximum input length

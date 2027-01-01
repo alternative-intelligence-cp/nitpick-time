@@ -398,7 +398,11 @@ normative: a conversion not on it does not exist.
 | `int64` secs + `int64` nanos | `Timestamp` | `timestamp_of` | `ETimeValue` outside range, or `nanos` outside one second |
 | `Timestamp` | `Timestamp` | `+ Duration` | `ETimeValue` outside range |
 | `Timestamp`, `Timestamp` | `Duration` | `timestamp_since` | `ETimeValue` past ±292 y (M-18) |
-| `Timestamp`, `Timestamp` | `Period` | `timestamp_until` | no |
+| `Timestamp`, `Timestamp` | `Period` | `timestamp_until`, by their readings in UTC | no |
+| `CivilDateTime`, `CivilDateTime` | `Period` | `civil_until` | no |
+| `ZonedDateTime`, `ZonedDateTime` | `Period` | `zoned_until`, by the clocks of the first's zone | `ETimeValue` where that zone has no reading for the second's moment |
+| `Parsed` | `Timestamp` | `parsed_timestamp` | `ETimeValue` for a text with no date, no time or no offset, or outside the range |
+| `Duration` | `Period` | `period_from_duration`: its nanoseconds, and no day of them | no |
 | `Timestamp` | `CivilDateTime` | `timestamp_to_utc` | no (in range by construction) |
 | `Timestamp` + `ZoneId` | `ZonedDateTime` | `zone_at` | `ETimeValue` where the reading is outside the range *(it said `ETimeZone` until cycle 0.6; an unknown zone is `zone_by_name`'s to refuse)* |
 | `CivilDateTime` | `Timestamp` | `civil_to_utc` | `ETimeValue` |
@@ -414,7 +418,8 @@ normative: a conversion not on it does not exist.
 | `ZonedDateTime` + `Period` | `ZonedDateTime` | `zoned_add` | `ETimeValue` as above; `ETimeZone` where the choice is `Strict` and the days lead to a reading that happened twice or never |
 | `CivilDate`, `CivilDate` | `Period` | `date_until`, `period_between` | no |
 
-*(Cycle 0.7, TM-299 and TM-300: the last four rows are new.)*
+*(Cycle 0.7, TM-299 and TM-300: the last four rows are new. Cycle 0.7.4, TM-307 to TM-309: so are
+`civil_until`'s, `zoned_until`'s, `parsed_timestamp`'s and `period_from_duration`'s.)*
 
 *(Cycle 0.2.3, TM-234, TM-236 and TM-237: `timestamp_add`'s and
 `timestamp_since`'s rows are code, as they are written — `timestamp_add`'s

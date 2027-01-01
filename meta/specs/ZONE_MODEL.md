@@ -263,6 +263,19 @@ clock goes from `00:59:59+00:00` to `02:00:00+01:00`.
 | `zoned_later` | the last occurrence | shifted **forward** by the gap width, to after it |
 | `zoned_compatible` | the **earlier** | shifted **forward** by the gap width |
 
+```nitpick
+pub func:zone_by_name     = ZoneId(string:name);                              // ETimeZone; capitals count (Z-9)
+pub func:zone_at          = ZonedDateTime(Timestamp:t, ZoneId:z);
+pub func:zoned_strict     = ZonedDateTime(CivilDateTime:c, ZoneId:z, ZoneFault->:why);
+pub func:zoned_earlier    = ZonedDateTime(CivilDateTime:c, ZoneId:z);         // and zoned_later, zoned_compatible
+pub func:zoned_by         = ZonedDateTime(CivilDateTime:c, ZoneId:z, ZoneChoice:how, ZoneFault->:why);
+pub func:zoned_add        = ZonedDateTime(ZonedDateTime:z, Period:p, ZoneChoice:how, ZoneFault->:why);
+pub func:zoned_until      = Period(ZonedDateTime:a, ZonedDateTime:b, DateUnit:by);
+```
+
+**`zone_at` can fail for a good moment in a good zone**: `ETimeValue`, where the reading there is
+outside the calendar. 23:00 UTC on 31 December 9999 is the year 10000 in Tokyo.
+
 `zoned_compatible` matches what ICU and Temporal call "compatible" and is what
 most software wants. *(Cycle 0.6, TM-295: until then the table said "the instant before the gap" and
 "after" it, which did not say how far.)* So `01:30` on London's 2026-03-29 is `00:30` to

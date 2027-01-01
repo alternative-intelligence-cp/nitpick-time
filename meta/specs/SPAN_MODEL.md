@@ -74,6 +74,16 @@ count and there is nothing to disagree with.
 `period_normalise` carries twelve months as a year and nothing else, and refuses where the years
 do not fit an `int32`.)*
 
+**One part of a span, and a span so many times over** (cycle 0.7.4, TM-309):
+
+```nitpick
+pub func:period_years         = Period(int32:n)    never fails;
+pub func:period_months        = Period(int32:n)    never fails;
+pub func:period_days          = Period(int32:n)    never fails;
+pub func:period_from_duration = Period(Duration:d) never fails;   // 24 hours stay hours
+pub func:period_times         = Period(Period:p, int64:n);        // ETimeValue where a part does not fit
+```
+
 **Rule N-6 — the fields may be individually negative and mixed.**
 `Period{ months: 1, days: −1 }` is legal and means what it says: add a month,
 then subtract a day, in that order (§3's rule N-8). A library that forbids
@@ -122,6 +132,13 @@ carry the original day-of-month through the arithmetic, which produces a
 different surprise (`2026-01-31 + 1 month − 1 month ≠ 2026-01-31` is replaced
 by an operation whose result depends on history).
 
+**So a series is counted from its first, never from its last** (cycle 0.7.4, TM-309). Monthly from
+31 January is 31 January, 28 February, 31 March where the n-th is the first and n months, which is
+`date_add(first, relay period_times(step, n))`; and 31 January, 28 February, 28 March where each is
+made from the one before it. In a zone the clocks do the same to a time of day: daily at 02:30 in New
+York from 7 March 2026, the clocks skip it on the 8th, and what a day after that day's 03:30 gives is
+03:30 on the 9th and ever after.
+
 **Rule N-11 — the day step is exact and never clamps.** Days are added to the
 day number, so `2026-02-28 + 1 day` is `2026-03-01` with no special case.
 
@@ -160,11 +177,26 @@ default. A span with no years, months or days takes no such step, and never asks
 **Rule N-15 — `until` is the inverse question, and it is asked in a unit.**
 `date_until(a, b, DateUnit.Months)` yields whole months and a remainder in days, defined so
 that `a + result == b` exactly: as many months as can be added without passing `b`
-(TM-300). `timestamp_until` is the same of two readings in UTC, its remainder days and
-a time. The largest-unit-first decomposition
+(TM-300). `civil_until` is the same of two readings, its remainder days and a time, and
+`timestamp_until` of two points in time by their readings in UTC. The largest-unit-first decomposition
 (`period_between`) is not what `date_until` counts in months, carried into years, for
 N-10's reason: 2024-02-29 to 2025-03-29 is 13 months, and a year, a month and a day. It
 has at most eleven months.
+
+**In a zone it is `zoned_until`** (cycle 0.7.4, TM-308), by the clocks of the first reading's
+zone: from midnight on 1 March 2026 in London to midnight on 1 April is one month, where
+`timestamp_until`, whose days are UTC's, says 30 days and 23 hours. What it says, added to the
+first by `zoned_add` and `ZoneChoice.Compatible`, is the second's moment, exactly. It counts as
+many units as do not pass that moment, then as many days, and what is left is the time that
+passes. A day that leads to a reading the clocks skipped, and so past the second, is not whole:
+from 01:30 on 29 January to 02:15 on 29 March in London is a month, 28 days and 23 hours 45
+minutes.
+
+**THE ARGUMENTS ARE IN OPPOSITE ORDERS**, and the compiler cannot tell, since the two have one
+type: `timestamp_since(later, earlier)` and `instant_since(later, earlier)` are a subtraction, and
+every `_until`, and `period_between`, is `(from, to)`. Swapped, a `_since` answers the exact
+opposite, and an `_until` a span that goes the other way and may be a different one: 31 January to 28
+February is a month, and back is 28 days.
 
 ---
 
@@ -223,7 +255,10 @@ wrong**, so every site is enumerated and each carries a `prove` obligation
 | `civil_add`: the nanosecond step | the day's nanoseconds plus `p.ns` overflows `int64` | never computed — `p.ns` is divided into days and a remainder first, and the remainder is added (TM-299) | no |
 | `zoned_add`: the nanosecond step | as `timestamp_add`'s | `timestamp_add` is what does it | no |
 | `period_neg`, `period_normalise` | a part's opposite, or the years with a year carried, leaves its type | computed in `int64` and checked, `ETimeValue`/`Overflow`; the nanoseconds' least is asked first | no |
-| `date_until`, `timestamp_until`, `period_between` | a count leaves `int32` | none — no two dates are 7 304 484 days apart; the check is there and is never failed | no |
+| `period_times` | as `times_within`'s, four times | each part is `times_within`'s, and narrowed to `int32` after its check | no |
+| `times_within` | a part times `n` overflows `int64` | computed in `int128`, held to the part's own type's ends and narrowed once; past them, `ETimeValue`/`Overflow` | **yes** |
+| `zoned_until` | a count leaves `int32`, or the time left leaves `Duration` | none — the counts are at most the dates' own distance, 7 304 484 days, and one more; the time left is under two days | no |
+| `date_until`, `civil_until`, `timestamp_until`, `period_between` | a count leaves `int32` | none — no two dates are 7 304 484 days apart; the check is there and is never failed | no |
 | `civil_round_by` | the unit after the last of the day | none — at most twice a day's nanoseconds, 1.8 × 10¹⁴; a day past the calendar's last is `days_to_date`'s to refuse | no |
 | `zoned_round_by` | the nanoseconds to the whole unit on either side | none — a unit is at most a day and the clocks move by at most a day, so the seconds are under 4 days and the product under 3.5 × 10¹⁴ | no |
 | `period_parse_iso` | a number of the text, or the sum of three | a number past 99 999 999 999 999 is refused as it is read, and the sum is held to `int64`'s ends before it is multiplied; years, months, and weeks with days are each held to `int32` | no |
@@ -343,4 +378,5 @@ site no row named, `bytes_put_int`'s loop measure.)*
 
 *(Cycle 0.7, TM-299 to TM-305: §2 to §4 are code, and §5's `period_add` rows are renamed for the
 functions that exist. The nanosecond step's row was marked `int128` from the founding table and is
-not, since nothing there is wide any more.)*
+not, since nothing there is wide any more. Cycle 0.7.4, TM-308 and TM-309: what the first two
+programs written with the library lacked, and three rows of §5's table.)*

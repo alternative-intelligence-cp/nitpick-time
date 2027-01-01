@@ -80,6 +80,11 @@ than the feature.
 | **business days, holidays** | per-jurisdiction data with a shorter shelf life than the tzdb; the caller supplies a predicate |
 | **intervals and ranges** (`Interval`, `RecurringRule`) | genuinely useful, genuinely a separate concern, and easy to build on what is here; post-1.0 if a consumer asks |
 | **relative/humanised text** ("3 hours ago") | localisation again, plus a policy about rounding that no two products agree on (Q-3) |
+| **a zoned time's text that reads back with its zone** (`2026-10-25T01:30:00+01:00[Europe/London]`, RFC 9557) | not written yet: a program keeps the text with its offset and the zone's name as two, and `zone_by_name` reads the name; post-1.0 (`../OPEN_QUESTIONS.md` O-X13) |
+| **a list of the zone names, and a name matched whatever its capitals** | the same question |
+| **when a zone's clocks change next, and by how much** | the same question; `zone_offset_at` answers at any moment |
+| **an offset's text read as a zone** (`+05:30`) | the same question; a layout of `OffsetColon` alone reads it, and `zone_fixed` takes the number |
+| **ISO 8601 with no seconds** (`2026-09-03T14:05`) | the ISO 8601 and RFC 3339 parsers here ask for the seconds; a typed layout reads it (`FORMAT_MODEL.md` F-2) |
 | **setting the system clock** | privileged, system-wide, and not a date library's business (`HOST.md` §5) |
 | **NTP status** (`adjtimex`) | useful and separate |
 | **reading `/usr/share/zoneinfo`** | `ZONE_MODEL.md` §1 at 1.0; opt-in at 1.1 |
@@ -115,7 +120,8 @@ Tracked as O-X1.
 | `ntime/lib.npk` (everything) | all three |
 
 Plus whatever system identities the program's own machinery can raise, which
-REACH-002 computes and is not ours.
+REACH-002 computes and is not ours. *(Cycle 0.7.4: a program that imports all of it owes fifteen
+<!-- [[sweep: arms_lib=15]] -->, and the README's program has them written out, to copy.)*
 
 **Rule K-9 — adding a fourth identity is a MAJOR version** (TM-013), because it
 is a compiler-enforced source break in every consumer.

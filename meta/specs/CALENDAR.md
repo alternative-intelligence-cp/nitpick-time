@@ -242,12 +242,17 @@ of `src/` alike — exactly the property `check_civil_literal` enforced over
 `CivilDateTime` is **not** sealed, for C-8b's closing reason: its members can
 only have come from the constructors, and the seals below it hold through it.
 
+*(Cycle 0.7.4, TM-313: `CivilDate`, `CivilTime`, `CivilDateTime`, `Weekday` and `Month` are `Copy`, so a `Vec` holds them. A copy of
+a date that is real is a date that is real: the seals are on writing a field.)*
+
 **Rule C-9 (TM-029) — `CivilTime` admits `hour ∈ [0,23]`, `minute ∈ [0,59]`,
 `second ∈ [0,59]`, `nanos ∈ [0, 999 999 999]`.** Hour 24 is refused —
 ISO 8601 permits `24:00:00` as an end-of-day marker, and accepting it would
 mean two spellings of one instant, which the ecosystem's blueprint rule refuses.
 Parsing accepts it and normalises to `00:00:00` of the next day, with the fact
-recorded on the `Parsed` record exactly as `:60` is (M-13).
+recorded on the `Parsed` record exactly as `:60` is (M-13). *(Cycle 0.7.4: where the text has no
+date there is no next day to go to. `civil` is then 00:00:00 with `has_date` false, and
+`folded_hour24` is what says that it is the end of a day and not its start.)*
 
 ---
 

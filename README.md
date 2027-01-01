@@ -25,7 +25,8 @@ answer on every machine.
 > the purity boundary's instruments, the system zone, the adoption of
 > compiler `7e91730` and the double — and cycle 0.4, formatting and parsing,
 > is in progress: three adoptions of newer compilers are done, the last of
-> compiler `374cc0bb` on 2026-12-31, and the layout type is next**, as cycle
+> compiler `374cc0bb`, and so are the layout type, the printer and the
+> parsers**, as cycle
 > 0.2, instants and timestamps, CLOSED on 2026-10-02
 > ([`meta/roadmap/done/0.2/`](meta/roadmap/done/0.2/README.md)), and cycle
 > 0.1, the civil calendar, on 2026-09-26 ([`meta/roadmap/done/0.1/`](meta/roadmap/done/0.1/README.md))
@@ -58,8 +59,17 @@ answer on every machine.
 > none does, never UTC. Since cycle 0.3.3 it has a double, in `tests/`: a
 > clock-dependent function written against the seam the double plugs into
 > runs against the machine in a program and against readings a test sets.
-> Zones and formats are still
-> placeholders, each replaced by the cycle
+> Since cycle 0.4.0 `src/fmt/` holds the layout type: a date's written form as
+> a value built part by part in code, never read from a pattern string. Since
+> cycle 0.4.1 it writes dates and times: by a layout, or in RFC 3339, the ISO
+> 8601 date, time, week-date and ordinal-date forms, an email's date, an
+> HTTP date and Unix seconds, each into a buffer the caller hands it, and each
+> refusing what its format has no spelling for. Since cycle 0.4.2 it reads the
+> same formats back, and by a layout: a text that is not in the format is
+> refused, and the caller is told at which byte and what was expected there.
+> Since cycle 0.4.3 every full run writes and reads back each date of a generated
+> list by every format, and since cycle 0.4.4 reads the standards' own examples.
+> Zones are still a placeholder, replaced by the cycle
 > [`meta/roadmap/ROADMAP.md`](meta/roadmap/ROADMAP.md) names. The specification
 > set is in [`meta/specs/`](meta/specs/) and the plan in
 > [`meta/roadmap/`](meta/roadmap/), written the way the compiler's are — specs
@@ -85,7 +95,10 @@ answer on every machine.
 > early ecosystem audit's E2-10; and until cycle 0.3.4, the close, that
 > cycle 0.3 was in progress, its first five subcycles done; and until cycle
 > 0.4.0a, that cycle 0.4 was next; and until 2026-12-31, that the pin was
-> `2e1cb4a`, which three later moves had left behind.)*
+> `2e1cb4a`, which three later moves had left behind; and until cycle 0.4.0,
+> that the layout type was next and formats a placeholder; and until cycle 0.4.1,
+> that nothing formatted with a layout; and until cycle 0.4.2, that nothing
+> read a date back.)*
 
 ---
 
@@ -165,9 +178,9 @@ a private one that is raised costs the arm)*, so the number is an API decision, 
 `ntime`'s is three. **The whole bill is larger**, because the language also
 charges an arm for each kind of trap the imported code can reach — a division,
 an overflow, an index, a loop's measure, a length's limit — on top of a floor
-every program owes: measured at compiler `c970483`, a program importing only
+every program owes: measured at compiler `374cc0bb`, a program importing only
 the calendar owes **11** <!-- [[sweep: arms_cal=11]] --> arms, and one importing
-the whole library **13** <!-- [[sweep: arms_lib=13]] -->. The table is
+the whole library **14** <!-- [[sweep: arms_lib=14]] -->. The table is
 `meta/specs/SAFETY.md` S-4, generated and checked against the compiler on
 every run — and since the close's second half the two numbers here are held to
 it too, so a bill that moves turns this page's run red (TM-205). *(Until cycle 0.1.5 this paragraph said importing
@@ -179,9 +192,9 @@ and not the bill.)*
 ## What it will provide
 
 The **calendar** row exists since cycle 0.1, **instants** and the `Duration`
-half of **spans** since cycle 0.2, and **host** since cycle 0.3; `Period`,
-**zones**, **formatting** and **parsing** are later cycles of
-[`meta/roadmap/ROADMAP.md`](meta/roadmap/ROADMAP.md). *(It said "every other
+half of **spans** since cycle 0.2, **host** since cycle 0.3, **formatting**
+since cycle 0.4.1 and **parsing** since 0.4.2; `Period` and **zones** are
+later cycles of [`meta/roadmap/ROADMAP.md`](meta/roadmap/ROADMAP.md). *(It said "every other
 row is a later cycle" until cycle 0.3.3 — the documents audit's TA-2.)*
 
 | Layer | Contents |
@@ -191,7 +204,7 @@ row is a later cycle" until cycle 0.3.3 — the documents audit's TA-2.)*
 | **spans** | the prelude's `Duration` for exact nanosecond spans, and `Period` for calendar spans, with the conversion rules stated |
 | **zones** | the compiled-in IANA database, offset lookup, DST transitions, and explicit answers for ambiguous and nonexistent local times |
 | **formatting** | RFC 3339, ISO 8601 (date, time, week date, ordinal date), RFC 5322, HTTP-date — as named functions, plus a **typed** layout for custom formats. There is no format-specifier language |
-| **parsing** | the same formats in reverse, with a stated leniency policy and a round trip that is a fixed point |
+| **parsing** | the same formats in reverse, and a typed layout in reverse: strict, with one lenient function that lists what it lets pass, and a failure that says at which byte and what was expected. The round trip is a fixed point: what is written reads back as what it was, checked over 1.1 million trips and 200 000 random layouts on every full run |
 | **host** | the one impure module: the realtime and boot clocks through `clock_gettime` and the monotonic one through the floor's `mono_now()` (`meta/specs/HOST.md` H-5), each clock's resolution through `clock_getres`, and the system-zone discovery a program has to ask for — and, in `tests/`, its double *(this row said "`clock_gettime` for the three clocks" until cycle 0.3.3 — the documents audit's TA-2)* |
 
 ---

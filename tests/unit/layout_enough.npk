@@ -1,0 +1,201 @@
+// expect-exit: 0
+//
+// A LAYOUT SAYS A WHOLE DATE, A WHOLE TIME, BOTH OR NEITHER, AND NEVER A PART OF
+// ONE, OR NO TEXT IS READ BY IT (cycle 0.4.2; `FORMAT_MODEL.md` F-7, TM-285).
+//
+// EACH EXIT NAMES WHAT WENT WRONG. What should have been answered is written by
+// hand, set by set:
+//
+//     10  refused: a whole date
+//     11  refused: a whole time
+//     12  refused: Unix seconds, with any other part
+//     13  refused: no date and no time, or an offset beside one
+//     20  let through: less than a date
+//     21  let through: less than a time
+//     22  let through: a zone's name, or the shortest fraction
+//     96  a layout was not released (`WildLeak`)
+mod:layout_enough;
+
+use "../../src/lib.npk".*;
+
+// What fills a set of fewer than six: an offset, which is no part of a date or a
+// time and may stand by any.
+fixed FmtPart:PAD = FmtPart.OffsetColon;
+
+func:reads = bool(FmtPart:a, FmtPart:b, FmtPart:c, FmtPart:d, FmtPart:e,
+                  FmtPart:f) never fails {
+    Layout:l = raw layout_new();
+    drop layout_push(@l, a);
+    drop layout_push(@l, b);
+    drop layout_push(@l, c);
+    drop layout_push(@l, d);
+    drop layout_push(@l, e);
+    drop layout_push(@l, f);
+    bool:answer = raw layout_validate(@l);
+    drop layout_free(move(l));
+    pass answer;
+};
+
+func:main = int32(cstring[]:_~argv) {
+    // a whole date
+    if (!(raw reads(FmtPart.Year4, FmtPart.Month2, FmtPart.Day2, PAD, PAD, PAD))) { exit 10i32; }
+    if (!(raw reads(FmtPart.YearExpanded, FmtPart.MonthName, FmtPart.DaySpace2,
+              PAD, PAD, PAD))) { exit 10i32; }
+    if (!(raw reads(FmtPart.Year4, FmtPart.MonthAbbr, FmtPart.Day2, PAD, PAD, PAD))) { exit 10i32; }
+    if (!(raw reads(FmtPart.Year4, FmtPart.DayOfYear3, PAD, PAD, PAD, PAD))) { exit 10i32; }
+    if (!(raw reads(FmtPart.YearExpanded, FmtPart.DayOfYear3, PAD, PAD, PAD, PAD))) { exit 10i32; }
+    if (!(raw reads(FmtPart.IsoWeekYear4, FmtPart.IsoWeek2, FmtPart.WeekdayIsoNum,
+              PAD, PAD, PAD))) { exit 10i32; }
+    if (!(raw reads(FmtPart.IsoWeekYear4, FmtPart.IsoWeek2, FmtPart.WeekdayName,
+              PAD, PAD, PAD))) { exit 10i32; }
+    if (!(raw reads(FmtPart.IsoWeekYear4, FmtPart.IsoWeek2, FmtPart.WeekdayAbbr,
+              PAD, PAD, PAD))) { exit 10i32; }
+    if (!(raw reads(FmtPart.Year4, FmtPart.YearShort2, FmtPart.Month2,
+              FmtPart.Day2, FmtPart.WeekdayAbbr, FmtPart.DayOfYear3))) { exit 10i32; }
+    if (!(raw reads(FmtPart.Year4, FmtPart.IsoWeekYear4, FmtPart.IsoWeek2,
+              FmtPart.WeekdayIsoNum, PAD, PAD))) { exit 10i32; }
+    // a whole time
+    if (!(raw reads(FmtPart.Hour24_2, PAD, PAD, PAD, PAD, PAD))) { exit 11i32; }
+    if (!(raw reads(FmtPart.Hour24_2, FmtPart.Minute2, PAD, PAD, PAD, PAD))) { exit 11i32; }
+    if (!(raw reads(FmtPart.Hour24_2, FmtPart.Minute2, FmtPart.Second2,
+              PAD, PAD, PAD))) { exit 11i32; }
+    if (!(raw reads(FmtPart.Hour24_2, FmtPart.Minute2, FmtPart.Second2,
+              FmtPart.Nanos3, PAD, PAD))) { exit 11i32; }
+    if (!(raw reads(FmtPart.Hour24_2, FmtPart.Minute2, FmtPart.Second2,
+              FmtPart.Nanos6, PAD, PAD))) { exit 11i32; }
+    if (!(raw reads(FmtPart.Hour24_2, FmtPart.Minute2, FmtPart.Second2,
+              FmtPart.Nanos9, PAD, PAD))) { exit 11i32; }
+    if (!(raw reads(FmtPart.Hour24_2, FmtPart.Minute2, FmtPart.Second2,
+              FmtPart.Nanos3, FmtPart.Nanos9, PAD))) { exit 11i32; }
+    if (!(raw reads(FmtPart.Hour12_2, FmtPart.AmPm, PAD, PAD, PAD, PAD))) { exit 11i32; }
+    if (!(raw reads(FmtPart.Hour12_2, FmtPart.AmPm, FmtPart.Minute2,
+              PAD, PAD, PAD))) { exit 11i32; }
+    if (!(raw reads(FmtPart.Hour24_2, FmtPart.Hour12_2, FmtPart.AmPm,
+              FmtPart.Minute2, FmtPart.Second2, PAD))) { exit 11i32; }
+    if (!(raw reads(FmtPart.Hour24_2, FmtPart.AmPm, PAD, PAD, PAD, PAD))) { exit 11i32; }
+    // Unix seconds, with any other part
+    if (!(raw reads(FmtPart.UnixSecs, PAD, PAD, PAD, PAD, PAD))) { exit 12i32; }
+    if (!(raw reads(FmtPart.UnixSecs, FmtPart.OffsetColon, FmtPart.YearShort2,
+              PAD, PAD, PAD))) { exit 12i32; }
+    if (!(raw reads(FmtPart.UnixSecs, FmtPart.OffsetColon, FmtPart.Month2,
+              PAD, PAD, PAD))) { exit 12i32; }
+    if (!(raw reads(FmtPart.UnixSecs, FmtPart.OffsetColon, FmtPart.MonthName,
+              PAD, PAD, PAD))) { exit 12i32; }
+    if (!(raw reads(FmtPart.UnixSecs, FmtPart.OffsetColon, FmtPart.Day2,
+              PAD, PAD, PAD))) { exit 12i32; }
+    if (!(raw reads(FmtPart.UnixSecs, FmtPart.OffsetColon, FmtPart.WeekdayName,
+              PAD, PAD, PAD))) { exit 12i32; }
+    if (!(raw reads(FmtPart.UnixSecs, FmtPart.OffsetColon, FmtPart.DayOfYear3,
+              PAD, PAD, PAD))) { exit 12i32; }
+    if (!(raw reads(FmtPart.UnixSecs, FmtPart.OffsetColon, FmtPart.IsoWeekYear4,
+              PAD, PAD, PAD))) { exit 12i32; }
+    if (!(raw reads(FmtPart.UnixSecs, FmtPart.OffsetColon, FmtPart.IsoWeek2,
+              PAD, PAD, PAD))) { exit 12i32; }
+    if (!(raw reads(FmtPart.UnixSecs, FmtPart.OffsetColon, FmtPart.Hour12_2,
+              PAD, PAD, PAD))) { exit 12i32; }
+    if (!(raw reads(FmtPart.UnixSecs, FmtPart.OffsetColon, FmtPart.AmPm,
+              PAD, PAD, PAD))) { exit 12i32; }
+    if (!(raw reads(FmtPart.UnixSecs, FmtPart.OffsetColon, FmtPart.Minute2,
+              PAD, PAD, PAD))) { exit 12i32; }
+    if (!(raw reads(FmtPart.UnixSecs, FmtPart.OffsetColon, FmtPart.Second2,
+              PAD, PAD, PAD))) { exit 12i32; }
+    if (!(raw reads(FmtPart.UnixSecs, FmtPart.OffsetColon, FmtPart.Nanos3,
+              PAD, PAD, PAD))) { exit 12i32; }
+    if (!(raw reads(FmtPart.UnixSecs, FmtPart.OffsetColon, FmtPart.Nanos6,
+              PAD, PAD, PAD))) { exit 12i32; }
+    if (!(raw reads(FmtPart.UnixSecs, FmtPart.OffsetColon, FmtPart.Nanos9,
+              PAD, PAD, PAD))) { exit 12i32; }
+    if (!(raw reads(FmtPart.UnixSecs, FmtPart.OffsetColon, FmtPart.OffsetColon,
+              PAD, PAD, PAD))) { exit 12i32; }
+    // no date and no time, or an offset beside one
+    if (!(raw reads(FmtPart.OffsetColon, PAD, PAD, PAD, PAD, PAD))) { exit 13i32; }
+    if (!(raw reads(FmtPart.OffsetCompact, PAD, PAD, PAD, PAD, PAD))) { exit 13i32; }
+    if (!(raw reads(FmtPart.OffsetOrZ, PAD, PAD, PAD, PAD, PAD))) { exit 13i32; }
+    if (!(raw reads(FmtPart.Year4, FmtPart.Month2, FmtPart.Day2,
+              FmtPart.OffsetCompact, PAD, PAD))) { exit 13i32; }
+    if (!(raw reads(FmtPart.Hour24_2, FmtPart.Minute2, FmtPart.OffsetCompact,
+              PAD, PAD, PAD))) { exit 13i32; }
+    if (!(raw reads(FmtPart.Year4, FmtPart.DayOfYear3, FmtPart.Hour24_2,
+              FmtPart.Hour12_2, FmtPart.AmPm, FmtPart.OffsetOrZ))) { exit 13i32; }
+    // less than a date
+    if (raw reads(FmtPart.Year4, PAD, PAD, PAD, PAD, PAD)) { exit 20i32; }
+    if (raw reads(FmtPart.YearExpanded, PAD, PAD, PAD, PAD, PAD)) { exit 20i32; }
+    if (raw reads(FmtPart.YearShort2, PAD, PAD, PAD, PAD, PAD)) { exit 20i32; }
+    if (raw reads(FmtPart.Month2, PAD, PAD, PAD, PAD, PAD)) { exit 20i32; }
+    if (raw reads(FmtPart.MonthAbbr, PAD, PAD, PAD, PAD, PAD)) { exit 20i32; }
+    if (raw reads(FmtPart.Day2, PAD, PAD, PAD, PAD, PAD)) { exit 20i32; }
+    if (raw reads(FmtPart.DaySpace2, PAD, PAD, PAD, PAD, PAD)) { exit 20i32; }
+    if (raw reads(FmtPart.WeekdayName, PAD, PAD, PAD, PAD, PAD)) { exit 20i32; }
+    if (raw reads(FmtPart.WeekdayAbbr, PAD, PAD, PAD, PAD, PAD)) { exit 20i32; }
+    if (raw reads(FmtPart.WeekdayIsoNum, PAD, PAD, PAD, PAD, PAD)) { exit 20i32; }
+    if (raw reads(FmtPart.DayOfYear3, PAD, PAD, PAD, PAD, PAD)) { exit 20i32; }
+    if (raw reads(FmtPart.IsoWeekYear4, PAD, PAD, PAD, PAD, PAD)) { exit 20i32; }
+    if (raw reads(FmtPart.IsoWeek2, PAD, PAD, PAD, PAD, PAD)) { exit 20i32; }
+    if (raw reads(FmtPart.Year4, FmtPart.Month2, PAD, PAD, PAD, PAD)) { exit 20i32; }
+    if (raw reads(FmtPart.Year4, FmtPart.Day2, PAD, PAD, PAD, PAD)) { exit 20i32; }
+    if (raw reads(FmtPart.Month2, FmtPart.Day2, PAD, PAD, PAD, PAD)) { exit 20i32; }
+    if (raw reads(FmtPart.YearShort2, FmtPart.Month2, FmtPart.Day2, PAD, PAD, PAD)) { exit 20i32; }
+    if (raw reads(FmtPart.YearShort2, FmtPart.DayOfYear3, PAD, PAD, PAD, PAD)) { exit 20i32; }
+    if (raw reads(FmtPart.IsoWeekYear4, FmtPart.IsoWeek2, PAD, PAD, PAD, PAD)) { exit 20i32; }
+    if (raw reads(FmtPart.IsoWeekYear4, FmtPart.WeekdayIsoNum, PAD, PAD, PAD, PAD)) { exit 20i32; }
+    if (raw reads(FmtPart.IsoWeek2, FmtPart.WeekdayIsoNum, PAD, PAD, PAD, PAD)) { exit 20i32; }
+    if (raw reads(FmtPart.Year4, FmtPart.IsoWeek2, FmtPart.WeekdayIsoNum,
+              PAD, PAD, PAD)) { exit 20i32; }
+    if (raw reads(FmtPart.IsoWeekYear4, FmtPart.Month2, FmtPart.Day2,
+              PAD, PAD, PAD)) { exit 20i32; }
+    if (raw reads(FmtPart.IsoWeekYear4, FmtPart.DayOfYear3, PAD, PAD, PAD, PAD)) { exit 20i32; }
+    if (raw reads(FmtPart.Year4, FmtPart.WeekdayName, PAD, PAD, PAD, PAD)) { exit 20i32; }
+    if (raw reads(FmtPart.Month2, FmtPart.Day2, FmtPart.Hour24_2,
+              FmtPart.Minute2, PAD, PAD)) { exit 20i32; }
+    // less than a time
+    if (raw reads(FmtPart.Hour12_2, PAD, PAD, PAD, PAD, PAD)) { exit 21i32; }
+    if (raw reads(FmtPart.AmPm, PAD, PAD, PAD, PAD, PAD)) { exit 21i32; }
+    if (raw reads(FmtPart.Minute2, PAD, PAD, PAD, PAD, PAD)) { exit 21i32; }
+    if (raw reads(FmtPart.Second2, PAD, PAD, PAD, PAD, PAD)) { exit 21i32; }
+    if (raw reads(FmtPart.Nanos3, PAD, PAD, PAD, PAD, PAD)) { exit 21i32; }
+    if (raw reads(FmtPart.Nanos6, PAD, PAD, PAD, PAD, PAD)) { exit 21i32; }
+    if (raw reads(FmtPart.Nanos9, PAD, PAD, PAD, PAD, PAD)) { exit 21i32; }
+    if (raw reads(FmtPart.Hour12_2, FmtPart.Minute2, PAD, PAD, PAD, PAD)) { exit 21i32; }
+    if (raw reads(FmtPart.AmPm, FmtPart.Minute2, PAD, PAD, PAD, PAD)) { exit 21i32; }
+    if (raw reads(FmtPart.Minute2, FmtPart.Second2, PAD, PAD, PAD, PAD)) { exit 21i32; }
+    if (raw reads(FmtPart.Hour24_2, FmtPart.Second2, PAD, PAD, PAD, PAD)) { exit 21i32; }
+    if (raw reads(FmtPart.Hour12_2, FmtPart.AmPm, FmtPart.Second2, PAD, PAD, PAD)) { exit 21i32; }
+    if (raw reads(FmtPart.Hour24_2, FmtPart.Nanos3, PAD, PAD, PAD, PAD)) { exit 21i32; }
+    if (raw reads(FmtPart.Hour24_2, FmtPart.Minute2, FmtPart.Nanos9, PAD, PAD, PAD)) { exit 21i32; }
+    if (raw reads(FmtPart.Hour24_2, FmtPart.Nanos6, FmtPart.Minute2, PAD, PAD, PAD)) { exit 21i32; }
+    if (raw reads(FmtPart.Year4, FmtPart.Month2, FmtPart.Day2,
+              FmtPart.Minute2, PAD, PAD)) { exit 21i32; }
+    if (raw reads(FmtPart.Year4, FmtPart.Month2, FmtPart.Day2,
+              FmtPart.Hour12_2, PAD, PAD)) { exit 21i32; }
+    // a zone's name, or the shortest fraction
+    if (raw reads(FmtPart.ZoneAbbr, PAD, PAD, PAD, PAD, PAD)) { exit 22i32; }
+    if (raw reads(FmtPart.ZoneName, PAD, PAD, PAD, PAD, PAD)) { exit 22i32; }
+    if (raw reads(FmtPart.Year4, FmtPart.Month2, FmtPart.Day2,
+              FmtPart.ZoneAbbr, PAD, PAD)) { exit 22i32; }
+    if (raw reads(FmtPart.UnixSecs, FmtPart.OffsetColon, FmtPart.ZoneName,
+              PAD, PAD, PAD)) { exit 22i32; }
+    if (raw reads(FmtPart.Hour24_2, FmtPart.Minute2, FmtPart.Second2,
+              FmtPart.NanosAuto, PAD, PAD)) { exit 22i32; }
+    exit 0i32;
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)        { exit 87i32; },
+        (ETimeParse)        { exit 86i32; },
+        (HeapBadRequest)    { exit 91i32; },
+        (HeapOom)           { exit 92i32; },
+        (IntOverflow)       { exit 93i32; },
+        (OutOfBounds)       { exit 94i32; },
+        (Unreachable)       { exit 95i32; },
+        (WildLeak)          { exit 96i32; },
+        (DivByZero)         { exit 97i32; },
+        (DivOverflow)       { exit 98i32; },
+        (StackExhausted)    { exit 106i32; },
+        (MachineFault)      { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (LimitViolated)     { exit 109i32; },
+        (*)                 { exit 99i32; }
+    }
+    exit 9i32;
+};

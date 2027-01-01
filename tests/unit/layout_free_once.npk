@@ -1,0 +1,46 @@
+// expect-exit: 0
+//
+// ONE FREE RELEASES A LAYOUT (cycle 0.4.0, TM-276). `layout_free` takes the
+// layout by `move`; after it the name is spent, and nothing here uses it again.
+//
+//     10  the layout was refused before its free
+//     96  the free released nothing (`WildLeak`): the runtime counts the block as
+//         live at the exit. Seen, both legs, on a `layout_free` with its one
+//         `vec_free` removed.
+//
+// IT IS THE CONTROL for `../probe/probe23d_layout_freed_twice_refused.npk` and
+// `../probe/probe23e_layout_used_after_free_refused.npk`: the same calls in an
+// order the compiler takes.
+mod:layout_free_once;
+
+use "../../src/lib.npk".*;
+
+func:main = int32(cstring[]:_~argv) {
+    Layout:a = raw layout_new();
+    drop layout_push(@a, FmtPart.Year4);
+    drop layout_push(@a, FmtPart.DayOfYear3);
+    if (!(raw layout_validate(@a))) { exit 10i32; }
+    drop layout_free(move(a));
+    exit 0i32;
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)        { exit 87i32; },
+        (ETimeParse)        { exit 86i32; },
+        (HeapBadRequest)    { exit 91i32; },
+        (HeapOom)           { exit 92i32; },
+        (IntOverflow)       { exit 93i32; },
+        (OutOfBounds)       { exit 94i32; },
+        (Unreachable)       { exit 95i32; },
+        (WildLeak)          { exit 96i32; },
+        (DivByZero)         { exit 97i32; },
+        (DivOverflow)       { exit 98i32; },
+        (StackExhausted)    { exit 106i32; },
+        (MachineFault)      { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (LimitViolated)     { exit 109i32; },
+        (*)                 { exit 99i32; }
+    }
+    exit 9i32;
+};

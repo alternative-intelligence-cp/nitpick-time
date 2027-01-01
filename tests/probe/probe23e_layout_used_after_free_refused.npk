@@ -1,0 +1,49 @@
+// expect-error: NITPICK-MOVE-001
+// expect-error: NITPICK-MOVE-001
+//
+// PROBE 23e -- A LAYOUT IS NOT USED AFTER ITS FREE (cycle 0.4.0, TM-276).
+//
+// ASKS: may a consumer add a part to a layout it has freed, or ask that layout
+// whether it can parse?
+//
+// MATTERS BECAUSE the parts' block is gone. Each use is refused where it is
+// written, one code a site, as `probe23d`'s second free is. THE REFUSAL IS THE
+// ASSERTION (B-7), and no such program runs.
+//
+// THE CONTROL is `../unit/layout_free_once.npk`, which does both before its one
+// free, compiles, and exits 0.
+mod:probe23e_layout_used_after_free_refused;
+
+use "../../src/lib.npk".*;
+
+func:main = int32(cstring[]:_~argv) {
+    Layout:a = raw layout_new();
+    drop layout_push(@a, FmtPart.Year4);
+    drop layout_free(move(a));
+    drop layout_push(@a, FmtPart.Month2);
+    bool:answer = raw layout_validate(@a);
+    exit 0i32;
+};
+
+// The umbrella's whole bill, so no stray `NITPICK-REACH-002` can join the
+// refusal (`SAFETY.md` S-6b, constraint 3).
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)        { exit 87i32; },
+        (ETimeParse)        { exit 86i32; },
+        (HeapBadRequest)    { exit 91i32; },
+        (HeapOom)           { exit 92i32; },
+        (IntOverflow)       { exit 93i32; },
+        (OutOfBounds)       { exit 94i32; },
+        (Unreachable)       { exit 95i32; },
+        (WildLeak)          { exit 96i32; },
+        (DivByZero)         { exit 97i32; },
+        (DivOverflow)       { exit 98i32; },
+        (StackExhausted)    { exit 106i32; },
+        (MachineFault)      { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (LimitViolated)     { exit 109i32; },
+        (*)                 { exit 99i32; }
+    }
+    exit 9i32;
+};

@@ -19,7 +19,22 @@ compiler `2e1cb4a`, DONE (2026-10-22), and 0.4.0, the layout type, next — its
 `84f79d41`, DONE (2026-12-17) in between: its §1 is re-measured at that pin
 first, over this tree)* *(and 0.4.0c, the adoption of compiler `374cc0bb`, DONE
 (2026-12-31): no code moved, 154 units green at both pins, CI pinned; 0.4.0's §1
-is re-measured there.)*.
+is re-measured there.)* *(and 0.4.0, the layout type, DONE (2026-12-31):
+`check_no_format_string` live (TM-271), then `FmtPart`, `Layout` and its five
+functions (TM-272 … TM-276), 162 units green at `374cc0bb`.)* *(and 0.4.1, the
+printer, DONE (2027-01-01): `format_with`, `format_with_offset` and the eleven
+named formats (TM-277 … TM-281), 166 units. A refused call writes nothing to the
+sink, and no emitter allocates but by growing a `Bytes`: `check_emitters_allocate_nothing`
+reads that in the library's emission.)* *(and 0.4.2, the parsers, DONE (2027-01-01):
+twelve for the named formats, `parse_with` and `parse_with_prefix` for a layout
+(TM-282 … TM-286), 172 units. `ETimeParse` is declared, so the umbrella owes 14 arms.)* *(and
+0.4.3, the round trip, and 0.4.4, the standards' examples, DONE (2027-01-01): cycle
+0.4's gate is live, two sweeps and a unit (TM-287), and 43 examples of RFC 3339, RFC
+5322, RFC 9110 and ISO 8601 read as their documents say (TM-288), 176 units; no library
+code moved. 0.4.5, the close, is next, and is management's.
+Since 2027-01-01 the cycle's steps are all made on one branch, `team/time-0.4.0`,
+and reviewed at its end; what waits for that review is `meta/roadmap/0.4/README.md`'s
+"For the last gate".)*.
 Cycle 0.2 CLOSED (2026-10-02), archived at `meta/roadmap/done/0.2/` — instants and timestamps:
 `Instant` and its two clocks, `Timestamp` and its one constructor, the
 conversions to and from the civil scale in UTC with their exhaustive gate on
@@ -211,8 +226,8 @@ descriptor an `OwnedFd` closed by its drop on every path — or `NotFound`,
 0.5's and 0.6's, so the lookup is the caller's, `zone_by_name` at 0.6, which
 refuses a rule string and the empty `TZ` as names no table holds; `host`
 imports nothing from `zone` and raises nothing, and still owes **11** arms,
-the umbrella **13**, re-exporting 84 <!-- [[sweep: lib_reexports=84]] -->
-names (TM-256). **Its tests make their own machine** (TM-255, `TESTING.md`
+the umbrella **13** then, re-exporting 123 <!-- [[sweep: lib_reexports=123]] -->
+names since cycle 0.4.2's nineteen for the parsers, 104 since 0.4.1's thirteen for the printer, 91 since 0.4.0's seven for the layout type, 84 until then (TM-256). **Its tests make their own machine** (TM-255, `TESTING.md`
 V-1m): `tests/unit/system_zone_etc.npk` enters a user and a mount namespace of
 its own and mounts an empty `tmpfs` over `/etc`, by its own syscalls, and asks
 thirty machines in one run — none of the three, a dangling link, a regular
@@ -467,8 +482,8 @@ could not see**: exit 14 read only a `Monotonic` clock — tag 0, the vacant
 value — so an `instant_add` that hard-coded `Monotonic` passed it; a `Boottime`
 reading goes through `instant_add` and through the `Vec` now, and every exit
 of the unit has been seen red on a mutant. `span` owes **11**
-<!-- [[sweep: arms_span=11]] --> arms and the umbrella **13**
-<!-- [[sweep: arms_lib=13]] --> still — no new identity — and the umbrella
+<!-- [[sweep: arms_span=11]] --> arms and the umbrella **14**
+<!-- [[sweep: arms_lib=14]] -->, 13 until cycle 0.4.2 — no new identity here — and the umbrella
 re-exports 66 names. A full invocation is
 **122 units green** at pin `5fbaf4a`.
 
@@ -545,8 +560,8 @@ each to the module `SAFETY.md` S-4 names for it (TM-203); S-22 names its one
 exemption, `bytes_view`, whose lifetime is S-18e's, and its check is cycle
 0.2.3's (TM-204); and `VERIFICATION.md` no longer says every index traps. Every
 arm bill a page writes is tagged and held to the generated one — the calendar
-costs 11 <!-- [[sweep: arms_cal=11]] --> and the umbrella 13
-<!-- [[sweep: arms_lib=13]] --> (TM-205); the two whole-tree scanners read the
+costs 11 <!-- [[sweep: arms_cal=11]] --> and the umbrella 14
+<!-- [[sweep: arms_lib=14]] --> (TM-205), 13 until cycle 0.4.2; the two whole-tree scanners read the
 same under either decoding (TM-206); and `CALENDAR.md` C-12's totality is
 asserted at its edges by `tests/unit/civil_total_edges.npk`, seen red on an
 `int32` mutant and on nothing else. The self-check plants 44 tree-check
@@ -902,8 +917,8 @@ here; "eight faults" was printed on every run for three cycles and only the
 cycle Gate had it right — C3.)*
 Before it, three of the harness's checks had been commissioned by hand and that
 was three checks, not a runner. Then: the `parse`, `check`, `golden` and `sweep`
-stages; `--quick`; and nine live tree checks — **nineteen today**
-<!-- [[sweep: family_live=19]] -->: plus
+stages; `--quick`; and nine live tree checks — **twenty-one today**
+<!-- [[sweep: family_live=21]] -->: plus
 `check_exemptions_live` (0.0.5, TM-137), `check_denominators` and
 `run_defect_corpus` (0.0.6, TM-141/TM-142), `check_expect_headers`, which
 existed all along and **was never in the count** — the row `TESTING.md` V-14c's
@@ -911,13 +926,16 @@ existed all along and **was never in the count** — the row `TESTING.md` V-14c'
 not closing — `check_literal_divisors` (0.1.1, TM-163), and
 `check_check_registry`, `check_no_view_returns` and `check_int128_sites` (0.2.3a,
 TM-227, TM-228, TM-230), and `check_call_edges` and `check_wide_types`, which
-read the library's emission (0.3.1, TM-250, TM-251). *(It was FOURTEEN
+read the library's emission (0.3.1, TM-250, TM-251), and
+`check_no_format_string` (0.4.0, TM-271), and
+`check_emitters_allocate_nothing`, which reads the emission too (0.4.1, TM-280). *(It was FOURTEEN
 from cycle 0.1.0 to 0.1.0b — `check_civil_literal` joined — while this sentence
 said thirteen; it was thirteen again after 0.1.0c retired that check (TM-158);
-and it was fourteen from 0.1.1 to 0.2.3a, and seventeen from 0.2.3a to 0.3.1.
-Re-derived from the run rather than carried: the `[5/9]` line reads `14 live`
-— `checks.LIVE`'s thirteen and `check_failsafe_arms` — and `run.py` drives
-the other five outside step 5, two of them over the library's emission at
+it was fourteen from 0.1.1 to 0.2.3a, seventeen from 0.2.3a to 0.3.1, and
+nineteen from 0.3.1 to 0.4.0, and twenty from 0.4.0 to 0.4.1.
+Re-derived from the run rather than carried: the `[5/9]` line reads `15 live`
+— `checks.LIVE`'s fourteen and `check_failsafe_arms` — and `run.py` drives
+the other six outside step 5, three of them over the library's emission at
 step 7.)*
 
 ## Before starting a session here
@@ -971,10 +989,12 @@ what to do when a cross-stream gate is not ready yet.
   to and from.
 - **There is no format string** (TM-009, TM-023). No `strftime`, no
   `layout_from_pattern`. A layout is a typed value, and
-  `check_no_format_string` makes adding one a red run **from cycle 0.4, when it
-  goes live** — until then it is a `PENDING` name, and a format-string function
-  added today would leave the run green (`TESTING.md` V-1a; the cycle audit's
-  C8, at 0.1.5's second half).
+  `check_no_format_string` makes adding one a red run **since cycle 0.4.0**: a
+  function of `src/` outside `src/host/` copies a text parameter or measures
+  it, and does nothing else with it, but a parser, which reads its `src` and
+  writes nothing (TM-271 and TM-286, which name the shapes it does not
+  see, a copy read back and a text inside a `Bytes` or a struct among them). *(It was a `PENDING` name until
+  then, and nothing enforced the rule: the cycle audit's C8.)*
 - **No dependencies** (TM-027). Not the compiler's `src/`, not its `lib/`, not
   `nitpick-parse`, not `/usr/share/zoneinfo`.
 - **Never work around a compiler defect.** Record the reproduction, stop, and

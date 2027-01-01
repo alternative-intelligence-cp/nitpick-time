@@ -1,0 +1,784 @@
+rfc3339 [2026-09-03T14:05:00.123Z]
+    +002026-09-03 14:05:00.123000000 date time offset 0 unknown, 24 read
+rfc3339 [1985-04-12t23:20:50.52z]
+    +001985-04-12 23:20:50.520000000 date time offset 0 unknown, 23 read
+rfc3339 [1996-12-19T16:39:57-08:00]
+    +001996-12-19 16:39:57.000000000 date time offset -28800, 25 read
+rfc3339 [0000-01-01T00:00:00Z]
+    +000000-01-01 00:00:00.000000000 date time offset 0 unknown, 20 read
+rfc3339 [9999-12-31T23:59:59.999999999+18:00]
+    +009999-12-31 23:59:59.999999999 date time offset 64800, 35 read
+rfc3339 [9999-12-31T23:59:59-18:00]
+    +009999-12-31 23:59:59.000000000 date time offset -64800, 25 read
+rfc3339 [2026-09-03T14:05:00+00:00]
+    +002026-09-03 14:05:00.000000000 date time offset 0, 25 read
+rfc3339 [2026-09-03T14:05:00-00:00]
+    +002026-09-03 14:05:00.000000000 date time offset 0 unknown, 25 read
+rfc3339 [1990-12-31T23:59:60Z]
+    +001990-12-31 23:59:59.000000000 date time offset 0 unknown leap, 20 read
+rfc3339 [1990-12-31T15:59:60.5-08:00]
+    +001990-12-31 15:59:59.500000000 date time offset -28800 leap, 27 read
+rfc3339 [2000-02-29T00:00:00.000000001Z]
+    +002000-02-29 00:00:00.000000001 date time offset 0 unknown, 30 read
+rfc3339 [2026-09-03T14:05:00.1Z]
+    +002026-09-03 14:05:00.100000000 date time offset 0 unknown, 22 read
+rfc3339 [2026-09-03T14:05:00.1234567890000Z]
+    +002026-09-03 14:05:00.123456789 date time offset 0 unknown, 34 read
+rfc3339 [2026-09-03T14:05:00.1234567891Z]
+    at 29, Value
+rfc3339 [2026-09-03T14:05:00.0000000000Z]
+    +002026-09-03 14:05:00.000000000 date time offset 0 unknown, 31 read
+rfc3339 [2026-09-03T14:05:00.00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000Z]
+    +002026-09-03 14:05:00.000000000 date time offset 0 unknown, 128 read
+rfc3339 [2026-09-03T14:05:00.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000Z]
+    at 128, EndOfInput
+rfc3339 []
+    at 0, Digit
+rfc3339 [2]
+    at 1, Digit
+rfc3339 [2026]
+    at 4, Separator
+rfc3339 [2026-]
+    at 5, Digit
+rfc3339 [2026-0]
+    at 6, Digit
+rfc3339 [2026-09-03]
+    at 10, TimeDesignator
+rfc3339 [2026-09-03T]
+    at 11, Digit
+rfc3339 [2026-09-03T14:05]
+    at 16, Separator
+rfc3339 [2026-09-03T14:05:00]
+    at 19, Sign
+rfc3339 [2026-09-03T14:05:00.]
+    at 20, Digit
+rfc3339 [2026-09-03T14:05:00.Z]
+    at 20, Digit
+rfc3339 [2026-09-03T14:05:00+]
+    at 20, Digit
+rfc3339 [2026-09-03T14:05:00+05]
+    at 22, Separator
+rfc3339 [2026-09-03T14:05:00+05:]
+    at 23, Digit
+rfc3339 [2026-09-03T14:05:00+05:3]
+    at 24, Digit
+rfc3339 [2026-09-03T14:05:00+0530]
+    at 22, Separator
+rfc3339 [2026-09-03T14:05:00+05:60]
+    at 23, Value
+rfc3339 [2026-09-03T14:05:00+18:01]
+    at 19, Value
+rfc3339 [2026-09-03T14:05:00-18:01]
+    at 19, Value
+rfc3339 [2026-09-03T14:05:00+19:00]
+    at 19, Value
+rfc3339 [2026-09-03T14:05:00Z ]
+    at 20, EndOfInput
+rfc3339 [2026-09-03T14:05:00ZZ]
+    at 20, EndOfInput
+rfc3339 [ 2026-09-03T14:05:00Z]
+    at 0, Digit
+rfc3339 [2026-09-03 14:05:00Z]
+    at 10, TimeDesignator
+rfc3339 [2026-09-03_14:05:00Z]
+    at 10, TimeDesignator
+rfc3339 [2026/09/03T14:05:00Z]
+    at 4, Separator
+rfc3339 [2026-09/03T14:05:00Z]
+    at 7, Separator
+rfc3339 [20260903T140500Z]
+    at 4, Separator
+rfc3339 [26-09-03T14:05:00Z]
+    at 2, Digit
+rfc3339 [+2026-09-03T14:05:00Z]
+    at 0, Digit
+rfc3339 [-2026-09-03T14:05:00Z]
+    at 0, Digit
+rfc3339 [12026-09-03T14:05:00Z]
+    at 4, Separator
+rfc3339 [2026-00-03T14:05:00Z]
+    at 5, Value
+rfc3339 [2026-13-03T14:05:00Z]
+    at 5, Value
+rfc3339 [2026-09-00T14:05:00Z]
+    at 8, Value
+rfc3339 [2026-09-31T14:05:00Z]
+    at 8, Value
+rfc3339 [2026-02-29T14:05:00Z]
+    at 8, Value
+rfc3339 [1900-02-29T14:05:00Z]
+    at 8, Value
+rfc3339 [2026-09-03T24:00:00Z]
+    at 11, Value
+rfc3339 [2026-09-03T23:60:00Z]
+    at 14, Value
+rfc3339 [2026-09-03T23:59:61Z]
+    at 17, Value
+rfc3339 [2026-09-03T14-05:00Z]
+    at 13, Separator
+rfc3339 [2026-09-03T14:05.00Z]
+    at 16, Separator
+rfc3339 [2026-09-03T14:05:00,5Z]
+    at 19, Sign
+rfc3339 [2026-09-03T14:05:00<c3><a9>]
+    at 19, Sign
+rfc3339 [2026-09-0<d9><a3>T14:05:00Z]
+    at 9, Digit
+rfc3339 [2026-09-03T14:05:00+<d9><a5>]
+    at 20, Digit
+rfc3339 [2026-09-03T14:05:00.00000000001Z]
+    at 30, Value
+rfc3339 [2026-09-03T14:05:00.000000000000000000001Z]
+    at 40, Value
+rfc3339 [2026-02-30T14:05:61Z]
+    at 8, Value
+rfc3339_lenient [2026-09-03T14:05:00.123Z]
+    +002026-09-03 14:05:00.123000000 date time offset 0 unknown, 24 read
+rfc3339_lenient [2026-09-03 14:05:00Z]
+    +002026-09-03 14:05:00.000000000 date time offset 0 unknown, 20 read
+rfc3339_lenient [2026-09-03 14:05:00+05:30]
+    +002026-09-03 14:05:00.000000000 date time offset 19800, 25 read
+rfc3339_lenient [2026-09-03 14:05:00]
+    +002026-09-03 14:05:00.000000000 date time, 19 read
+rfc3339_lenient [2026-09-03T14:05:00.5]
+    +002026-09-03 14:05:00.500000000 date time, 21 read
+rfc3339_lenient [2026-09-03t14:05:00z]
+    +002026-09-03 14:05:00.000000000 date time offset 0 unknown, 20 read
+rfc3339_lenient [2026-09-03T14:05:00 ]
+    at 19, EndOfInput
+rfc3339_lenient [2026-09-03T14:05:00 Z]
+    at 19, EndOfInput
+rfc3339_lenient [2026-09-03  14:05:00]
+    at 11, Digit
+rfc3339_lenient [2026-09-03<09>14:05:00]
+    at 10, TimeDesignator
+rfc3339_lenient [2026-09-03T14:05:00+05]
+    at 22, Separator
+rfc3339_lenient [2026-09-03T24:00:00]
+    at 11, Value
+rfc3339_lenient [2026-09-03]
+    at 10, TimeDesignator
+rfc3339_lenient [2026-09-03T14:05]
+    at 16, Separator
+rfc3339_lenient [2026-09-03T14:05:00+0530]
+    at 22, Separator
+rfc3339_prefix [2026-09-03T14:05:00.123Z]
+    +002026-09-03 14:05:00.123000000 date time offset 0 unknown, 24 read
+rfc3339_prefix [2026-09-03T14:05:00Z GET /index]
+    +002026-09-03 14:05:00.000000000 date time offset 0 unknown, 20 read
+rfc3339_prefix [2026-09-03T14:05:00+05:301]
+    +002026-09-03 14:05:00.000000000 date time offset 19800, 25 read
+rfc3339_prefix [2026-09-03T14:05:00ZZ]
+    +002026-09-03 14:05:00.000000000 date time offset 0 unknown, 20 read
+rfc3339_prefix [2026-09-03T14:05:00]
+    at 19, Sign
+rfc3339_prefix [2026-09-03 14:05:00Z]
+    at 10, TimeDesignator
+rfc3339_prefix [2026-09-03T14:05:00Zxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]
+    +002026-09-03 14:05:00.000000000 date time offset 0 unknown, 20 read
+rfc3339_prefix [2026-09-03T14:05:00.00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000Zx]
+    at 128, EndOfInput
+rfc3339_prefix [2026-09-03T14:05:00.00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000Z]
+    +002026-09-03 14:05:00.000000000 date time offset 0 unknown, 128 read
+rfc3339_prefix [2026-09-03T14:05:00.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000]
+    at 128, Sign
+iso_date [2026-09-03]
+    +002026-09-03 00:00:00.000000000 date, 10 read
+iso_date [0000-02-29]
+    +000000-02-29 00:00:00.000000000 date, 10 read
+iso_date [9999-12-31]
+    +009999-12-31 00:00:00.000000000 date, 10 read
+iso_date [2026-9-3]
+    at 6, Digit
+iso_date [2026-09]
+    at 7, Separator
+iso_date [20260903]
+    at 4, Separator
+iso_date [2026-09-03T]
+    at 10, EndOfInput
+iso_date [2026-04-31]
+    at 8, Value
+iso_date [2100-02-29]
+    at 8, Value
+iso_date [2000-02-30]
+    at 8, Value
+iso_date [2026-W36-4]
+    at 5, Digit
+iso_date [-001-09-03]
+    at 0, Digit
+iso_date_expanded [+002026-09-03]
+    +002026-09-03 00:00:00.000000000 date, 13 read
+iso_date_expanded [-009999-01-01]
+    -009999-01-01 00:00:00.000000000 date, 13 read
+iso_date_expanded [+009999-12-31]
+    +009999-12-31 00:00:00.000000000 date, 13 read
+iso_date_expanded [+000000-01-01]
+    +000000-01-01 00:00:00.000000000 date, 13 read
+iso_date_expanded [-000001-12-31]
+    -000001-12-31 00:00:00.000000000 date, 13 read
+iso_date_expanded [-000004-02-29]
+    -000004-02-29 00:00:00.000000000 date, 13 read
+iso_date_expanded [-000001-02-29]
+    at 11, Value
+iso_date_expanded [-000000-01-01]
+    at 0, Value
+iso_date_expanded [+010000-01-01]
+    at 0, Value
+iso_date_expanded [-010000-12-31]
+    at 0, Value
+iso_date_expanded [2026-09-03]
+    at 0, Sign
+iso_date_expanded [+2026-09-03]
+    at 5, Digit
+iso_date_expanded [+002026-09-0]
+    at 12, Digit
+iso_date_expanded [+002026-09-031]
+    at 13, EndOfInput
+iso_date_expanded [+00202a-09-03]
+    at 6, Digit
+iso_time [14:05:00.123]
+    +001970-01-01 14:05:00.123000000 time, 12 read
+iso_time [14:05:00,123]
+    +001970-01-01 14:05:00.123000000 time, 12 read
+iso_time [00:00:00]
+    +001970-01-01 00:00:00.000000000 time, 8 read
+iso_time [23:59:59.999999999]
+    +001970-01-01 23:59:59.999999999 time, 18 read
+iso_time [24:00:00]
+    +001970-01-01 00:00:00.000000000 time hour24, 8 read
+iso_time [24:00:00.000]
+    +001970-01-01 00:00:00.000000000 time hour24, 12 read
+iso_time [24:00:00.001]
+    at 0, Value
+iso_time [24:00:01]
+    at 0, Value
+iso_time [24:01:00]
+    at 0, Value
+iso_time [25:00:00]
+    at 0, Value
+iso_time [23:59:60]
+    +001970-01-01 23:59:59.000000000 time leap, 8 read
+iso_time [24:00:60]
+    at 0, Value
+iso_time [14:05]
+    at 5, Separator
+iso_time [140500]
+    at 2, Separator
+iso_time [14:05:00Z]
+    at 8, EndOfInput
+iso_time [1:05:00]
+    at 1, Digit
+iso_time [14:05:00.]
+    at 9, Digit
+iso_time [14:05:00;5]
+    at 8, EndOfInput
+iso_time [T14:05:00]
+    at 0, Digit
+iso_datetime [2026-09-03T14:05:00]
+    +002026-09-03 14:05:00.000000000 date time, 19 read
+iso_datetime [2026-09-03T14:05:00,5]
+    +002026-09-03 14:05:00.500000000 date time, 21 read
+iso_datetime [2026-12-31T24:00:00]
+    +002027-01-01 00:00:00.000000000 date time hour24, 19 read
+iso_datetime [2024-02-28T24:00:00]
+    +002024-02-29 00:00:00.000000000 date time hour24, 19 read
+iso_datetime [9999-12-31T24:00:00]
+    at 0, Value
+iso_datetime [0000-01-01T24:00:00]
+    +000000-01-02 00:00:00.000000000 date time hour24, 19 read
+iso_datetime [2026-06-30T23:59:60]
+    +002026-06-30 23:59:59.000000000 date time leap, 19 read
+iso_datetime [2026-09-03t14:05:00]
+    at 10, TimeDesignator
+iso_datetime [2026-09-03 14:05:00]
+    at 10, TimeDesignator
+iso_datetime [2026-09-03T14:05:00Z]
+    at 19, EndOfInput
+iso_datetime [2026-09-03T14:05:00+00:00]
+    at 19, EndOfInput
+iso_week_date [2026-W36-4]
+    +002026-09-03 00:00:00.000000000 date, 10 read
+iso_week_date [2026-W53-7]
+    +002027-01-03 00:00:00.000000000 date, 10 read
+iso_week_date [2026-W01-1]
+    +002025-12-29 00:00:00.000000000 date, 10 read
+iso_week_date [2020-W53-5]
+    +002021-01-01 00:00:00.000000000 date, 10 read
+iso_week_date [2025-W53-1]
+    at 6, Value
+iso_week_date [9999-W52-5]
+    +009999-12-31 00:00:00.000000000 date, 10 read
+iso_week_date [9999-W52-6]
+    at 6, Value
+iso_week_date [0000-W01-1]
+    +000000-01-03 00:00:00.000000000 date, 10 read
+iso_week_date [2026-W00-1]
+    at 6, Value
+iso_week_date [2026-W54-1]
+    at 6, Value
+iso_week_date [2026-W36-0]
+    at 9, Value
+iso_week_date [2026-W36-8]
+    at 9, Value
+iso_week_date [2026-W36]
+    at 8, Separator
+iso_week_date [2026-W54x1]
+    at 6, Value
+iso_week_date [2026W364]
+    at 4, Separator
+iso_week_date [2026-w36-4]
+    at 5, Literal
+iso_week_date [2026-W36-45]
+    at 10, EndOfInput
+iso_week_date [2026-36-4]
+    at 5, Literal
+iso_ordinal_date [2026-246]
+    +002026-09-03 00:00:00.000000000 date, 8 read
+iso_ordinal_date [2026-001]
+    +002026-01-01 00:00:00.000000000 date, 8 read
+iso_ordinal_date [2026-365]
+    +002026-12-31 00:00:00.000000000 date, 8 read
+iso_ordinal_date [2026-366]
+    at 5, Value
+iso_ordinal_date [2024-366]
+    +002024-12-31 00:00:00.000000000 date, 8 read
+iso_ordinal_date [2024-367]
+    at 5, Value
+iso_ordinal_date [2026-000]
+    at 5, Value
+iso_ordinal_date [2026-999]
+    at 5, Value
+iso_ordinal_date [2026-24]
+    at 7, Digit
+iso_ordinal_date [2026-2466]
+    at 8, EndOfInput
+iso_ordinal_date [2026246]
+    at 4, Separator
+rfc5322 [Thu, 03 Sep 2026 14:05:00 +0000]
+    +002026-09-03 14:05:00.000000000 date time offset 0, 31 read
+rfc5322 [Fri, 21 Nov 1997 09:55:06 -0600]
+    +001997-11-21 09:55:06.000000000 date time offset -21600, 31 read
+rfc5322 [21 Nov 1997 09:55 -0600]
+    +001997-11-21 09:55:00.000000000 date time offset -21600, 23 read
+rfc5322 [21 Nov 97 09:55:06 GMT]
+    +001997-11-21 09:55:06.000000000 date time offset 0, 22 read
+rfc5322 [Fri, 21 Nov 1997 09(comment):   55  :  06 -0600]
+    +001997-11-21 09:55:06.000000000 date time offset -21600, 47 read
+rfc5322 [Thu,<0d><0a>      13<0d><0a>        Feb<0d><0a>          1969<0d><0a>      23:32<0d><0a>               -0330 (Newfoundland Time)]
+    +001969-02-13 23:32:00.000000000 date time offset -12600, 98 read
+rfc5322 [Tue, 1 Jul 2003 10:52:37 +0200]
+    +002003-07-01 10:52:37.000000000 date time offset 7200, 30 read
+rfc5322 [THU, 3 SEP 2026 14:05:00 +0000]
+    +002026-09-03 14:05:00.000000000 date time offset 0, 30 read
+rfc5322 [thu, 3 sep 2026 14:05:00 gmt]
+    +002026-09-03 14:05:00.000000000 date time offset 0, 28 read
+rfc5322 [Fri, 3 Sep 2026 14:05:00 +0000]
+    at 0, Value
+rfc5322 [1 Jan 49 00:00 UT]
+    +002049-01-01 00:00:00.000000000 date time offset 0, 17 read
+rfc5322 [1 Jan 50 00:00 UT]
+    +001950-01-01 00:00:00.000000000 date time offset 0, 17 read
+rfc5322 [1 Jan 00 00:00 UT]
+    +002000-01-01 00:00:00.000000000 date time offset 0, 17 read
+rfc5322 [1 Jan 99 00:00 UT]
+    +001999-01-01 00:00:00.000000000 date time offset 0, 17 read
+rfc5322 [1 Jan 100 00:00 UT]
+    +002000-01-01 00:00:00.000000000 date time offset 0, 18 read
+rfc5322 [1 Jan 999 00:00 UT]
+    +002899-01-01 00:00:00.000000000 date time offset 0, 18 read
+rfc5322 [1 Jan 1900 00:00 UT]
+    +001900-01-01 00:00:00.000000000 date time offset 0, 19 read
+rfc5322 [1 Jan 1899 00:00 UT]
+    at 6, Value
+rfc5322 [1 Jan 02026 00:00 UT]
+    +002026-01-01 00:00:00.000000000 date time offset 0, 20 read
+rfc5322 [1 Jan 9999 00:00 UT]
+    +009999-01-01 00:00:00.000000000 date time offset 0, 19 read
+rfc5322 [1 Jan 10000 00:00 UT]
+    at 6, Value
+rfc5322 [1 Jan 999999999999999999999999999999999999999999999999999999999999 00:00 UT]
+    at 6, Value
+rfc5322 [1 Jan 2 00:00 UT]
+    at 7, Digit
+rfc5322 [1 Jan 2026 00:00 EST]
+    +002026-01-01 00:00:00.000000000 date time offset -18000, 20 read
+rfc5322 [1 Jan 2026 00:00 EDT]
+    +002026-01-01 00:00:00.000000000 date time offset -14400, 20 read
+rfc5322 [1 Jan 2026 00:00 CST]
+    +002026-01-01 00:00:00.000000000 date time offset -21600, 20 read
+rfc5322 [1 Jan 2026 00:00 CDT]
+    +002026-01-01 00:00:00.000000000 date time offset -18000, 20 read
+rfc5322 [1 Jan 2026 00:00 MST]
+    +002026-01-01 00:00:00.000000000 date time offset -25200, 20 read
+rfc5322 [1 Jan 2026 00:00 MDT]
+    +002026-01-01 00:00:00.000000000 date time offset -21600, 20 read
+rfc5322 [1 Jan 2026 00:00 PST]
+    +002026-01-01 00:00:00.000000000 date time offset -28800, 20 read
+rfc5322 [1 Jan 2026 00:00 pdt]
+    +002026-01-01 00:00:00.000000000 date time offset -25200, 20 read
+rfc5322 [1 Jan 2026 00:00 A]
+    +002026-01-01 00:00:00.000000000 date time offset 0 unknown, 18 read
+rfc5322 [1 Jan 2026 00:00 z]
+    +002026-01-01 00:00:00.000000000 date time offset 0 unknown, 18 read
+rfc5322 [1 Jan 2026 00:00 J]
+    at 17, Sign
+rfc5322 [1 Jan 2026 00:00 j]
+    at 17, Sign
+rfc5322 [1 Jan 2026 00:00 CET]
+    at 17, Sign
+rfc5322 [1 Jan 2026 00:00 UTC]
+    at 17, Sign
+rfc5322 [1 Jan 2026 00:00 GXT]
+    at 17, Sign
+rfc5322 [1 Jan 2026 00:00 EXT]
+    at 17, Sign
+rfc5322 [1 Jan 2026 00:00 ESX]
+    at 17, Sign
+rfc5322 [1 Jan 2026 00:00 U]
+    +002026-01-01 00:00:00.000000000 date time offset 0 unknown, 18 read
+rfc5322 [1 Jan 2026 00:00 UX]
+    at 17, Sign
+rfc5322 [1 Jan 2026 00:00 XT]
+    at 17, Sign
+rfc5322 [1 Jan 2026 00:00 GDT]
+    at 17, Sign
+rfc5322 [1 Jan 2026 00:00 XDT]
+    at 17, Sign
+rfc5322 [1 Jan 2026 00:00 XST]
+    at 17, Sign
+rfc5322 [1 Jan 2026 00:00 ESTT]
+    at 17, Sign
+rfc5322 [1 Jan 2026 00:00]
+    at 16, Sign
+rfc5322 [1 Jan 2026 00:00 -0000]
+    +002026-01-01 00:00:00.000000000 date time offset 0 unknown, 22 read
+rfc5322 [1 Jan 2026 00:00-0600]
+    at 16, Separator
+rfc5322 [1 Jan 2026 00:00<09>-0600]
+    +002026-01-01 00:00:00.000000000 date time offset -21600, 22 read
+rfc5322 [1 Jan 2026 00:00(x)-0600]
+    at 19, Separator
+rfc5322 [1 Jan 2026 00:00 +06:00]
+    at 20, Digit
+rfc5322 [1 Jan 2026 00:00 +0660]
+    at 20, Value
+rfc5322 [1 Jan 2026 00:00 +1801]
+    at 17, Value
+rfc5322 [1 Jan 2026 00:00 +1800]
+    +002026-01-01 00:00:00.000000000 date time offset 64800, 22 read
+rfc5322 [1 Jan 2026 24:00 +0000]
+    at 11, Value
+rfc5322 [31 Dec 1998 23:59:60 +0000]
+    +001998-12-31 23:59:59.000000000 date time offset 0 leap, 26 read
+rfc5322 [1 Jan 2026 00:00:61 +0000]
+    at 17, Value
+rfc5322 [1 Jan 2026 0:00 +0000]
+    at 12, Digit
+rfc5322 [32 Jan 2026 00:00 +0000]
+    at 0, Value
+rfc5322 [0 Jan 2026 00:00 +0000]
+    at 0, Value
+rfc5322 [30 Feb 2026 00:00 +0000]
+    at 0, Value
+rfc5322 [001 Jan 2026 00:00 +0000]
+    at 0, Value
+rfc5322 [1Jan2026(a(b)\)c)00:00 GMT]
+    +002026-01-01 00:00:00.000000000 date time offset 0, 26 read
+rfc5322 [1 Jan 2026 00:00 GMT (unended]
+    at 29, Literal
+rfc5322 [1 Jan 2026 00:00 GMT (a\]
+    at 24, Literal
+rfc5322 [1 Jan 2026 00:00 GMT (<c3><a9>)]
+    at 22, Literal
+rfc5322 [1 Jan 2026 00:00 GMT )]
+    at 21, EndOfInput
+rfc5322 [1 Jan 2026 00:00 GMT (a(b)]
+    at 26, Literal
+rfc5322 [1 Jan 2026 00:00 GMT (\ \<09>)]
+    +002026-01-01 00:00:00.000000000 date time offset 0, 27 read
+rfc5322 [1 Jan 2026 00:00 GMT (a<01>)]
+    at 23, Literal
+rfc5322 [1 Jan 2026 00:00 GMT (\<01>)]
+    at 23, Literal
+rfc5322 [1 Jan 2026 00:00 GMT<0d><0a>]
+    at 20, EndOfInput
+rfc5322 [1 Jan 2026 00:00 GMT<0d><0a> ]
+    +002026-01-01 00:00:00.000000000 date time offset 0, 23 read
+rfc5322 [1 Jan 2026 00:00 GMT<0a> ]
+    at 20, EndOfInput
+rfc5322 [1 Jan 2026 00:00 GMT (~!)]
+    +002026-01-01 00:00:00.000000000 date time offset 0, 25 read
+rfc5322 [1 Jan 2026 00:00 GMT (<7f>)]
+    at 22, Literal
+rfc5322 [ <09>(x) Thu (y) , 1 Jan 2026 00:00 GMT]
+    +002026-01-01 00:00:00.000000000 date time offset 0, 36 read
+rfc5322 [Thu 1 Jan 2026 00:00 GMT]
+    at 4, Separator
+rfc5322 [Thursday, 1 Jan 2026 00:00 GMT]
+    at 3, Separator
+rfc5322 [1 January 2026 00:00 GMT]
+    at 5, Digit
+rfc5322 [1 Jan 2026 00.00 GMT]
+    at 13, Separator
+rfc5322 [(a(b(c(d)e)f)g) 1 Jan 2026 00:00 +0000]
+    +002026-01-01 00:00:00.000000000 date time offset 0, 38 read
+rfc5322 [1 Jan 2026 00:00 GMT (((((((((())))))))))]
+    +002026-01-01 00:00:00.000000000 date time offset 0, 41 read
+rfc5322 [1 Jan 2026 00:00 GMT (((((((((()))))))))]
+    at 40, Literal
+rfc5322 [32 Foo 2026 00:00 +0000]
+    at 0, Value
+rfc5322 [0 Jan x]
+    at 0, Value
+rfc5322 [31 Foo]
+    at 3, MonthName
+rfc5322 [Wed, 32 Jan 2026 25:00 +0000]
+    at 5, Value
+rfc5322 []
+    at 0, WeekdayName
+rfc5322 [x]
+    at 0, WeekdayName
+http_date [Sun, 06 Nov 1994 08:49:37 GMT]
+    +001994-11-06 08:49:37.000000000 date time offset 0 unknown, 29 read
+http_date [Sunday, 06-Nov-94 08:49:37 GMT]
+    +001994-11-06 08:49:37.000000000 date time offset 0 unknown, 30 read
+http_date [Sun Nov  6 08:49:37 1994]
+    +001994-11-06 08:49:37.000000000 date time offset 0 unknown, 24 read
+http_date [Sun Nov 06 08:49:37 1994]
+    +001994-11-06 08:49:37.000000000 date time offset 0 unknown, 24 read
+http_date [Wed Nov 16 08:49:37 1994]
+    +001994-11-16 08:49:37.000000000 date time offset 0 unknown, 24 read
+http_date [Tue Nov 01 08:49:37 1994]
+    +001994-11-01 08:49:37.000000000 date time offset 0 unknown, 24 read
+http_date [Mon Oct 31 08:49:37 1994]
+    +001994-10-31 08:49:37.000000000 date time offset 0 unknown, 24 read
+http_date [Mon, 06 Nov 1994 08:49:37 GMT]
+    at 0, Value
+http_date [Mon Nov  6 08:49:37 1994]
+    at 0, Value
+http_date [Sun Nov  0 08:49:37 1994]
+    at 9, Value
+http_date [sun, 06 Nov 1994 08:49:37 GMT]
+    at 0, WeekdayName
+http_date [Sun, 06 nov 1994 08:49:37 GMT]
+    at 8, MonthName
+http_date [Sun, 6 Nov 1994 08:49:37 GMT]
+    at 6, Digit
+http_date [Sun,  06 Nov 1994 08:49:37 GMT]
+    at 5, Digit
+http_date [Sun, 06 Nov 1994 08:49:37 UTC]
+    at 26, Literal
+http_date [Sun, 06 Nov 1994 08:49:37 gmt]
+    at 26, Literal
+http_date [Sun, 06 Nov 1994 08:49:37 +0000]
+    at 26, Literal
+http_date [Sun, 06 Nov 1994 08:49:37]
+    at 25, Separator
+http_date [Sun, 06 Nov 1994 08:49 GMT]
+    at 22, Separator
+http_date [Sun, 06 Nov 1994 08:49:37 GMT ]
+    at 29, EndOfInput
+http_date [Sun, 06 Nov 94 08:49:37 GMT]
+    at 14, Digit
+http_date [Sun, 06-Nov-1994 08:49:37 GMT]
+    at 7, Separator
+http_date [Sunday, 06 Nov 94 08:49:37 GMT]
+    at 10, Separator
+http_date [Sunday, 06-Nov-1994 08:49:37 GMT]
+    at 17, Separator
+http_date [Sunday, 06-Nov 94 08:49:37 GMT]
+    at 14, Separator
+http_date [Sunday 06-Nov-94 08:49:37 GMT]
+    at 6, Separator
+http_date [Sundax, 06-Nov-94 08:49:37 GMT]
+    at 0, WeekdayName
+http_date [Sat, 31 Dec 1899 23:59:59 GMT]
+    at 12, Value
+http_date [Mon, 01 Jan 1900 00:00:00 GMT]
+    +001900-01-01 00:00:00.000000000 date time offset 0 unknown, 29 read
+http_date [Fri, 31 Dec 9999 23:59:59 GMT]
+    +009999-12-31 23:59:59.000000000 date time offset 0 unknown, 29 read
+http_date [Sat, 31 Dec 2016 23:59:60 GMT]
+    +002016-12-31 23:59:59.000000000 date time offset 0 unknown leap, 29 read
+http_date [Thu, 31 Nov 1994 08:49:37 GMT]
+    at 5, Value
+http_date [Thu, 32 Dec 1994 08:49:37 GMT]
+    at 5, Value
+http_date [Thu, 00 Dec 1994 08:49:37 GMT]
+    at 5, Value
+http_date [Sun, 06 Nov 1994 24:00:00 GMT]
+    at 17, Value
+http_date [Sun Nov 6 08:49:37 1994]
+    at 9, Digit
+http_date [Sun Nov  6 08:49:37 94]
+    at 22, Digit
+http_date [Sun Nov  6 08:49:37 1994 GMT]
+    at 24, EndOfInput
+http_date [Sun, 06 Nov 1994 08:49:37GMT]
+    at 25, Separator
+http_date [S]
+    at 0, WeekdayName
+http_date []
+    at 0, WeekdayName
+http_date [Thursday, 31-Dec-76 23:59:59 GMT]
+    +002076-12-31 23:59:59.000000000 date time offset 0 unknown, 32 read
+http_date [Friday, 01-Jan-77 00:00:00 GMT]
+    +002077-01-01 00:00:00.000000000 date time offset 0 unknown, 30 read
+http_date [Saturday, 01-Jan-77 00:00:01 GMT]
+    +001977-01-01 00:00:01.000000000 date time offset 0 unknown, 32 read
+http_date [Friday, 31-Dec-99 00:00:00 GMT]
+    +001999-12-31 00:00:00.000000000 date time offset 0 unknown, 30 read
+http_date [Saturday, 01-Jan-00 00:00:00 GMT]
+    +002000-01-01 00:00:00.000000000 date time offset 0 unknown, 32 read
+http_date [Tuesday, 29-Feb-00 12:00:00 GMT]
+    +002000-02-29 12:00:00.000000000 date time offset 0 unknown, 31 read
+http_date [Wednesday, 01-Jan-77 00:00:00 GMT]
+    at 0, Value
+http_date [Saturday, 01-Jan-77 00:00:00 GMT]
+    at 0, Value
+http_date [Monday, 02-Jan-77 00:00:00 GMT]
+    at 0, Value
+http_date [Sunday, 02-Jan-77 00:00:00 GMT]
+    +001977-01-02 00:00:00.000000000 date time offset 0 unknown, 30 read
+http_date [Sun, 06 Nov 1894 99:49:37 GMT]
+    at 12, Value
+http_date [Sun, 06 Nov 1894 08:49:37 GMX]
+    at 12, Value
+http_date [Sun Nov 32x08:49:37 1994]
+    at 8, Value
+http_date [Sun, 32 Xxx 1994 08:49:37 GMT]
+    at 5, Value
+http_date [Sun Nov  6 08:49:37 1899x]
+    at 20, Value
+http_date [Mon Jan  1 00:00:00 1900]
+    +001900-01-01 00:00:00.000000000 date time offset 0 unknown, 24 read
+http_date [Thu, 31 Nov 2026 99:00:00 GMT]
+    at 17, Value
+http_date [Thursday, 01-Jan-26 00:00:00 GMT]
+    at 0, Value
+http_date [Tuesday, 01-Jan-26 00:00:00 GMT]
+    +002126-01-01 00:00:00.000000000 date time offset 0 unknown, 31 read
+http_date [Saturday, 01-Jan-49 00:00:00 GMT]
+    at 0, Value
+http_date [Wednesday, 01-Jan-49 00:00:00 GMT]
+    +002149-01-01 00:00:00.000000000 date time offset 0 unknown, 33 read
+http_date [Friday, 01-Jan-00 00:00:00 GMT]
+    +002100-01-01 00:00:00.000000000 date time offset 0 unknown, 30 read
+http_date [Monday, 01-Jan-00 00:00:00 GMT]
+    +001900-01-01 00:00:00.000000000 date time offset 0 unknown, 30 read
+http_date [Saturday, 01-Jan-98 00:00:00 GMT]
+    at 17, Value
+http_date [Sunday, 29-Feb-76 00:00:01 GMT]
+    at 0, Value
+http_date [Saturday, 29-Feb-76 00:00:01 GMT]
+    +002076-02-29 00:00:01.000000000 date time offset 0 unknown, 32 read
+http_date [Sunday, 29-Feb-76 00:00:01 GMT]
+    +001976-02-29 00:00:01.000000000 date time offset 0 unknown, 30 read
+http_date [Saturday, 01-Jan-00 00:00:00 GMT]
+    at 17, Value
+http_date [Saturday, 01-Jan-00 00:00:00 GMT]
+    at 17, Value
+http_date [Friday, 01-Jan-99 00:00:00 GMT]
+    +009999-01-01 00:00:00.000000000 date time offset 0 unknown, 30 read
+http_date [Saturday, 01-Jan-05 00:00:00 GMT]
+    +005205-01-01 00:00:00.000000000 date time offset 0 unknown, 32 read
+http_date [Sunday, 01-Jan-05 00:00:00 GMT]
+    at 15, Value
+http_date [Saturday, 01-Jan-78 00:00:00 GMT]
+    at 0, Value
+http_date [Sunday, 01-Jan-78 00:00:00 GMT]
+    +001978-01-01 00:00:00.000000000 date time offset 0 unknown, 30 read
+http_date [Sunday, 02-May-77 12:34:55 GMT]
+    +002077-05-02 12:34:55.000000000 date time offset 0 unknown, 30 read
+http_date [Sunday, 02-May-77 12:34:56 GMT]
+    +002077-05-02 12:34:56.000000000 date time offset 0 unknown, 30 read
+http_date [Monday, 02-May-77 12:34:57 GMT]
+    +001977-05-02 12:34:57.000000000 date time offset 0 unknown, 30 read
+http_date [Monday, 02-May-77 12:35:00 GMT]
+    +001977-05-02 12:35:00.000000000 date time offset 0 unknown, 30 read
+http_date [Sunday, 02-May-77 12:33:59 GMT]
+    +002077-05-02 12:33:59.000000000 date time offset 0 unknown, 30 read
+http_date [Sunday, 02-May-77 11:59:59 GMT]
+    +002077-05-02 11:59:59.000000000 date time offset 0 unknown, 30 read
+http_date [Monday, 02-May-77 13:00:00 GMT]
+    +001977-05-02 13:00:00.000000000 date time offset 0 unknown, 30 read
+http_date [Saturday, 01-May-77 23:59:59 GMT]
+    +002077-05-01 23:59:59.000000000 date time offset 0 unknown, 32 read
+http_date [Tuesday, 03-May-77 00:00:00 GMT]
+    +001977-05-03 00:00:00.000000000 date time offset 0 unknown, 31 read
+http_date [Friday, 30-Apr-77 23:59:59 GMT]
+    +002077-04-30 23:59:59.000000000 date time offset 0 unknown, 30 read
+http_date [Wednesday, 01-Jun-77 00:00:00 GMT]
+    +001977-06-01 00:00:00.000000000 date time offset 0 unknown, 33 read
+rfc3339_lenient [2026-09-03 14:05:00xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]
+    at 128, EndOfInput
+iso_date [2026-09-03xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]
+    at 128, EndOfInput
+iso_date_expanded [+002026-09-03xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]
+    at 128, EndOfInput
+iso_time [14:05:00xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]
+    at 128, EndOfInput
+iso_datetime [2026-09-03T14:05:00xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]
+    at 128, EndOfInput
+iso_week_date [2026-W36-4xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]
+    at 128, EndOfInput
+iso_ordinal_date [2026-246xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]
+    at 128, EndOfInput
+rfc5322 [1 Jan 2026 00:00 GMT (xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]
+    at 128, EndOfInput
+http_date [Sun, 06 Nov 1994 08:49:37 GMTxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]
+    at 128, EndOfInput
+unix_secs [0]
+    +001970-01-01 00:00:00.000000000 date time offset 0 unknown, 1 read
+unix_secs [1]
+    +001970-01-01 00:00:01.000000000 date time offset 0 unknown, 1 read
+unix_secs [-1]
+    +001969-12-31 23:59:59.000000000 date time offset 0 unknown, 2 read
+unix_secs [1788444300]
+    +002026-09-03 14:05:00.000000000 date time offset 0 unknown, 10 read
+unix_secs [253402300799]
+    +009999-12-31 23:59:59.000000000 date time offset 0 unknown, 12 read
+unix_secs [253402300800]
+    at 0, Value
+unix_secs [-377705116800]
+    -009999-01-01 00:00:00.000000000 date time offset 0 unknown, 13 read
+unix_secs [-377705116801]
+    at 0, Value
+unix_secs [999999999999]
+    at 0, Value
+unix_secs [1000000000000]
+    at 0, Value
+unix_secs [99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999]
+    at 0, Value
+unix_secs [999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999]
+    at 128, EndOfInput
+unix_secs [00]
+    at 0, Value
+unix_secs [01]
+    at 0, Value
+unix_secs [-0]
+    at 0, Value
+unix_secs [-01]
+    at 0, Value
+unix_secs []
+    at 0, Digit
+unix_secs [-]
+    at 1, Digit
+unix_secs [+1]
+    at 0, Digit
+unix_secs [ 1]
+    at 0, Digit
+unix_secs [1 ]
+    at 1, EndOfInput
+unix_secs [1.5]
+    at 1, EndOfInput
+unix_secs [0x10]
+    at 1, EndOfInput
+unix_secs [--1]
+    at 1, Digit
+unix_secs [12a]
+    at 2, EndOfInput
+unix_secs [86399]
+    +001970-01-01 23:59:59.000000000 date time offset 0 unknown, 5 read
+unix_secs [-86401]
+    +001969-12-30 23:59:59.000000000 date time offset 0 unknown, 6 read

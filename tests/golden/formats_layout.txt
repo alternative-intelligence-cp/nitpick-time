@@ -1,0 +1,1114 @@
+== the first instant
+-- its offset known
+Year4: refused
+YearExpanded: [-009999]
+YearShort2: refused
+Month2: [01]
+MonthName: [January]
+MonthAbbr: [Jan]
+Day2: [01]
+DaySpace2: [ 1]
+Hour24_2: [18]
+Hour12_2: [06]
+AmPm: [PM]
+Minute2: [00]
+Second2: [00]
+Nanos3: [000]
+Nanos6: [000000]
+Nanos9: [000000000]
+NanosAuto: []
+WeekdayName: [Monday]
+WeekdayAbbr: [Mon]
+WeekdayIsoNum: [1]
+DayOfYear3: [001]
+IsoWeekYear4: refused
+IsoWeek2: [01]
+OffsetColon: [+18:00]
+OffsetCompact: [+1800]
+OffsetOrZ: [+18:00]
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: [-377705116800]
+-- and not
+OffsetColon: refused
+OffsetCompact: refused
+OffsetOrZ: refused
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: refused
+literals: refused
+== the last instant
+-- its offset known
+Year4: [9999]
+YearExpanded: [+009999]
+YearShort2: [99]
+Month2: [12]
+MonthName: [December]
+MonthAbbr: [Dec]
+Day2: [31]
+DaySpace2: [31]
+Hour24_2: [05]
+Hour12_2: [05]
+AmPm: [AM]
+Minute2: [59]
+Second2: [59]
+Nanos3: [999]
+Nanos6: [999999]
+Nanos9: [999999999]
+NanosAuto: [.999999999]
+WeekdayName: [Friday]
+WeekdayAbbr: [Fri]
+WeekdayIsoNum: [5]
+DayOfYear3: [365]
+IsoWeekYear4: [9999]
+IsoWeek2: [52]
+OffsetColon: [-18:00]
+OffsetCompact: [-1800]
+OffsetOrZ: [-18:00]
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: [253402300799]
+-- and not
+OffsetColon: refused
+OffsetCompact: refused
+OffsetOrZ: refused
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: refused
+literals: [31 of December, 9999, day 365; 05 o'clock 42]
+== the last instant, pushed past
+no reading
+== the first instant, pushed before
+no reading
+== the epoch
+-- its offset known
+Year4: [1970]
+YearExpanded: [+001970]
+YearShort2: [70]
+Month2: [01]
+MonthName: [January]
+MonthAbbr: [Jan]
+Day2: [01]
+DaySpace2: [ 1]
+Hour24_2: [00]
+Hour12_2: [12]
+AmPm: [AM]
+Minute2: [00]
+Second2: [00]
+Nanos3: [000]
+Nanos6: [000000]
+Nanos9: [000000000]
+NanosAuto: []
+WeekdayName: [Thursday]
+WeekdayAbbr: [Thu]
+WeekdayIsoNum: [4]
+DayOfYear3: [001]
+IsoWeekYear4: [1970]
+IsoWeek2: [01]
+OffsetColon: [+00:00]
+OffsetCompact: [+0000]
+OffsetOrZ: [Z]
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: [0]
+-- and not
+OffsetColon: refused
+OffsetCompact: refused
+OffsetOrZ: refused
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: refused
+literals: [01 of January, 1970, day 001; 12 o'clock 42]
+== a nanosecond before it
+-- its offset known
+Year4: [1969]
+YearExpanded: [+001969]
+YearShort2: [69]
+Month2: [12]
+MonthName: [December]
+MonthAbbr: [Dec]
+Day2: [31]
+DaySpace2: [31]
+Hour24_2: [23]
+Hour12_2: [11]
+AmPm: [PM]
+Minute2: [59]
+Second2: [59]
+Nanos3: [999]
+Nanos6: [999999]
+Nanos9: [999999999]
+NanosAuto: [.999999999]
+WeekdayName: [Wednesday]
+WeekdayAbbr: [Wed]
+WeekdayIsoNum: [3]
+DayOfYear3: [365]
+IsoWeekYear4: [1970]
+IsoWeek2: [01]
+OffsetColon: [+00:00]
+OffsetCompact: [+0000]
+OffsetOrZ: [Z]
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: [-1]
+-- and not
+OffsetColon: refused
+OffsetCompact: refused
+OffsetOrZ: refused
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: refused
+literals: [31 of December, 1969, day 365; 11 o'clock 42]
+== F-2's example
+-- its offset known
+Year4: [2026]
+YearExpanded: [+002026]
+YearShort2: [26]
+Month2: [09]
+MonthName: [September]
+MonthAbbr: [Sep]
+Day2: [03]
+DaySpace2: [ 3]
+Hour24_2: [19]
+Hour12_2: [07]
+AmPm: [PM]
+Minute2: [35]
+Second2: [00]
+Nanos3: [123]
+Nanos6: [123000]
+Nanos9: [123000000]
+NanosAuto: [.123]
+WeekdayName: [Thursday]
+WeekdayAbbr: [Thu]
+WeekdayIsoNum: [4]
+DayOfYear3: [246]
+IsoWeekYear4: [2026]
+IsoWeek2: [36]
+OffsetColon: [+05:30]
+OffsetCompact: [+0530]
+OffsetOrZ: [+05:30]
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: [1788444300]
+-- and not
+OffsetColon: refused
+OffsetCompact: refused
+OffsetOrZ: refused
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: refused
+literals: [03 of September, 2026, day 246; 07 o'clock 42]
+== a leap day
+-- its offset known
+Year4: [2024]
+YearExpanded: [+002024]
+YearShort2: [24]
+Month2: [02]
+MonthName: [February]
+MonthAbbr: [Feb]
+Day2: [29]
+DaySpace2: [29]
+Hour24_2: [09]
+Hour12_2: [09]
+AmPm: [AM]
+Minute2: [04]
+Second2: [56]
+Nanos3: [000]
+Nanos6: [000000]
+Nanos9: [000000500]
+NanosAuto: [.000000500]
+WeekdayName: [Thursday]
+WeekdayAbbr: [Thu]
+WeekdayIsoNum: [4]
+DayOfYear3: [060]
+IsoWeekYear4: [2024]
+IsoWeek2: [09]
+OffsetColon: [-03:30]
+OffsetCompact: [-0330]
+OffsetOrZ: [-03:30]
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: [1709210096]
+-- and not
+OffsetColon: refused
+OffsetCompact: refused
+OffsetOrZ: refused
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: refused
+literals: [29 of February, 2024, day 060; 09 o'clock 42]
+== the last second of year -1
+-- its offset known
+Year4: refused
+YearExpanded: [-000001]
+YearShort2: refused
+Month2: [12]
+MonthName: [December]
+MonthAbbr: [Dec]
+Day2: [31]
+DaySpace2: [31]
+Hour24_2: [23]
+Hour12_2: [11]
+AmPm: [PM]
+Minute2: [59]
+Second2: [59]
+Nanos3: [000]
+Nanos6: [000000]
+Nanos9: [000000001]
+NanosAuto: [.000000001]
+WeekdayName: [Friday]
+WeekdayAbbr: [Fri]
+WeekdayIsoNum: [5]
+DayOfYear3: [365]
+IsoWeekYear4: refused
+IsoWeek2: [52]
+OffsetColon: [+00:00]
+OffsetCompact: [+0000]
+OffsetOrZ: [Z]
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: [-62167219201]
+-- and not
+OffsetColon: refused
+OffsetCompact: refused
+OffsetOrZ: refused
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: refused
+literals: refused
+== the first second of year 0
+-- its offset known
+Year4: [0000]
+YearExpanded: [+000000]
+YearShort2: [00]
+Month2: [01]
+MonthName: [January]
+MonthAbbr: [Jan]
+Day2: [01]
+DaySpace2: [ 1]
+Hour24_2: [00]
+Hour12_2: [12]
+AmPm: [AM]
+Minute2: [00]
+Second2: [00]
+Nanos3: [000]
+Nanos6: [000120]
+Nanos9: [000120000]
+NanosAuto: [.000120]
+WeekdayName: [Saturday]
+WeekdayAbbr: [Sat]
+WeekdayIsoNum: [6]
+DayOfYear3: [001]
+IsoWeekYear4: refused
+IsoWeek2: [52]
+OffsetColon: [+00:00]
+OffsetCompact: [+0000]
+OffsetOrZ: [Z]
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: [-62167219200]
+-- and not
+OffsetColon: refused
+OffsetCompact: refused
+OffsetOrZ: refused
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: refused
+literals: [01 of January, 0000, day 001; 12 o'clock 42]
+== the first second of year 1
+-- its offset known
+Year4: [0001]
+YearExpanded: [+000001]
+YearShort2: [01]
+Month2: [01]
+MonthName: [January]
+MonthAbbr: [Jan]
+Day2: [01]
+DaySpace2: [ 1]
+Hour24_2: [00]
+Hour12_2: [12]
+AmPm: [AM]
+Minute2: [00]
+Second2: [00]
+Nanos3: [999]
+Nanos6: [999999]
+Nanos9: [999999000]
+NanosAuto: [.999999]
+WeekdayName: [Monday]
+WeekdayAbbr: [Mon]
+WeekdayIsoNum: [1]
+DayOfYear3: [001]
+IsoWeekYear4: [0001]
+IsoWeek2: [01]
+OffsetColon: [+00:00]
+OffsetCompact: [+0000]
+OffsetOrZ: [Z]
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: [-62135596800]
+-- and not
+OffsetColon: refused
+OffsetCompact: refused
+OffsetOrZ: refused
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: refused
+literals: [01 of January, 0001, day 001; 12 o'clock 42]
+== the last second before 1900
+-- its offset known
+Year4: [1899]
+YearExpanded: [+001899]
+YearShort2: [99]
+Month2: [12]
+MonthName: [December]
+MonthAbbr: [Dec]
+Day2: [31]
+DaySpace2: [31]
+Hour24_2: [23]
+Hour12_2: [11]
+AmPm: [PM]
+Minute2: [59]
+Second2: [59]
+Nanos3: [001]
+Nanos6: [001000]
+Nanos9: [001000000]
+NanosAuto: [.001]
+WeekdayName: [Sunday]
+WeekdayAbbr: [Sun]
+WeekdayIsoNum: [7]
+DayOfYear3: [365]
+IsoWeekYear4: [1899]
+IsoWeek2: [52]
+OffsetColon: [+00:00]
+OffsetCompact: [+0000]
+OffsetOrZ: [Z]
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: [-2208988801]
+-- and not
+OffsetColon: refused
+OffsetCompact: refused
+OffsetOrZ: refused
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: refused
+literals: [31 of December, 1899, day 365; 11 o'clock 42]
+== 1900
+-- its offset known
+Year4: [1900]
+YearExpanded: [+001900]
+YearShort2: [00]
+Month2: [01]
+MonthName: [January]
+MonthAbbr: [Jan]
+Day2: [01]
+DaySpace2: [ 1]
+Hour24_2: [00]
+Hour12_2: [12]
+AmPm: [AM]
+Minute2: [00]
+Second2: [00]
+Nanos3: [000]
+Nanos6: [000000]
+Nanos9: [000000000]
+NanosAuto: []
+WeekdayName: [Monday]
+WeekdayAbbr: [Mon]
+WeekdayIsoNum: [1]
+DayOfYear3: [001]
+IsoWeekYear4: [1900]
+IsoWeek2: [01]
+OffsetColon: [+00:00]
+OffsetCompact: [+0000]
+OffsetOrZ: [Z]
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: [-2208988800]
+-- and not
+OffsetColon: refused
+OffsetCompact: refused
+OffsetOrZ: refused
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: refused
+literals: [01 of January, 1900, day 001; 12 o'clock 42]
+== 1900 in UTC, 1899 an hour west
+-- its offset known
+Year4: [1899]
+YearExpanded: [+001899]
+YearShort2: [99]
+Month2: [12]
+MonthName: [December]
+MonthAbbr: [Dec]
+Day2: [31]
+DaySpace2: [31]
+Hour24_2: [23]
+Hour12_2: [11]
+AmPm: [PM]
+Minute2: [00]
+Second2: [00]
+Nanos3: [000]
+Nanos6: [000000]
+Nanos9: [000000000]
+NanosAuto: []
+WeekdayName: [Sunday]
+WeekdayAbbr: [Sun]
+WeekdayIsoNum: [7]
+DayOfYear3: [365]
+IsoWeekYear4: [1899]
+IsoWeek2: [52]
+OffsetColon: [-01:00]
+OffsetCompact: [-0100]
+OffsetOrZ: [-01:00]
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: [-2208988800]
+-- and not
+OffsetColon: refused
+OffsetCompact: refused
+OffsetOrZ: refused
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: refused
+literals: [31 of December, 1899, day 365; 11 o'clock 42]
+== the last second of 1899 in UTC, 1900 an hour east
+-- its offset known
+Year4: [1900]
+YearExpanded: [+001900]
+YearShort2: [00]
+Month2: [01]
+MonthName: [January]
+MonthAbbr: [Jan]
+Day2: [01]
+DaySpace2: [ 1]
+Hour24_2: [00]
+Hour12_2: [12]
+AmPm: [AM]
+Minute2: [59]
+Second2: [59]
+Nanos3: [000]
+Nanos6: [000000]
+Nanos9: [000000000]
+NanosAuto: []
+WeekdayName: [Monday]
+WeekdayAbbr: [Mon]
+WeekdayIsoNum: [1]
+DayOfYear3: [001]
+IsoWeekYear4: [1900]
+IsoWeek2: [01]
+OffsetColon: [+01:00]
+OffsetCompact: [+0100]
+OffsetOrZ: [+01:00]
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: [-2208988801]
+-- and not
+OffsetColon: refused
+OffsetCompact: refused
+OffsetOrZ: refused
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: refused
+literals: [01 of January, 1900, day 001; 12 o'clock 42]
+== noon, in week 53 of the year before
+-- its offset known
+Year4: [2020]
+YearExpanded: [+002020]
+YearShort2: [20]
+Month2: [12]
+MonthName: [December]
+MonthAbbr: [Dec]
+Day2: [31]
+DaySpace2: [31]
+Hour24_2: [18]
+Hour12_2: [06]
+AmPm: [PM]
+Minute2: [01]
+Second2: [00]
+Nanos3: [000]
+Nanos6: [000000]
+Nanos9: [000000001]
+NanosAuto: [.000000001]
+WeekdayName: [Thursday]
+WeekdayAbbr: [Thu]
+WeekdayIsoNum: [4]
+DayOfYear3: [366]
+IsoWeekYear4: [2020]
+IsoWeek2: [53]
+OffsetColon: [-17:59]
+OffsetCompact: [-1759]
+OffsetOrZ: [-17:59]
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: [1609502400]
+-- and not
+OffsetColon: refused
+OffsetCompact: refused
+OffsetOrZ: refused
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: refused
+literals: [31 of December, 2020, day 366; 06 o'clock 42]
+== in week 1 of the year after
+-- its offset known
+Year4: [2012]
+YearExpanded: [+002012]
+YearShort2: [12]
+Month2: [12]
+MonthName: [December]
+MonthAbbr: [Dec]
+Day2: [31]
+DaySpace2: [31]
+Hour24_2: [17]
+Hour12_2: [05]
+AmPm: [PM]
+Minute2: [59]
+Second2: [00]
+Nanos3: [100]
+Nanos6: [100000]
+Nanos9: [100000000]
+NanosAuto: [.100]
+WeekdayName: [Monday]
+WeekdayAbbr: [Mon]
+WeekdayIsoNum: [1]
+DayOfYear3: [366]
+IsoWeekYear4: [2013]
+IsoWeek2: [01]
+OffsetColon: [+17:59]
+OffsetCompact: [+1759]
+OffsetOrZ: [+17:59]
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: [1356912000]
+-- and not
+OffsetColon: refused
+OffsetCompact: refused
+OffsetOrZ: refused
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: refused
+literals: [31 of December, 2012, day 366; 05 o'clock 42]
+== midnight, a minute west
+-- its offset known
+Year4: [2000]
+YearExpanded: [+002000]
+YearShort2: [00]
+Month2: [02]
+MonthName: [February]
+MonthAbbr: [Feb]
+Day2: [28]
+DaySpace2: [28]
+Hour24_2: [23]
+Hour12_2: [11]
+AmPm: [PM]
+Minute2: [59]
+Second2: [00]
+Nanos3: [010]
+Nanos6: [010000]
+Nanos9: [010000000]
+NanosAuto: [.010]
+WeekdayName: [Monday]
+WeekdayAbbr: [Mon]
+WeekdayIsoNum: [1]
+DayOfYear3: [059]
+IsoWeekYear4: [2000]
+IsoWeek2: [09]
+OffsetColon: [-00:01]
+OffsetCompact: [-0001]
+OffsetOrZ: [-00:01]
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: [951782400]
+-- and not
+OffsetColon: refused
+OffsetCompact: refused
+OffsetOrZ: refused
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: refused
+literals: [28 of February, 2000, day 059; 11 o'clock 42]
+== noon, an hour east
+-- its offset known
+Year4: [2024]
+YearExpanded: [+002024]
+YearShort2: [24]
+Month2: [02]
+MonthName: [February]
+MonthAbbr: [Feb]
+Day2: [29]
+DaySpace2: [29]
+Hour24_2: [12]
+Hour12_2: [12]
+AmPm: [PM]
+Minute2: [00]
+Second2: [00]
+Nanos3: [000]
+Nanos6: [000000]
+Nanos9: [000000000]
+NanosAuto: []
+WeekdayName: [Thursday]
+WeekdayAbbr: [Thu]
+WeekdayIsoNum: [4]
+DayOfYear3: [060]
+IsoWeekYear4: [2024]
+IsoWeek2: [09]
+OffsetColon: [+01:00]
+OffsetCompact: [+0100]
+OffsetOrZ: [+01:00]
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: [1709204400]
+-- and not
+OffsetColon: refused
+OffsetCompact: refused
+OffsetOrZ: refused
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: refused
+literals: [29 of February, 2024, day 060; 12 o'clock 42]
+== the last second of year -1 in UTC, year 0 an hour east
+-- its offset known
+Year4: [0000]
+YearExpanded: [+000000]
+YearShort2: [00]
+Month2: [01]
+MonthName: [January]
+MonthAbbr: [Jan]
+Day2: [01]
+DaySpace2: [ 1]
+Hour24_2: [00]
+Hour12_2: [12]
+AmPm: [AM]
+Minute2: [59]
+Second2: [59]
+Nanos3: [000]
+Nanos6: [000000]
+Nanos9: [000000000]
+NanosAuto: []
+WeekdayName: [Saturday]
+WeekdayAbbr: [Sat]
+WeekdayIsoNum: [6]
+DayOfYear3: [001]
+IsoWeekYear4: refused
+IsoWeek2: [52]
+OffsetColon: [+01:00]
+OffsetCompact: [+0100]
+OffsetOrZ: [+01:00]
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: [-62167219201]
+-- and not
+OffsetColon: refused
+OffsetCompact: refused
+OffsetOrZ: refused
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: refused
+literals: [01 of January, 0000, day 001; 12 o'clock 42]
+== 9 March
+-- its offset known
+Year4: [2025]
+YearExpanded: [+002025]
+YearShort2: [25]
+Month2: [03]
+MonthName: [March]
+MonthAbbr: [Mar]
+Day2: [09]
+DaySpace2: [ 9]
+Hour24_2: [13]
+Hour12_2: [01]
+AmPm: [PM]
+Minute2: [00]
+Second2: [00]
+Nanos3: [007]
+Nanos6: [007000]
+Nanos9: [007000000]
+NanosAuto: [.007]
+WeekdayName: [Sunday]
+WeekdayAbbr: [Sun]
+WeekdayIsoNum: [7]
+DayOfYear3: [068]
+IsoWeekYear4: [2025]
+IsoWeek2: [10]
+OffsetColon: [+00:00]
+OffsetCompact: [+0000]
+OffsetOrZ: [Z]
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: [1741525200]
+-- and not
+OffsetColon: refused
+OffsetCompact: refused
+OffsetOrZ: refused
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: refused
+literals: [09 of March, 2025, day 068; 01 o'clock 42]
+== April
+-- its offset known
+Year4: [2026]
+YearExpanded: [+002026]
+YearShort2: [26]
+Month2: [04]
+MonthName: [April]
+MonthAbbr: [Apr]
+Day2: [06]
+DaySpace2: [ 6]
+Hour24_2: [00]
+Hour12_2: [12]
+AmPm: [AM]
+Minute2: [15]
+Second2: [00]
+Nanos3: [000]
+Nanos6: [000000]
+Nanos9: [000000000]
+NanosAuto: []
+WeekdayName: [Monday]
+WeekdayAbbr: [Mon]
+WeekdayIsoNum: [1]
+DayOfYear3: [096]
+IsoWeekYear4: [2026]
+IsoWeek2: [15]
+OffsetColon: [+00:15]
+OffsetCompact: [+0015]
+OffsetOrZ: [+00:15]
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: [1775433600]
+-- and not
+OffsetColon: refused
+OffsetCompact: refused
+OffsetOrZ: refused
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: refused
+literals: [06 of April, 2026, day 096; 12 o'clock 42]
+== May
+-- its offset known
+Year4: [2024]
+YearExpanded: [+002024]
+YearShort2: [24]
+Month2: [05]
+MonthName: [May]
+MonthAbbr: [May]
+Day2: [06]
+DaySpace2: [ 6]
+Hour24_2: [12]
+Hour12_2: [12]
+AmPm: [PM]
+Minute2: [38]
+Second2: [20]
+Nanos3: [000]
+Nanos6: [000000]
+Nanos9: [000000000]
+NanosAuto: []
+WeekdayName: [Monday]
+WeekdayAbbr: [Mon]
+WeekdayIsoNum: [1]
+DayOfYear3: [127]
+IsoWeekYear4: [2024]
+IsoWeek2: [19]
+OffsetColon: [-00:15]
+OffsetCompact: [-0015]
+OffsetOrZ: [-00:15]
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: [1715000000]
+-- and not
+OffsetColon: refused
+OffsetCompact: refused
+OffsetOrZ: refused
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: refused
+literals: [06 of May, 2024, day 127; 12 o'clock 42]
+== June
+-- its offset known
+Year4: [2025]
+YearExpanded: [+002025]
+YearShort2: [25]
+Month2: [06]
+MonthName: [June]
+MonthAbbr: [Jun]
+Day2: [16]
+DaySpace2: [16]
+Hour24_2: [03]
+Hour12_2: [03]
+AmPm: [AM]
+Minute2: [51]
+Second2: [40]
+Nanos3: [250]
+Nanos6: [250000]
+Nanos9: [250000000]
+NanosAuto: [.250]
+WeekdayName: [Monday]
+WeekdayAbbr: [Mon]
+WeekdayIsoNum: [1]
+DayOfYear3: [167]
+IsoWeekYear4: [2025]
+IsoWeek2: [25]
+OffsetColon: [+12:45]
+OffsetCompact: [+1245]
+OffsetOrZ: [+12:45]
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: [1750000000]
+-- and not
+OffsetColon: refused
+OffsetCompact: refused
+OffsetOrZ: refused
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: refused
+literals: [16 of June, 2025, day 167; 03 o'clock 42]
+== July
+-- its offset known
+Year4: [2026]
+YearExpanded: [+002026]
+YearShort2: [26]
+Month2: [07]
+MonthName: [July]
+MonthAbbr: [Jul]
+Day2: [13]
+DaySpace2: [13]
+Hour24_2: [15]
+Hour12_2: [03]
+AmPm: [PM]
+Minute2: [33]
+Second2: [20]
+Nanos3: [000]
+Nanos6: [000000]
+Nanos9: [000000000]
+NanosAuto: []
+WeekdayName: [Monday]
+WeekdayAbbr: [Mon]
+WeekdayIsoNum: [1]
+DayOfYear3: [194]
+IsoWeekYear4: [2026]
+IsoWeek2: [29]
+OffsetColon: [-12:00]
+OffsetCompact: [-1200]
+OffsetOrZ: [-12:00]
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: [1784000000]
+-- and not
+OffsetColon: refused
+OffsetCompact: refused
+OffsetOrZ: refused
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: refused
+literals: [13 of July, 2026, day 194; 03 o'clock 42]
+== August
+-- its offset known
+Year4: [2025]
+YearExpanded: [+002025]
+YearShort2: [25]
+Month2: [08]
+MonthName: [August]
+MonthAbbr: [Aug]
+Day2: [13]
+DaySpace2: [13]
+Hour24_2: [02]
+Hour12_2: [02]
+AmPm: [AM]
+Minute2: [00]
+Second2: [00]
+Nanos3: [000]
+Nanos6: [000000]
+Nanos9: [000000000]
+NanosAuto: []
+WeekdayName: [Wednesday]
+WeekdayAbbr: [Wed]
+WeekdayIsoNum: [3]
+DayOfYear3: [225]
+IsoWeekYear4: [2025]
+IsoWeek2: [33]
+OffsetColon: [+14:00]
+OffsetCompact: [+1400]
+OffsetOrZ: [+14:00]
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: [1755000000]
+-- and not
+OffsetColon: refused
+OffsetCompact: refused
+OffsetOrZ: refused
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: refused
+literals: [13 of August, 2025, day 225; 02 o'clock 42]
+== October
+-- its offset known
+Year4: [2019]
+YearExpanded: [+002019]
+YearShort2: [19]
+Month2: [10]
+MonthName: [October]
+MonthAbbr: [Oct]
+Day2: [14]
+DaySpace2: [14]
+Hour24_2: [02]
+Hour12_2: [02]
+AmPm: [AM]
+Minute2: [38]
+Second2: [20]
+Nanos3: [000]
+Nanos6: [000000]
+Nanos9: [000000000]
+NanosAuto: []
+WeekdayName: [Monday]
+WeekdayAbbr: [Mon]
+WeekdayIsoNum: [1]
+DayOfYear3: [287]
+IsoWeekYear4: [2019]
+IsoWeek2: [42]
+OffsetColon: [+05:45]
+OffsetCompact: [+0545]
+OffsetOrZ: [+05:45]
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: [1571000000]
+-- and not
+OffsetColon: refused
+OffsetCompact: refused
+OffsetOrZ: refused
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: refused
+literals: [14 of October, 2019, day 287; 02 o'clock 42]
+== November
+-- its offset known
+Year4: [2023]
+YearExpanded: [+002023]
+YearShort2: [23]
+Month2: [11]
+MonthName: [November]
+MonthAbbr: [Nov]
+Day2: [14]
+DaySpace2: [14]
+Hour24_2: [12]
+Hour12_2: [12]
+AmPm: [PM]
+Minute2: [43]
+Second2: [20]
+Nanos3: [000]
+Nanos6: [000000]
+Nanos9: [000000000]
+NanosAuto: []
+WeekdayName: [Tuesday]
+WeekdayAbbr: [Tue]
+WeekdayIsoNum: [2]
+DayOfYear3: [318]
+IsoWeekYear4: [2023]
+IsoWeek2: [46]
+OffsetColon: [-09:30]
+OffsetCompact: [-0930]
+OffsetOrZ: [-09:30]
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: [1700000000]
+-- and not
+OffsetColon: refused
+OffsetCompact: refused
+OffsetOrZ: refused
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: refused
+literals: [14 of November, 2023, day 318; 12 o'clock 42]
+== a local mean time, 5:53:28 east
+-- its offset known
+Year4: [1874]
+YearExpanded: [+001874]
+YearShort2: [74]
+Month2: [12]
+MonthName: [December]
+MonthAbbr: [Dec]
+Day2: [08]
+DaySpace2: [ 8]
+Hour24_2: [00]
+Hour12_2: [12]
+AmPm: [AM]
+Minute2: [33]
+Second2: [28]
+Nanos3: [000]
+Nanos6: [000000]
+Nanos9: [000000000]
+NanosAuto: []
+WeekdayName: [Tuesday]
+WeekdayAbbr: [Tue]
+WeekdayIsoNum: [2]
+DayOfYear3: [342]
+IsoWeekYear4: [1874]
+IsoWeek2: [50]
+OffsetColon: refused
+OffsetCompact: refused
+OffsetOrZ: refused
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: [-3000000000]
+-- and not
+OffsetColon: refused
+OffsetCompact: refused
+OffsetOrZ: refused
+ZoneAbbr: refused
+ZoneName: refused
+UnixSecs: refused
+literals: [08 of December, 1874, day 342; 12 o'clock 42]
+== the hours of a day
+[00 is 12 AM]
+[01 is 01 AM]
+[02 is 02 AM]
+[03 is 03 AM]
+[04 is 04 AM]
+[05 is 05 AM]
+[06 is 06 AM]
+[07 is 07 AM]
+[08 is 08 AM]
+[09 is 09 AM]
+[10 is 10 AM]
+[11 is 11 AM]
+[12 is 12 PM]
+[13 is 01 PM]
+[14 is 02 PM]
+[15 is 03 PM]
+[16 is 04 PM]
+[17 is 05 PM]
+[18 is 06 PM]
+[19 is 07 PM]
+[20 is 08 PM]
+[21 is 09 PM]
+[22 is 10 PM]
+[23 is 11 PM]
+== the days of a month
+[01 is  1]
+[02 is  2]
+[03 is  3]
+[04 is  4]
+[05 is  5]
+[06 is  6]
+[07 is  7]
+[08 is  8]
+[09 is  9]
+[10 is 10]
+[11 is 11]
+[12 is 12]
+[13 is 13]
+[14 is 14]
+[15 is 15]
+[16 is 16]
+[17 is 17]
+[18 is 18]
+[19 is 19]
+[20 is 20]
+[21 is 21]
+[22 is 22]
+[23 is 23]
+[24 is 24]
+[25 is 25]
+[26 is 26]
+[27 is 27]
+[28 is 28]
+[29 is 29]
+[30 is 30]
+[31 is 31]

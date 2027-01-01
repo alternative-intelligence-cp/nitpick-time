@@ -347,6 +347,14 @@ the property a hand-written scanner loses when somebody adds a branch that can
 consume zero bytes, and losing it turns a malformed input into a hang. A
 `prove` there turns that into a compile error.
 
+*(Cycle 0.4.2.)* **Live since the parsers arrived, as a check each loop makes while it
+runs**: a loop that goes on until the text says stop has the bytes that are left as its
+measure, `decreases src.len - k`, and the others count a width, a name's letters, the names, a
+literal's bytes or a layout's parts. So a turn that consumes nothing stops the program, exit 108, and
+does not hang it. The `prove` that would say so at compile time waits for the verified build
+(P-1b), and so does `prove(at <= src.len)`, which `src/fmt/fmt.npk` states in its header.
+**Stood in for by `tests/golden/parse_damaged.npk`**, every text one step from a good one.
+
 ---
 
 ## 7. Termination

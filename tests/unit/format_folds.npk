@@ -1,0 +1,152 @@
+// expect-exit: 0
+//
+// WHAT IS READ IS WRITTEN BACK AS IT WAS, BUT FOR TWO NUMBERS (`FORMAT_MODEL.md` F-20,
+// `TESTING.md` V-4; TM-029, TM-287). The texts are Python's,
+// `tests/fixtures/fmt/fmt_texts.npk`, in the spelling the library writes: a second of
+// 59 and of 60, and an hour of 0, 12, 23 and 24, by nine formats. The two numbers are
+// `tests/fixtures/fmt/fmt_exceptions.npk`'s.
+//
+// WHICH TEXTS CHANGE IS WORKED OUT FROM THE LIST, and then asked of the library. So a
+// row added or taken off is red, 10; a row with another number in it is red too, by
+// the text it no longer names, 16, or by what it says is read, 17.
+//
+// EXIT CODES, clear of every arm code (V-1j): 10 the list has not exactly two rows; 11 a
+// row was met by no text; 12 a text was refused; 13 what was read cannot be written; 14
+// what was written is not what Python says has to be; 15 the corpus
+// itself has a text that changes and the list does not name, or the other way round; 16 the reading does not say that it
+// folded, or says so and did not; 17 a folded reading is not the list's; 18 the corpus
+// has not the 358 texts its generator writes.
+mod:format_folds;
+
+use "../../src/lib.npk".*;
+use "../fixtures/fmt/fmt_texts.npk".*;
+use "../fixtures/fmt/fmt_exceptions.npk".*;
+
+// The three layouts of the texts, by the format's number.
+func:lay = NIL(int64:f, Layout->:l) never fails {
+    if (f == 6i64) {
+        drop layout_push(l, FmtPart.Year4); drop layout_lit(l, "-");
+        drop layout_push(l, FmtPart.Month2); drop layout_lit(l, "-");
+        drop layout_push(l, FmtPart.Day2); drop layout_lit(l, "T");
+        drop layout_push(l, FmtPart.Hour24_2); drop layout_lit(l, ":");
+        drop layout_push(l, FmtPart.Minute2); drop layout_lit(l, ":");
+        drop layout_push(l, FmtPart.Second2); drop layout_lit(l, ".");
+        drop layout_push(l, FmtPart.Nanos9); drop layout_push(l, FmtPart.OffsetColon);
+    }
+    if (f == 7i64) {
+        drop layout_push(l, FmtPart.YearExpanded); drop layout_push(l, FmtPart.Month2);
+        drop layout_push(l, FmtPart.Day2); drop layout_lit(l, "T");
+        drop layout_push(l, FmtPart.Hour24_2); drop layout_push(l, FmtPart.Minute2);
+        drop layout_push(l, FmtPart.Second2); drop layout_push(l, FmtPart.Nanos9);
+        drop layout_push(l, FmtPart.OffsetCompact);
+    }
+    if (f == 8i64) {
+        drop layout_push(l, FmtPart.UnixSecs); drop layout_lit(l, " ");
+        drop layout_push(l, FmtPart.OffsetColon); drop layout_lit(l, " ");
+        drop layout_push(l, FmtPart.Year4); drop layout_lit(l, "-");
+        drop layout_push(l, FmtPart.Month2); drop layout_lit(l, "-");
+        drop layout_push(l, FmtPart.Day2); drop layout_lit(l, "T");
+        drop layout_push(l, FmtPart.Hour24_2); drop layout_lit(l, ":");
+        drop layout_push(l, FmtPart.Minute2); drop layout_lit(l, ":");
+        drop layout_push(l, FmtPart.Second2);
+    }
+    pass NIL;
+};
+
+func:get = Parsed(int64:f, fixed uint8[]:t, Layout->:l, Timestamp:now, ParseError->:why) {
+    pick (f) {
+        (0i64) { pass relay parse_rfc3339(t, why); },
+        (1i64) { pass relay parse_rfc3339(t, why); },
+        (2i64) { pass relay parse_iso_time(t, why); },
+        (3i64) { pass relay parse_iso_datetime(t, why); },
+        (4i64) { pass relay parse_rfc5322(t, why); },
+        (5i64) { pass relay parse_http_date(t, now, why); },
+        (*)    { pass relay parse_with(t, l, why); }
+    }
+    #unreachable();
+};
+
+func:put = NIL(int64:f, Parsed:p, Layout->:l, Bytes->:sink) {
+    int64:off = p.offset_secs => int64;
+    Timestamp:z = relay civil_to_utc(p.civil);
+    Timestamp:t = relay timestamp_of(z.secs - off, z.nanos => int64);
+    pick (f) {
+        (0i64) { relay to_rfc3339(t, sink); },
+        (1i64) { relay to_rfc3339_offset(t, off, sink); },
+        (2i64) { drop to_iso_time(p.civil.time, sink); },
+        (3i64) { relay to_iso_datetime(p.civil, sink); },
+        (4i64) { relay to_rfc5322(t, off, sink); },
+        (5i64) { relay to_http_date(t, sink); },
+        (*)    { relay format_with_offset(p.civil, off, l, sink); }
+    }
+    pass NIL;
+};
+
+func:same_bytes = bool(fixed uint8[]:a, fixed uint8[]:b) never fails {
+    if (a.len != b.len) { pass false; }
+    for (int64:i in 0i64...a.len) { if (a[i] != b[i]) { pass false; } }
+    pass true;
+};
+
+func:main = int32(cstring[]:_~argv) {
+    if (FMT_EXCEPTIONS.len != 2i64) { exit 10i32; }
+    if (FMT_TEXTS != 358i64) { exit 18i32; }
+    Timestamp:now = timestamp_of(1798761600i64, 0i64) ?| #unreachable();
+    int64[2]:met = [0i64, 0i64];
+    for (int64:i in 0i64...FMT_TEXTS) {
+        FmtText:row = raw fmt_text(i);
+        Layout:l = raw layout_new();
+        drop lay(row.format, @l);
+
+        // What the list says of this text: which row, or none.
+        int64:named = -1i64;
+        for (int64:k in 0i64...FMT_EXCEPTIONS.len) {
+            int64:has = row.second;
+            if (FMT_EXCEPTIONS[k].hour) { has = row.hour; }
+            if (has == FMT_EXCEPTIONS[k].written) { named = k; met[k] = met[k] + 1i64; }
+        }
+
+        ParseError:why = ParseError{ at: -1i64, expected: ParseExpect.Value };
+        Result<Parsed>:r = get(row.format, string_bytes(row.text), @l, now, @why);
+        if (r.is_error) { exit 12i32; }
+        Parsed:p = r.value;
+        bool:leap = false;
+        bool:next = false;
+        if (named >= 0i64) { next = FMT_EXCEPTIONS[named].hour; leap = !next; }
+        if (p.folded_leap != leap) { exit 16i32; }
+        if (p.folded_hour24 != next) { exit 16i32; }
+        if (leap) { if ((p.civil.time.second => int64) != FMT_EXCEPTIONS[named].read) { exit 17i32; } }
+        if (next) { if ((p.civil.time.hour => int64) != FMT_EXCEPTIONS[named].read) { exit 17i32; } }
+
+        Bytes:b = raw bytes_init(64i64);
+        Result<NIL>:w = put(row.format, p, @l, @b);
+        if (w.is_error) { exit 13i32; }
+        if (!(raw same_bytes(raw bytes_view(@b), string_bytes(row.back)))) { exit 14i32; }
+        bool:came_back = raw same_bytes(raw bytes_view(@b), string_bytes(row.text));
+        if (came_back != (named < 0i64)) { exit 15i32; }
+        drop layout_free(move(l));
+    }
+    for (int64:k in 0i64...FMT_EXCEPTIONS.len) { if (met[k] == 0i64) { exit 11i32; } }
+    exit 0i32;
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)        { exit 87i32; },
+        (ETimeParse)        { exit 86i32; },
+        (HeapBadRequest)    { exit 91i32; },
+        (HeapOom)           { exit 92i32; },
+        (IntOverflow)       { exit 93i32; },
+        (OutOfBounds)       { exit 94i32; },
+        (Unreachable)       { exit 95i32; },
+        (WildLeak)          { exit 96i32; },
+        (DivByZero)         { exit 97i32; },
+        (DivOverflow)       { exit 98i32; },
+        (StackExhausted)    { exit 106i32; },
+        (MachineFault)      { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (LimitViolated)     { exit 109i32; },
+        (*)                 { exit 99i32; }
+    }
+    exit 9i32;
+};

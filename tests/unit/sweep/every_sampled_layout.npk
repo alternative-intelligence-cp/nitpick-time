@@ -1,0 +1,285 @@
+// expect-exit: 0
+// sweep-count: 200000
+//
+// TWO HUNDRED THOUSAND LAYOUTS PUT TOGETHER AT RANDOM, AND EACH ONE EITHER READS BACK
+// WHAT IT WRITES OR SAYS THAT IT WILL NOT (`FORMAT_MODEL.md` F-7, F-19, `TESTING.md`
+// V-4; TM-287). `every_format_reads_back` takes twelve layouts somebody chose. This
+// one takes parts in any order, twice over, with digits beside digits, which is where
+// a reader of numbers with no fixed width goes wrong. Run in full, at -O0 and again
+// under `opt -O2`, on every full invocation (B-9).
+//
+// EACH LAYOUT is one of five beginnings, which make a whole date or time often enough,
+// or none,
+// and one to nine more parts of the twenty-six a parser reads, or a literal, some of
+// them digits. Each is given one reading, from anywhere in the calendar, at any minute
+// of the eighteen hours on each side of UTC.
+//
+//   - one `layout_validate` is false for is refused by `parse_with`, `ETimeValue`, and
+//     `why` is left alone;
+//   - a reading is refused where a part has no spelling for its year, and nowhere else;
+//   - a text past 128 bytes is refused at 128;
+//   - every other text is read, holds the value it was written from as far as its parts
+//     say it, is written again as the same bytes, and is read to the same length by
+//     `parse_with_prefix` with more text after it.
+//
+// WITH UNIX SECONDS AND NO OFFSET PART the reading is UTC's: at another offset such a
+// layout writes less than it takes to read it back (F-6).
+//
+// THE SEED IS COMMITTED, 20 270 101, so every run makes the same layouts. The
+// generator is `every_sampled_second`'s. THE COUNT IS THE EVIDENCE (V-16): every layout
+// reached one of the four ends above. HOW MANY WERE READ BACK IS HELD TOO, 19: the answer
+// of `layout_validate` is the library's own, and one that refused more than it has to
+// would only make this sweep shorter. 102 424 is what the seed gives; a change to what a
+// layout may hold moves it, and is meant to be seen here.
+//
+// EXIT CODES, clear of every arm code (V-1j): 10 a layout that cannot be read by was not
+// refused, or `why` was written; 11 a reading was refused that the layout can write; 12
+// one was written that it cannot; 13 a text was refused; 14 the date is another; 15 the
+// time is; 16 the offset is; 17 what the text is said to hold is wrong; 18 the text
+// written back is another, or `parse_with_prefix` disagrees; 19 another number were read; 20,
+// 21 and 22 the `swept` line could not be built, could not be written, or was written
+// short; 23 a long text was not refused at 128.
+mod:every_sampled_layout;
+
+use "../../../src/lib.npk".*;
+
+fixed int64:LAYOUTS = 200000i64;
+fixed int64:READ_BACK = 102424i64;
+
+func:next = uint64(uint64->:s) never fails {
+    uint64:x = <-s;
+    x = x ^ (x << 13u64);
+    x = x ^ (x >> 7u64);
+    x = x ^ (x << 17u64);
+    <-s = x;
+    pass x;
+};
+
+// A number from 0 to `n` - 1. Shifted first, so the value is a positive `int64`.
+func:below = int64(uint64->:s, int64:n) never fails {
+    pass (((raw next(s)) >> 11u64) =>! int64) % n;
+};
+
+// What the parts of a layout say, kept as it is built.
+struct:Says = {
+    bool:date; bool:clock; bool:minute; bool:second; bool:offset; bool:unix;
+    bool:four; bool:week;           // a year, a week-year, of four digits or two
+    int64:cut;                      // the finest fraction's unit; 10^9 for none
+};
+
+func:finer = NIL(Says->:s, int64:cut) never fails {
+    s.clock = true;
+    if (cut < s.cut) { s.cut = cut; }
+    pass NIL;
+};
+
+func:add = NIL(Layout->:l, Says->:s, int64:k) never fails {
+    pick (k) {
+        (0i64)  { drop layout_push(l, FmtPart.Year4); s.date = true; s.four = true; },
+        (1i64)  { drop layout_push(l, FmtPart.YearExpanded); s.date = true; },
+        (2i64)  { drop layout_push(l, FmtPart.YearShort2); s.date = true; s.four = true; },
+        (3i64)  { drop layout_push(l, FmtPart.Month2); s.date = true; },
+        (4i64)  { drop layout_push(l, FmtPart.MonthName); s.date = true; },
+        (5i64)  { drop layout_push(l, FmtPart.MonthAbbr); s.date = true; },
+        (6i64)  { drop layout_push(l, FmtPart.Day2); s.date = true; },
+        (7i64)  { drop layout_push(l, FmtPart.DaySpace2); s.date = true; },
+        (8i64)  { drop layout_push(l, FmtPart.Hour24_2); s.clock = true; },
+        (9i64)  { drop layout_push(l, FmtPart.Hour12_2); s.clock = true; },
+        (10i64) { drop layout_push(l, FmtPart.AmPm); s.clock = true; },
+        (11i64) { drop layout_push(l, FmtPart.Minute2); s.clock = true; s.minute = true; },
+        (12i64) { drop layout_push(l, FmtPart.Second2); s.clock = true; s.second = true; },
+        (13i64) { drop layout_push(l, FmtPart.Nanos3); drop finer(s, 1000000i64); },
+        (14i64) { drop layout_push(l, FmtPart.Nanos6); drop finer(s, 1000i64); },
+        (15i64) { drop layout_push(l, FmtPart.Nanos9); drop finer(s, 1i64); },
+        (16i64) { drop layout_push(l, FmtPart.WeekdayName); s.date = true; },
+        (17i64) { drop layout_push(l, FmtPart.WeekdayAbbr); s.date = true; },
+        (18i64) { drop layout_push(l, FmtPart.WeekdayIsoNum); s.date = true; },
+        (19i64) { drop layout_push(l, FmtPart.DayOfYear3); s.date = true; },
+        (20i64) { drop layout_push(l, FmtPart.IsoWeekYear4); s.date = true; s.week = true; },
+        (21i64) { drop layout_push(l, FmtPart.IsoWeek2); s.date = true; },
+        (22i64) { drop layout_push(l, FmtPart.OffsetColon); s.offset = true; },
+        (23i64) { drop layout_push(l, FmtPart.OffsetCompact); s.offset = true; },
+        (24i64) { drop layout_push(l, FmtPart.OffsetOrZ); s.offset = true; },
+        (25i64) { drop layout_push(l, FmtPart.UnixSecs); s.unix = true; },
+        (26i64) { drop layout_lit(l, "0"); },
+        (27i64) { drop layout_lit(l, "12"); },
+        (28i64) { drop layout_lit(l, "-"); },
+        (29i64) { drop layout_lit(l, ":"); },
+        (30i64) { drop layout_lit(l, " "); },
+        (31i64) { drop layout_lit(l, "+"); },
+        (32i64) { drop layout_lit(l, "5x"); },
+        (33i64) { drop layout_lit(l, "x5"); },
+        (34i64) { drop layout_lit(l, "Mon"); },
+        (35i64) { drop layout_lit(l, "-0"); },
+        (*) { #unreachable(); }
+    }
+    pass NIL;
+};
+fixed int64:KINDS = 36i64;
+
+func:build = NIL(Layout->:l, Says->:s, uint64->:seed) never fails {
+    int64:style = raw below(seed, 6i64);
+    if (style == 0i64) { drop add(l, s, 25i64); }
+    if (style == 1i64) { drop add(l, s, 1i64); drop add(l, s, 19i64); }
+    if (style == 2i64) { drop add(l, s, 8i64); drop add(l, s, 11i64); }
+    if (style == 3i64) { drop add(l, s, 21i64); drop add(l, s, 20i64); drop add(l, s, 17i64); drop add(l, s, 8i64); }
+    if (style == 4i64) { drop add(l, s, 6i64); drop add(l, s, 3i64); drop add(l, s, 0i64); drop add(l, s, 12i64); drop add(l, s, 9i64); drop add(l, s, 11i64); drop add(l, s, 10i64); }
+    int64:more = 1i64 + (raw below(seed, 9i64));
+    for (int64:_k in 0i64...more) { drop add(l, s, raw below(seed, KINDS)); }
+    pass NIL;
+};
+
+func:same_bytes = bool(fixed uint8[]:a, fixed uint8[]:b) never fails {
+    if (a.len != b.len) { pass false; }
+    for (int64:i in 0i64...a.len) { if (a[i] != b[i]) { pass false; } }
+    pass true;
+};
+
+// What was read, held to the reading it was written from. 0 when it is that.
+func:holds = int32(Says->:s, Parsed->:p, CivilDateTime:c, int64:off) never fails {
+    bool:date = s.date || s.unix;
+    bool:clock = s.clock || s.unix;
+    if ((p.has_date != date) || (p.has_time != clock)) { pass 17i32; }
+    if (p.has_offset != (s.offset || s.unix)) { pass 17i32; }
+    if (p.folded_leap || p.folded_hour24) { pass 17i32; }
+    if (date) {
+        CivilDate:d = p.civil.date;
+        if ((d.year != c.date.year) || (d.month != c.date.month) || (d.day != c.date.day)) { pass 14i32; }
+    }
+    int64:h = 0i64; int64:mi = 0i64; int64:se = 0i64;
+    if (clock) { h = c.time.hour => int64; }
+    if (s.minute || s.unix) { mi = c.time.minute => int64; }
+    if (s.second || s.unix) { se = c.time.second => int64; }
+    int64:all = c.time.nanos => int64;
+    if (((p.civil.time.hour => int64) != h) || ((p.civil.time.minute => int64) != mi)) { pass 15i32; }
+    if ((p.civil.time.second => int64) != se) { pass 15i32; }
+    if ((p.civil.time.nanos => int64) != (all - (all % s.cut))) { pass 15i32; }
+    int64:told = 0i64;
+    if (s.offset) { told = off; }
+    if ((p.offset_secs => int64) != told) { pass 16i32; }
+    // `Z` at zero leaves it unknown, and so do Unix seconds alone. A number says it.
+    if (s.offset && (off != 0i64) && p.offset_unknown) { pass 17i32; }
+    if (!s.offset && (p.offset_unknown != s.unix)) { pass 17i32; }
+    pass 0i32;
+};
+
+// One layout and one reading. 1 when it was written and read, 0 when it was refused as
+// it should be, and an exit code below zero.
+func:one = int32(Layout->:l, Says->:s, CivilDateTime:c, int64:off, Bytes->:there, Bytes->:back)
+        never fails {
+    ParseError:why = ParseError{ at: -1i64, expected: ParseExpect.Value };
+    drop bytes_clear(there);
+    if (!(raw layout_validate(l))) {
+        Result<Parsed>:no = parse_with(raw bytes_view(there), l, @why);
+        if (!no.is_error) { pass -10i32; }
+        if (why.at != -1i64) { pass -10i32; }
+        pass 0i32;
+    }
+    int64:y = c.date.year => int64;
+    int64:w = raw iso_week_year(c.date);
+    bool:may = !(s.four && ((y < 0i64) || (y > 9999i64))) && !(s.week && ((w < 0i64) || (w > 9999i64)));
+    Result<NIL>:put = format_with_offset(c, off, l, there);
+    if (put.is_error) { if (may) { pass -11i32; } pass 0i32; }
+    if (!may) { pass -12i32; }
+
+    Result<Parsed>:r = parse_with(raw bytes_view(there), l, @why);
+    if ((raw bytes_len(there)) > NTIME_PARSE_MAX) {
+        if (!r.is_error) { pass -23i32; }
+        if (why.at != NTIME_PARSE_MAX) { pass -23i32; }
+        pass 0i32;
+    }
+    if (r.is_error) { pass -13i32; }
+    Parsed:p = r.value;
+    if (p.consumed != (raw bytes_len(there))) { pass -17i32; }
+    int32:e = raw holds(s, @p, c, off);
+    if (e != 0i32) { pass 0i32 - e; }
+
+    drop bytes_clear(back);
+    Result<NIL>:again = format_with_offset(p.civil, p.offset_secs => int64, l, back);
+    if (again.is_error) { pass -18i32; }
+    if (!(raw same_bytes(raw bytes_view(there), raw bytes_view(back)))) { pass -18i32; }
+
+    // No part reads a full stop, so what stands before one is a text of its own.
+    if (p.consumed < NTIME_PARSE_MAX) {
+        drop bytes_extend_str(back, ". and more");
+        Result<Parsed>:q = parse_with_prefix(raw bytes_view(back), l, @why);
+        if (q.is_error) { pass -18i32; }
+        Parsed:front = q.value;
+        if (front.consumed != p.consumed) { pass -18i32; }
+        if ((raw holds(s, @front, c, off)) != 0i32) { pass -18i32; }
+    }
+    pass 1i32;
+};
+
+func:main = int32(cstring[]:_~argv) {
+    uint64:seed = 20270101u64;
+    Bytes:there = raw bytes_init(192i64);
+    Bytes:back = raw bytes_init(192i64);
+    int64:count = 0i64;
+    int64:went = 0i64;
+    for (int64:_i in 0i64...LAYOUTS) {
+        Layout:l = raw layout_new();
+        Says:s = Says{ date: false, clock: false, minute: false, second: false, offset: false,
+                       unix: false, four: false, week: false, cut: 1000000000i64 };
+        drop build(@l, @s, @seed);
+        // A date from the whole calendar, or near 1970, or in the years four digits hold.
+        int64:n = NTIME_DAY_MIN + (raw below(@seed, 7304484i64));
+        int64:near = raw below(@seed, 4i64);
+        if (near == 0i64) { n = (raw below(@seed, 60000i64)) - 30000i64; }
+        if (near >= 2i64) { n = (raw below(@seed, 3652060i64)) - 719528i64; }
+        int64:sod = raw below(@seed, 86400i64);
+        int64:off = ((raw below(@seed, 2161i64)) - 1080i64) * 60i64;
+        if (((raw below(@seed, 4i64)) == 0i64) || (s.unix && !s.offset)) { off = 0i64; }
+        // The first and the last day of the calendar are kept a day away, so the
+        // instant is always one a `Timestamp` holds.
+        if (n <= NTIME_DAY_MIN) { n = NTIME_DAY_MIN + 1i64; }
+        if (n >= NTIME_DAY_MAX) { n = NTIME_DAY_MAX - 1i64; }
+        Timestamp:t = timestamp_of((n * NTIME_SECS_PER_DAY) + sod, raw below(@seed, 1000000000i64)) ?| #unreachable();
+        int32:e = raw one(@l, @s, raw timestamp_to_utc(t), off, @there, @back);
+        if (e < 0i32) { exit 0i32 - e; }
+        if (e == 1i32) { went = went + 1i64; }
+        count = count + 1i64;
+        drop layout_free(move(l));
+    }
+    if (went != READ_BACK) { exit 19i32; }
+    int32:said = raw say_swept(count);
+    if (said != 0i32) { exit said; }
+    exit 0i32;
+};
+
+// `swept <count>` and a newline, on stdout, exactly once -- the same helper
+// as `every_day_number.npk`'s, and every copy is checked on every run by the
+// harness reading what it printed.
+func:say_swept = int32(int64:count) never fails {
+    string:digits = int_to_string(count);
+    string:head = string_concat("swept ", digits);
+    string:line = string_concat(head, "\n");
+    Result<cstring>:c = to_cstring(line);
+    if (c.is_error) { pass 20i32; }
+    cstring:s = move(c.value);         // a `cstring` is move-only (TM-208)
+    Result<int64>:w = sys(1i64, 1i64, s.ptr, s.len);
+    if (w.is_error) { pass 21i32; }
+    if (w.value != s.len) { pass 22i32; }
+    pass 0i32;
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)        { exit 87i32; },
+        (ETimeParse)        { exit 86i32; },
+        (HeapBadRequest)    { exit 91i32; },
+        (HeapOom)           { exit 92i32; },
+        (IntOverflow)       { exit 93i32; },
+        (OutOfBounds)       { exit 94i32; },
+        (Unreachable)       { exit 95i32; },
+        (WildLeak)          { exit 96i32; },
+        (DivByZero)         { exit 97i32; },
+        (DivOverflow)       { exit 98i32; },
+        (StackExhausted)    { exit 106i32; },
+        (MachineFault)      { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (LimitViolated)     { exit 109i32; },
+        (*)                 { exit 99i32; }
+    }
+    exit 9i32;
+};

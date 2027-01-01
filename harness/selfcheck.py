@@ -994,6 +994,18 @@ _G_FN = _fn("npk.span.g",
             "i256 %y)\n  %n = trunc i256 %v to i64\n")
 
 
+# ONE FUNCTION of `src/fmt/`, declared and emitted (cycle 0.4.1, TM-280), with the
+# two functions of `core` a plant goes through.
+_GROW = _CALL % '{ i64, i32 } @"npk.bytes.bytes_reserve"()'
+
+
+def _emit(body, params="Bytes->:sink", help_="", func="put", name=None, more="",
+          reserve=_CALL % "ptr @npk_ralloc(ptr null, i64 8)"):
+    return [_fmt("func:%s = NIL(%s) never fails { pass NIL; };" % (func, params)),
+            _ir(_fn(name or "npk.fmt." + func, body), _fn("npk.bytes.help", help_),
+                _fn("npk.bytes.bytes_reserve", reserve), more)]
+
+
 # Each row: the check, the file that violates it, the file that does not, and a
 # fragment the finding must name. The CLEAN column is not decoration -- several
 # of these checks are one predicate away from failing this repository's own
@@ -1171,6 +1183,21 @@ PLANTED = [
        "mod:limits;\npub fixed int64:NTIME_PARSE_MAX = 128i64;\n"),
       _div("128i64")],
      "the value of the bound `NTIME_YEAR_MIN` or `NTIME_YEAR_MAX`"),
+    # THE LAYOUT POOL'S BOUND (cycle 0.4.0): 255 is the largest that keeps
+    # both of `layout_lit`'s narrowings, and 256 breaks both -- so it is
+    # planted twice, once for each finding, or half the rule could go unseen.
+    (checks_mod.check_constants_named,
+     ("src/core/limits.npk",
+      "mod:limits;\npub fixed int64:NTIME_PARSE_MAX = 256i64;\n"),
+     ("src/core/limits.npk",
+      "mod:limits;\npub fixed int64:NTIME_PARSE_MAX = 255i64;\n"),
+     "stores a literal's length as one `uint8`"),
+    (checks_mod.check_constants_named,
+     ("src/core/limits.npk",
+      "mod:limits;\npub fixed int64:NTIME_PARSE_MAX = 256i64;\n"),
+     ("src/core/limits.npk",
+      "mod:limits;\npub fixed int64:NTIME_PARSE_MAX = 255i64;\n"),
+     "pool can end at 65792"),
     # A BOUND THE CHECK CANNOT EVALUATE is reported, never passed.
     (checks_mod.check_constants_named,
      ("src/core/limits.npk",
@@ -1511,6 +1538,70 @@ PLANTED = [
      _fmt("pub func:f = cstring?(cstring:src) never fails { pass NIL; };"),
      _fmt("pub func:f = int64?(cstring:src) never fails { pass NIL; };"),
      "an optional of a view (a `cstring`)"),
+    # A FORMAT STRING IS A TEXT PARAMETER SOMETHING DECIDES ON (cycle 0.4.0,
+    # F-5). Four shapes, each beside the same function copying or measuring
+    # its text instead: a byte read out of it, a copy AND a read in one body,
+    # the text handed to another function, and a view indexed.
+    (checks_mod.check_no_format_string,
+     _fmt("pub func:f = int64(string:p) never fails "
+          "{ pass string_bytes(p)[0i64] => int64; };"),
+     _fmt("pub func:f = int64(string:p) never fails "
+          "{ pass string_bytes(p).len; };"),
+     "`f` uses its text parameter `p` (`string`)"),
+    (checks_mod.check_no_format_string,
+     _fmt("pub func:f = bool(Bytes->:b, string:p) never fails {\n"
+          "    drop bytes_extend_str(b, p);\n"
+          "    pass string_bytes(p)[1i64] == 37u8;\n};"),
+     _fmt("pub func:f = bool(Bytes->:b, string:p) never fails {\n"
+          "    drop bytes_extend_str(b, p);\n    pass true;\n};"),
+     "fmt.npk:4 `f` uses its text parameter `p`"),
+    (checks_mod.check_no_format_string,
+     _fmt("pub func:f = NIL(Bytes->:b, string:p) never fails "
+          "{ drop g(p); pass NIL; };"),
+     _fmt("pub func:f = NIL(Bytes->:b, string:p) never fails "
+          "{ drop bytes_extend_str(@b.x, p); pass NIL; };"),
+     "`f` uses its text parameter `p`"),
+    (checks_mod.check_no_format_string,
+     _fmt("pub func:f = int64(fixed uint8[]:pat) never fails "
+          "{ pass pat[0i64] => int64; };"),
+     _fmt("pub func:f = int64(fixed uint8[]:pat) never fails "
+          "{ pass pat.len; };"),
+     "uses its text parameter `pat` (`fixed uint8[]`)"),
+    # AND A PARSER'S INPUT IS READ, BY A PARSER (cycle 0.4.2, TM-286). Each plant
+    # misses one part of what makes a function one, beside the function that has
+    # them all: the file, the type, a second text, a sink, the answer, a layout
+    # built.
+    (checks_mod.check_no_format_string,
+     [("src/span/span.npk", "mod:span;\nfunc:f = uint8(fixed uint8[]:src) never fails "
+       "{ pass src[0i64]; };\n")],
+     _fmt("func:f = uint8(fixed uint8[]:src) never fails { pass src[0i64]; };"),
+     "span.npk:2 `f` uses its text parameter `src`"),
+    (checks_mod.check_no_format_string,
+     _fmt("func:f = uint8(uint8[]:src) never fails { pass src[0i64]; };"),
+     _fmt("func:f = uint8(fixed uint8[]:src) never fails { pass src[0i64]; };"),
+     "`f` uses its text parameter `src` (`uint8[]`)"),
+    (checks_mod.check_no_format_string,
+     _fmt("func:f = bool(fixed uint8[]:src, string:p) never fails "
+          "{ pass src[0i64] == string_bytes(p)[0i64]; };"),
+     _fmt("func:f = bool(fixed uint8[]:src, uint8:p) never fails "
+          "{ pass src[0i64] == p; };"),
+     "`f` uses its text parameter `p`"),
+    (checks_mod.check_no_format_string,
+     _fmt("func:f = NIL(fixed uint8[]:src, Bytes->:sink) never fails "
+          "{ if (src[0i64] == 37u8) { drop g(sink); } pass NIL; };"),
+     _fmt("func:f = NIL(fixed uint8[]:src, int64:sink) never fails "
+          "{ if (src[0i64] == 37u8) { drop g(sink); } pass NIL; };"),
+     "`f` uses its text parameter `src`"),
+    (checks_mod.check_no_format_string,
+     _fmt("func:f = Layout(fixed uint8[]:src) never fails { pass raw g(src[0i64]); };"),
+     _fmt("func:f = Parsed(fixed uint8[]:src) never fails { pass raw g(src[0i64]); };"),
+     "`f` uses its text parameter `src`"),
+    (checks_mod.check_no_format_string,
+     _fmt("func:f = NIL(fixed uint8[]:src, Layout->:l) never fails "
+          "{ if (src[0i64] == 89u8) { drop layout_push(l, FmtPart.Year4); } pass NIL; };"),
+     _fmt("func:f = NIL(fixed uint8[]:src, Layout->:l) never fails "
+          "{ if (src[0i64] == 89u8) { drop read_part(l, FmtPart.Year4); } pass NIL; };"),
+     "`f` uses its text parameter `src`"),
     # AN `int128` WHERE §5 MARKS NO SITE -- the control is the same function,
     # marked.
     (checks_mod.check_int128_sites,
@@ -1752,6 +1843,52 @@ PLANTED = [
      [_span5((("`wide`", "**yes**"),)), _GEN_SRC, _ir(),
       _inst(_fn("npk.vec.g<int64>", "  %s = add i64 %a, 1\n"))],
      "§5's table marks no `int128` site in `g`"),
+    # ---- CYCLE 0.4.1: NO FUNCTION OF `fmt` ALLOCATES BUT A LAYOUT'S BUILDERS
+    # (F-11, TM-280). `_emit` is one function of `src/fmt/`, `bytes_reserve` and a
+    # helper of `core`'s, each body given.
+    #
+    # A `string` BUILT FOR ONE FIELD, in the emitter itself -- beside one that
+    # only grows the sink.
+    (checks_mod.check_emitters_allocate_nothing,
+     _emit(_GROW + _CALL % "ptr @npk_int_to_string(i64 7)"),
+     _emit(_GROW),
+     "`npk.fmt.put` reaches `npk_int_to_string`, past `bytes_reserve`"),
+    # THROUGH ANOTHER FUNCTION OF `src/`, where `check_call_edges`' walk stops
+    # and this one may not -- beside the same call of a helper that grows the sink.
+    (checks_mod.check_emitters_allocate_nothing,
+     _emit(_GROW + _CALL % '{ i64, i32 } @"npk.bytes.help"()',
+           help_=_CALL % "ptr @npk_alloc(i64 8)"),
+     _emit(_CALL % '{ i64, i32 } @"npk.bytes.help"()', help_=_GROW),
+     "`npk.fmt.put` -> `npk.bytes.help` -> `npk_alloc`"),
+    # A METHOD THAT SHARES ITS NAME WITH A FUNCTION, which a list of declared names
+    # looked up as the function, and its sink an optional -- beside the same
+    # method growing it.
+    (checks_mod.check_emitters_allocate_nothing,
+     _emit(_GROW, more=_fn("npk.fmt.CivilDate:Written.put", _CALL
+                           % "ptr @npk_string_concat(ptr null, ptr null)"),
+           params="Bytes->?:sink"),
+     _emit(_GROW, more=_fn("npk.fmt.CivilDate:Written.put", _GROW),
+           params="Bytes->?:sink"),
+     "`npk.fmt.CivilDate:Written.put` reaches `npk_string_concat`"),
+    # A BUILDER THAT ALLOCATES NOTHING: an exemption whose reason is gone --
+    # beside one that allocates, and is excused.
+    (checks_mod.check_emitters_allocate_nothing,
+     _emit("", func="layout_push", params="Layout->:l"),
+     _emit(_CALL % "ptr @npk_alloc(i64 8)", func="layout_push",
+           params="Layout->:l"),
+     "`npk.fmt.layout_push` is excused as a layout's builder"),
+    # NOTHING GROWS A SINK: a reader that reads no call -- beside one that does.
+    (checks_mod.check_emitters_allocate_nothing,
+     _emit(""), _emit(_GROW),
+     "found none reaching `npk.bytes.bytes_reserve`"),
+    # THE PLACE THE WALK STOPS ALLOCATES NOTHING: the growth moved elsewhere.
+    (checks_mod.check_emitters_allocate_nothing,
+     _emit(_GROW, reserve=""), _emit(_GROW),
+     "`npk.bytes.bytes_reserve` reaches no allocator"),
+    # A FUNCTION THE EMISSION DOES NOT HOLD, which nothing read.
+    (checks_mod.check_emitters_allocate_nothing,
+     _emit(_GROW, name="npk.fmt.other"), _emit(_GROW),
+     "the emission defines no `npk.fmt.put`"),
     # ---- CYCLE 0.3.1: THE TWO BAN LISTS, REVIEWED (TM-252, TM-253). The
     # first five rows are the new classes and the pattern's left boundary, each a
     # plant cycle 0.0.3's six names passed beside a control a check matching
@@ -1867,6 +2004,47 @@ def part_b_view_exempt(rep, base):
     return problems
 
 
+# THE COPIER'S EXEMPTION, RE-DERIVED (cycle 0.4.0, TM-137) -- planted as S-22's
+# is above, for the same reason. Each plant falsifies one part of why
+# `bytes_extend` may read its source by index -- the function gone, an answer
+# handed back, no sink first -- beside a control where every part holds.
+_EXEMPT_COPIER = {"bytes_extend": ("src/core/bytes.npk", "NIL", "Bytes->")}
+_COPIER = ("mod:bytes;\npub func:%s = %s(%s, fixed uint8[]:src) never fails {\n"
+           "    b.body[b.len] = src[0i64];\n    pass NIL;\n};\n")
+COPIER_EXEMPT_PLANTS = [
+    ("the function gone", _COPIER % ("bytes_append", "NIL", "Bytes->:b"),
+     "declares no function of that name"),
+    ("an answer handed back", _COPIER % ("bytes_extend", "bool", "Bytes->:b"),
+     "returns `bool`, not `NIL`"),
+    ("no sink first", _COPIER % ("bytes_extend", "NIL", "int64:b"),
+     "does not take a `Bytes->` first"),
+]
+
+
+def part_b_copier_exempt(rep, base):
+    """`check_no_format_string`'s exemption, each part falsified alone."""
+    problems = []
+    good = _mini_tree(os.path.join(base, "planted", "copier_exempt_good"), [
+        ("src/core/bytes.npk", _COPIER % ("bytes_extend", "NIL", "Bytes->:b"))])
+    res = checks_mod.check_no_format_string(good, exempt=_EXEMPT_COPIER)
+    if res.problems:
+        problems.append(
+            "check_no_format_string fired on an exemption whose every reason "
+            "holds, so its reds below are not evidence.\n      it said: %s"
+            % res.problems[0])
+    for i, (what, bytes_text, needle) in enumerate(COPIER_EXEMPT_PLANTS):
+        red = _mini_tree(os.path.join(base, "planted", "copier_exempt_%d" % i),
+                         [("src/core/bytes.npk", bytes_text)])
+        res = checks_mod.check_no_format_string(red, exempt=_EXEMPT_COPIER)
+        if not any(needle in p for p in res.problems):
+            problems.append(
+                "check_no_format_string did not fail the copier's exemption "
+                "with %s: an exemption whose reason no longer holds excuses "
+                "the next text read (TM-137).\n      it said: %s"
+                % (what, res.problems[0] if res.problems else "nothing"))
+    return problems
+
+
 # THE COUNTS THIS FILE PRINTS, DERIVED RATHER THAN TYPED (TM-142).
 #
 #   V14_CASES     what `TESTING.md` V-14 names -- seven, plus this repository's
@@ -1888,12 +2066,14 @@ def part_b_view_exempt(rep, base):
 #                 is driven separately). And since cycle 0.2.3a the FIVE
 #                 plants of S-22's exemption (`part_b_view_exempt`,
 #                 TM-228), each one part of its reason falsified, against
-#                 a control where every part holds. Every one has a
-#                 control beside it, which is why the two numbers printed
-#                 are equal.
+#                 a control where every part holds, and since cycle 0.4.0
+#                 the THREE of the copier's (`part_b_copier_exempt`), the
+#                 same way. Every one has a control beside it, which is why
+#                 the two numbers printed are equal.
 V14_CASES = 13
 PLANTED_CASES = 12
-TREE_PLANTS = len(PLANTED) + 3 + len(VIEW_EXEMPT_PLANTS)
+TREE_PLANTS = (len(PLANTED) + 3 + len(VIEW_EXEMPT_PLANTS)
+               + len(COPIER_EXEMPT_PLANTS))
 
 
 def part_b(rep, base):
@@ -2729,7 +2909,8 @@ def run(rep, root, steps):
         ok = _report_case(rep, fn(root, man, base)) and ok
 
     problems = (part_b(rep, base) + part_b_specs_current(rep, base)
-                + part_b_view_exempt(rep, base))
+                + part_b_view_exempt(rep, base)
+                + part_b_copier_exempt(rep, base))
     if problems:
         ok = False
         rep.fail("self-check: the tree checks", "%d of them did not behave"

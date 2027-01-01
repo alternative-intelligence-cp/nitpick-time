@@ -1,0 +1,227 @@
+// expect-exit: 0
+//
+// WHAT THE PRINTER REFUSES, AND THAT A REFUSAL WRITES NOTHING (cycle 0.4.1;
+// `FORMAT_MODEL.md` F-3, TM-274's term, TM-278). Every call is given a sink that
+// already holds one byte, and after a refusal it holds that byte and no other.
+// The years and readings each format stops at are `../golden/formats_named.npk`'s;
+// here are mostly the rules no golden line separates.
+//
+//     10 ... 12  a layout that refused a step, written by either function; 12, a
+//                layout that refused none, refused
+//     20 ... 23  an offset outside eighteen hours, either side, taken -- in a
+//                layout that writes no offset, so only the range can refuse it; 22
+//                and 23, the two ends themselves, refused
+//     30 ... 33  an offset with seconds written by an offset part; 33, refused by
+//                a layout that writes none
+//     40, 41     a layout whose last part cannot be written wrote its first ones
+//     50 ... 53  a named format at an offset outside the range, or with seconds
+//     54 ... 57  Unix seconds of a reading its offset puts outside the calendar,
+//                written, at either end; 56 and 57, the last ones inside, refused
+//     60         a literal of the longest length, 128 bytes, came out changed
+//     61         a literal past the pool's 256th byte came out as another
+//     62 ... 64  the longest layout, 128 parts: refused; not written whole; or
+//                written though its last part cannot be
+mod:format_refused;
+
+use "../../src/lib.npk".*;
+
+// 2026-09-03T14:05:00, and a sink holding one `x`.
+func:reading = CivilDateTime() never fails {
+    Timestamp:t = timestamp_of(1788444300i64, 0i64) ?| #unreachable();
+    pass raw timestamp_to_utc(t);
+};
+
+func:untouched = bool(Bytes->:sink) never fails {
+    if ((raw bytes_len(sink)) != 1i64) { pass false; }
+    fixed uint8[]:v = raw bytes_view(sink);
+    pass (v[0] == 120u8);
+};
+
+// Was the call refused, with its sink as it was? `known` chooses the function.
+func:refuses = bool(bool:known, int64:off, Layout->:l) never fails {
+    Bytes:sink = raw bytes_init(16i64);
+    drop bytes_push(@sink, 120u8);
+    bool:refused = false;
+    if (known) {
+        Result<NIL>:a = format_with_offset(raw reading(), off, l, @sink);
+        refused = a.is_error;
+    } else {
+        Result<NIL>:b = format_with(raw reading(), l, @sink);
+        refused = b.is_error;
+    }
+    pass (refused && (raw untouched(@sink)));
+};
+
+func:mail_refuses = bool(int64:off) never fails {
+    Timestamp:t = timestamp_of(1788444300i64, 0i64) ?| #unreachable();
+    Bytes:sink = raw bytes_init(16i64);
+    drop bytes_push(@sink, 120u8);
+    Result<NIL>:a = to_rfc5322(t, off, @sink);
+    if (!(a.is_error)) { pass false; }
+    Result<NIL>:b = to_rfc3339_offset(t, off, @sink);
+    if (!(b.is_error)) { pass false; }
+    pass raw untouched(@sink);
+};
+
+// `UnixSecs` of the calendar's first or last reading, on a clock `off` ahead.
+func:unix_refused = bool(int64:secs, int64:off) never fails {
+    Timestamp:t = timestamp_of(secs, 0i64) ?| #unreachable();
+    Layout:l = raw layout_new();
+    drop layout_push(@l, FmtPart.UnixSecs);
+    Bytes:sink = raw bytes_init(32i64);
+    drop bytes_push(@sink, 120u8);
+    Result<NIL>:a = format_with_offset(raw timestamp_to_utc(t), off, @l, @sink);
+    drop layout_free(move(l));
+    if (!(a.is_error)) { pass false; }
+    pass raw untouched(@sink);
+};
+
+// A literal of 128 bytes -- the most one holds, and the length whose top bit is set
+// -- between two parts, read back byte for byte.
+func:long_literal = bool() never fails {
+    Bytes:text = raw bytes_init(NTIME_PARSE_MAX);
+    for (int64:i in 0i64...NTIME_PARSE_MAX) { drop bytes_push(@text, (97i64 + (i % 26i64)) =>! uint8); }
+    Layout:l = raw layout_new();
+    drop layout_push(@l, FmtPart.Day2);
+    drop layout_lit(@l, raw bytes_take(@text));
+    drop layout_push(@l, FmtPart.Month2);
+    Bytes:sink = raw bytes_init(16i64);
+    Result<NIL>:a = format_with(raw reading(), @l, @sink);
+    drop layout_free(move(l));
+    if (a.is_error) { pass false; }
+    fixed uint8[]:v = raw bytes_view(@sink);
+    if (v.len != 132i64) { pass false; }
+    if ((v[0] != 48u8) || (v[1] != 51u8)) { pass false; }         // 03
+    for (int64:i in 0i64...NTIME_PARSE_MAX) {
+        if ((v[i + 2i64] => int64) != (97i64 + (i % 26i64))) { pass false; }
+    }
+    pass ((v[130] == 48u8) && (v[131] == 57u8));                  // 09
+};
+
+// Two literals of 128 bytes fill the pool to 258, so the third one's offset needs
+// more than a byte.
+func:far_literal = bool() never fails {
+    Bytes:text = raw bytes_init(NTIME_PARSE_MAX);
+    for (int64:i in 0i64...NTIME_PARSE_MAX) { drop bytes_push(@text, 46u8); }
+    Layout:l = raw layout_new();
+    drop layout_lit(@l, raw bytes_take(@text));
+    drop layout_lit(@l, raw bytes_take(@text));
+    drop layout_lit(@l, "end");
+    Bytes:sink = raw bytes_init(16i64);
+    Result<NIL>:a = format_with(raw reading(), @l, @sink);
+    drop layout_free(move(l));
+    if (a.is_error) { pass false; }
+    fixed uint8[]:v = raw bytes_view(@sink);
+    if (v.len != 259i64) { pass false; }
+    pass ((v[255] == 46u8) && (v[256] == 101u8) && (v[257] == 110u8) && (v[258] == 100u8));
+};
+
+// `NTIME_PARSE_MAX` parts, all of them the day but the last.
+func:longest = int32() never fails {
+    Layout:good = raw layout_new();
+    Layout:bad = raw layout_new();
+    for (int64:i in 1i64...NTIME_PARSE_MAX) {
+        drop layout_push(@good, FmtPart.Day2);
+        drop layout_push(@bad, FmtPart.Day2);
+    }
+    drop layout_push(@good, FmtPart.Month2);
+    drop layout_push(@bad, FmtPart.ZoneName);
+    int32:said = 0i32;
+    Bytes:sink = raw bytes_init(16i64);
+    Result<NIL>:a = format_with(raw reading(), @good, @sink);
+    if (a.is_error) { said = 62i32; }
+    else {
+        fixed uint8[]:v = raw bytes_view(@sink);
+        if (v.len != 256i64) { said = 63i32; }
+        else if ((v[252] != 48u8) || (v[253] != 51u8) || (v[254] != 48u8) || (v[255] != 57u8)) {
+            said = 63i32;
+        }
+    }
+    if (!(raw refuses(false, 0i64, @bad))) { said = 64i32; }
+    drop layout_free(move(good));
+    drop layout_free(move(bad));
+    pass said;
+};
+
+func:check = int32() never fails {
+    Layout:plain = raw layout_new();
+    drop layout_push(@plain, FmtPart.Year4);
+    drop layout_lit(@plain, "-");
+    drop layout_push(@plain, FmtPart.Month2);
+    int32:bad = 0i32;
+    if (raw refuses(false, 0i64, @plain))        { bad = 12i32; }
+    if (!(raw refuses(true, 64801i64, @plain)))  { bad = 20i32; }
+    if (!(raw refuses(true, -64801i64, @plain))) { bad = 21i32; }
+    if (raw refuses(true, 64800i64, @plain))     { bad = 22i32; }
+    if (raw refuses(true, -64800i64, @plain))    { bad = 23i32; }
+    if (raw refuses(true, 21208i64, @plain))     { bad = 33i32; }
+
+    // A part no reading has, last: nothing before it is written.
+    drop layout_push(@plain, FmtPart.ZoneName);
+    if (!(raw refuses(true, 0i64, @plain)))      { bad = 40i32; }
+    if (!(raw refuses(false, 0i64, @plain)))     { bad = 41i32; }
+
+    // A `Literal` pushed by hand, never through `layout_lit`, is a step a layout
+    // refuses.
+    Layout:broken = raw layout_new();
+    drop layout_push(@broken, FmtPart.Year4);
+    drop layout_push(@broken, FmtPart.Literal(0u16));
+    if (!(raw refuses(false, 0i64, @broken)))    { bad = 10i32; }
+    if (!(raw refuses(true, 0i64, @broken)))     { bad = 11i32; }
+
+    Layout:colon = raw layout_new();
+    drop layout_push(@colon, FmtPart.OffsetColon);
+    Layout:compact = raw layout_new();
+    drop layout_push(@compact, FmtPart.OffsetCompact);
+    Layout:orz = raw layout_new();
+    drop layout_push(@orz, FmtPart.OffsetOrZ);
+    if (!(raw refuses(true, 21208i64, @colon)))   { bad = 30i32; }
+    if (!(raw refuses(true, 21208i64, @compact))) { bad = 31i32; }
+    if (!(raw refuses(true, 21208i64, @orz)))     { bad = 32i32; }
+
+    drop layout_free(move(plain));
+    drop layout_free(move(broken));
+    drop layout_free(move(colon));
+    drop layout_free(move(compact));
+    drop layout_free(move(orz));
+    pass bad;
+};
+
+func:main = int32(cstring[]:_~argv) {
+    int32:bad = raw check();
+    if (bad != 0i32) { exit bad; }
+    if (!(raw mail_refuses(64860i64)))  { exit 50i32; }
+    if (!(raw mail_refuses(-64860i64))) { exit 51i32; }
+    if (!(raw mail_refuses(21208i64)))  { exit 52i32; }
+    if (!(raw mail_refuses(-1i64)))     { exit 53i32; }
+    if (!(raw unix_refused(NTIME_SECS_MIN, 1i64)))  { exit 54i32; }
+    if (!(raw unix_refused(NTIME_SECS_MAX, -1i64))) { exit 55i32; }
+    if (raw unix_refused(NTIME_SECS_MIN, 0i64))     { exit 56i32; }
+    if (raw unix_refused(NTIME_SECS_MAX, 0i64))     { exit 57i32; }
+    if (!(raw long_literal()))          { exit 60i32; }
+    if (!(raw far_literal()))           { exit 61i32; }
+    int32:most = raw longest();
+    if (most != 0i32) { exit most; }
+    exit 0i32;
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)        { exit 87i32; },
+        (ETimeParse)        { exit 86i32; },
+        (HeapBadRequest)    { exit 91i32; },
+        (HeapOom)           { exit 92i32; },
+        (IntOverflow)       { exit 93i32; },
+        (OutOfBounds)       { exit 94i32; },
+        (Unreachable)       { exit 95i32; },
+        (WildLeak)          { exit 96i32; },
+        (DivByZero)         { exit 97i32; },
+        (DivOverflow)       { exit 98i32; },
+        (StackExhausted)    { exit 106i32; },
+        (MachineFault)      { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (LimitViolated)     { exit 109i32; },
+        (*)                 { exit 99i32; }
+    }
+    exit 9i32;
+};

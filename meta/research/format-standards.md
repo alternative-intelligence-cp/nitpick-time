@@ -103,3 +103,49 @@ All four editions are still in force. One offset's meaning has changed. No RFC c
 **Noticed for F-13 / C-9** (outside the request): Amd 1 5.3.2 lets 24:00:00 carry an all-zero fraction ("T240000.000"), and says it "should be interpreted as the beginning instant of the next calendar day". 3.1.1.24 makes [23:59:58Z] the last second of a minute that has a negative leap second.
 
 **Budget:** 12 of 12 fetches and 1 search. Three of the fetches were rfc-editor.org errata URLs that only redirected (no content); each redirect was then followed with a fetch of its own. The fetch tool could not extract the Amd 1 PDF's text, so it was read as page images from the tool's saved copy.
+
+---
+
+## Read again for cycle 0.4.1, 2027-01-01
+
+Three sections this digest had not quoted, each opened at `rfc-editor.org/rfc/rfcNNNN.html` on 2027-01-01 UTC. The
+fetch tool extracts; the sentences below are its extraction, so a rule that rests on one exact word is read again
+before it is tested.
+
+- **RFC 3339 §5.6, the lead for F-14: confirmed.** Its NOTE says that per RFC 2234 (the ABNF it is written in) the `T`
+  and `Z` may alternatively be lower case `t` and `z`, that a specification using the format may require upper case,
+  and that a generator SHOULD write upper case. So lowercase is **in** the grammar, and F-14 is wrong to list it among
+  the lenient departures: a strict parser accepts it. A second NOTE lets applications choose a space in place of `T`
+  for readability; whether that is strict or lenient is cycle 0.4.2's to settle. *(Settled: lenient, TM-284.)*
+- **RFC 5322 §3.3.** The year is any numeric year 1900 or later, a rule of the prose: the grammar takes four digits or more. `+0000` SHOULD mark Universal Time; `-0000` says the
+  time carries no information about the local zone. The day of the week MUST be the one the date implies. The time is
+  00:00:00 to 23:59:60, and the last two digits of the zone are 00 to 59.
+- **RFC 9110 §5.6.7.** The day name, day, month, year and time of day mean what RFC 5322 §3.3's do, so the year is 1900
+  or later here too. A sender MUST write IMF-fixdate; a recipient MUST accept all three forms. A two-digit
+  `rfc850-date` year that appears more than 50 years in the future MUST be read as the most recent year in the past
+  with the same last two digits. HTTP-date is case sensitive, and a sender MUST NOT add whitespace beyond the
+  grammar's own. An `asctime-date`'s day is padded with a space.
+- **rfc5322bis** is in the RFC Editor's queue still, "In Progress (Second Edit)", listed 2026-12-15. It is not published,
+  so RFC 5322 is the edition in force.
+
+## Read again for cycle 0.4.4, 2027-01-01: the examples
+
+The texts of `tests/fixtures/fmt/standards.npk`, as the fetch tool quoted them. Each was compared with its document's own
+words on what it means, and those Python can read (`datetime`, `email.utils`, 3.13) with Python's answer.
+
+- https://www.rfc-editor.org/rfc/rfc3339.txt — §5.8's five, with the sentence under the second, *"Note that this is
+  equivalent to 1996-12-20T00:39:57Z in UTC"*, and under the fourth, that it is the same leap second in Pacific Standard
+  Time; and §4.2's pair, `18:50:00-04:00` and `22:50:00Z`. Appendix D's table of leap seconds
+  was left out: its dates are a list of days and not examples of the format.
+- https://www.rfc-editor.org/rfc/rfc5322.txt — Appendix A.1.1 to A.6.3, each different `Date:`, the `Resent-Date:`, and the
+  dates of the two `Received:` fields. A.5's is folded over six lines, and A.6.2's and A.6.3's are the obsolete forms.
+- https://www.rfc-editor.org/rfc/rfc9110.txt — §5.6.7's three forms of one date, and the dates of §3.9 and §6.6.1. **The
+  examples of `Last-Modified`, `Retry-After` and the two conditional headers were not read**: the tool gives the first
+  120 000 characters of that document and no more.
+- https://services.bis.gov.in/tmp/1734522080.pdf — IS/ISO 8601-1 : 2019, which the Bureau of Indian Standards publishes as
+  identical to ISO 8601-1:2019. §5.2.2.1, §5.2.3.1 and §5.2.4.1 give one day as `1985-04-12`, `1985-102` and `1985-W15-5`,
+  and each in the basic format; §4.3.13 the time shifts; §3.1.3.1 and §3.2.1 a date each. The copy breaks off before the
+  time of day, §5.3.
+- https://nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub4-1-1991.pdf — FIPS PUB 4-1, which reprints ISO 8601:1988: §5.3.1.3,
+  §5.3.2, §5.3.3, §5.4.1 and Annex B. It is a scan, and some of its extended examples are misread or misprinted
+  (`1985-W15-5T23:30`, a full form with no seconds), so only strings that agree with the text beside them were taken.

@@ -261,8 +261,12 @@ is unaffected — **which is itself an argument for M-3's split**.
 permits a `second` value of 60. `ntime` parses it, maps it to the same instant
 as `:59` of that minute (the POSIX repeat), and sets `folded_leap` on the
 returned `Parsed` record so a caller who cares can tell. It never *emits* `:60`.
+It is read at any minute of any day: the library holds no list of leap seconds, so it
+cannot say which minutes had one.
 
-This is the one place in the library where parsing is not injective, and it is
+This is one of the two places in the library where the time read is not the one the
+text's digits say, beside C-9's `24:00:00` *(it said "the one place where parsing is not
+injective" until cycle 0.4.2; F-20 says what that left out)*, and it is
 named here and re-stated in `FORMAT_MODEL.md` §6 so that the round-trip gate
 (`TESTING.md` §4) can carry it as a documented exception rather than a
 mysterious failure.

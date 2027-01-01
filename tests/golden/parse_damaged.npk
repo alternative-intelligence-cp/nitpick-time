@@ -1,0 +1,385 @@
+// expect-exit: 0
+// expect-golden: parse_damaged
+//
+// EVERY TEXT ONE STEP FROM A GOOD ONE (cycle 0.4.2; `FORMAT_MODEL.md` §6): each of 26
+// texts with each byte made each of the 256, with each byte taken out, with one of
+// six bytes put in anywhere, and cut short everywhere. What each says, or where it
+// stops and for what, is mixed into one number per text, so a parser that answers
+// one of them otherwise prints another number. Nothing here may trap.
+//
+// WHAT IT SHOULD PRINT IS WORKED OUT BY A SECOND READING OF EVERY FORMAT, in Python
+// (`meta/roadmap/0.4/0.4.2_tools/model.py`), which shares no code with `fmt` and
+// takes every calendar fact from `datetime`. `make.py` beside it writes this file
+// and its golden.
+mod:parse_damaged;
+
+use "../../src/lib.npk".*;
+
+// THE PARSERS, by number.
+func:parser_name = string(int64:which) never fails {
+    pick (which) {
+        (0i64) { pass "rfc3339"; },
+        (1i64) { pass "rfc3339_lenient"; },
+        (2i64) { pass "rfc3339_prefix"; },
+        (3i64) { pass "iso_date"; },
+        (4i64) { pass "iso_date_expanded"; },
+        (5i64) { pass "iso_time"; },
+        (6i64) { pass "iso_datetime"; },
+        (7i64) { pass "iso_week_date"; },
+        (8i64) { pass "iso_ordinal_date"; },
+        (9i64) { pass "rfc5322"; },
+        (10i64) { pass "http_date"; },
+        (11i64) { pass "unix_secs"; },
+        (*) { #unreachable(); }
+    }
+    #unreachable();
+};
+
+func:read_named = Parsed(int64:which, fixed uint8[]:t, Timestamp:now, ParseError->:why) {
+    if (which == 0i64) { pass relay parse_rfc3339(t, why); }
+    if (which == 1i64) { pass relay parse_rfc3339_lenient(t, why); }
+    if (which == 2i64) { pass relay parse_rfc3339_prefix(t, why); }
+    if (which == 3i64) { pass relay parse_iso_date(t, why); }
+    if (which == 4i64) { pass relay parse_iso_date_expanded(t, why); }
+    if (which == 5i64) { pass relay parse_iso_time(t, why); }
+    if (which == 6i64) { pass relay parse_iso_datetime(t, why); }
+    if (which == 7i64) { pass relay parse_iso_week_date(t, why); }
+    if (which == 8i64) { pass relay parse_iso_ordinal_date(t, why); }
+    if (which == 9i64) { pass relay parse_rfc5322(t, why); }
+    if (which == 10i64) { pass relay parse_http_date(t, now, why); }
+    if (which == 11i64) { pass relay from_unix_secs(t, why); }
+    #unreachable();
+};
+
+// THE LAYOUTS, by number: `i`'s parts put in `l`.
+func:fill_layout = NIL(Layout->:l, int64:i) never fails {
+    pick (i) {
+        (0i64) {
+            drop layout_push(l, FmtPart.Year4);
+            drop layout_lit(l, "-");
+            drop layout_push(l, FmtPart.Month2);
+            drop layout_lit(l, "-");
+            drop layout_push(l, FmtPart.Day2);
+            drop layout_lit(l, "T");
+            drop layout_push(l, FmtPart.Hour24_2);
+            drop layout_lit(l, ":");
+            drop layout_push(l, FmtPart.Minute2);
+            drop layout_lit(l, ":");
+            drop layout_push(l, FmtPart.Second2);
+            drop layout_lit(l, ".");
+            drop layout_push(l, FmtPart.Nanos9);
+            drop layout_push(l, FmtPart.OffsetColon);
+        },
+        (1i64) {
+            drop layout_push(l, FmtPart.YearExpanded);
+            drop layout_push(l, FmtPart.Month2);
+            drop layout_push(l, FmtPart.DaySpace2);
+            drop layout_push(l, FmtPart.Hour24_2);
+            drop layout_push(l, FmtPart.Minute2);
+            drop layout_push(l, FmtPart.OffsetCompact);
+        },
+        (2i64) {
+            drop layout_push(l, FmtPart.WeekdayName);
+            drop layout_lit(l, ", ");
+            drop layout_push(l, FmtPart.DaySpace2);
+            drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.MonthName);
+            drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.Year4);
+            drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.Hour12_2);
+            drop layout_lit(l, ":");
+            drop layout_push(l, FmtPart.Minute2);
+            drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.AmPm);
+        },
+        (4i64) {
+            drop layout_push(l, FmtPart.IsoWeekYear4);
+            drop layout_lit(l, "-W");
+            drop layout_push(l, FmtPart.IsoWeek2);
+            drop layout_lit(l, "-");
+            drop layout_push(l, FmtPart.WeekdayIsoNum);
+            drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.Hour24_2);
+        },
+        (6i64) {
+            drop layout_push(l, FmtPart.Hour24_2);
+            drop layout_push(l, FmtPart.Hour12_2);
+            drop layout_push(l, FmtPart.AmPm);
+            drop layout_push(l, FmtPart.Minute2);
+            drop layout_push(l, FmtPart.Second2);
+            drop layout_push(l, FmtPart.Nanos3);
+            drop layout_push(l, FmtPart.Nanos6);
+            drop layout_push(l, FmtPart.Nanos9);
+        },
+        (9i64) {
+            drop layout_push(l, FmtPart.Year4);
+            drop layout_push(l, FmtPart.YearShort2);
+            drop layout_push(l, FmtPart.Month2);
+            drop layout_push(l, FmtPart.MonthName);
+            drop layout_push(l, FmtPart.MonthAbbr);
+            drop layout_push(l, FmtPart.Day2);
+            drop layout_push(l, FmtPart.DaySpace2);
+            drop layout_push(l, FmtPart.DayOfYear3);
+            drop layout_push(l, FmtPart.WeekdayAbbr);
+            drop layout_push(l, FmtPart.WeekdayName);
+            drop layout_push(l, FmtPart.WeekdayIsoNum);
+            drop layout_push(l, FmtPart.IsoWeekYear4);
+            drop layout_push(l, FmtPart.IsoWeek2);
+        },
+        (13i64) {
+            drop layout_push(l, FmtPart.UnixSecs);
+            drop layout_push(l, FmtPart.Month2);
+            drop layout_lit(l, "0");
+            drop layout_push(l, FmtPart.Second2);
+            drop layout_lit(l, "7-");
+        },
+        (14i64) {
+            drop layout_push(l, FmtPart.UnixSecs);
+            drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.OffsetColon);
+            drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.Year4);
+            drop layout_lit(l, "-");
+            drop layout_push(l, FmtPart.Month2);
+            drop layout_lit(l, "-");
+            drop layout_push(l, FmtPart.Day2);
+            drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.Hour24_2);
+            drop layout_lit(l, ":");
+            drop layout_push(l, FmtPart.Minute2);
+            drop layout_lit(l, ":");
+            drop layout_push(l, FmtPart.Second2);
+        },
+        (17i64) {
+            drop layout_push(l, FmtPart.OffsetOrZ);
+            drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.Hour24_2);
+        },
+        (*) { #unreachable(); }
+    }
+    pass NIL;
+};
+
+// Which parser reads text `i`, or 100 and a layout's number.
+func:kind_of = int64(int64:i) never fails {
+    pick (i) {
+        (0i64) { pass 0i64; },
+        (1i64) { pass 0i64; },
+        (2i64) { pass 1i64; },
+        (3i64) { pass 2i64; },
+        (4i64) { pass 3i64; },
+        (5i64) { pass 4i64; },
+        (6i64) { pass 5i64; },
+        (7i64) { pass 6i64; },
+        (8i64) { pass 7i64; },
+        (9i64) { pass 8i64; },
+        (10i64) { pass 9i64; },
+        (11i64) { pass 9i64; },
+        (15i64) { pass 11i64; },
+        (16i64) { pass 11i64; },
+        (17i64) { pass 100i64; },
+        (18i64) { pass 101i64; },
+        (19i64) { pass 102i64; },
+        (20i64) { pass 104i64; },
+        (21i64) { pass 106i64; },
+        (22i64) { pass 109i64; },
+        (23i64) { pass 113i64; },
+        (24i64) { pass 114i64; },
+        (25i64) { pass 117i64; },
+        (*) { pass 10i64; }
+    }
+    pass 10i64;
+};
+
+// And the text.
+func:text_of = string(int64:i) never fails {
+    pick (i) {
+        (0i64) { pass "2024-02-29T23:59:60.120Z"; },
+        (1i64) { pass "1996-12-19T16:39:57-00:30"; },
+        (2i64) { pass "2024-02-29 20:19:10"; },
+        (3i64) { pass "1999-12-31T23:59:59.9+17:59"; },
+        (4i64) { pass "2023-12-31"; },
+        (5i64) { pass "-000400-02-29"; },
+        (6i64) { pass "24:00:00,000"; },
+        (7i64) { pass "9999-12-31T20:10:30.000000001"; },
+        (8i64) { pass "2020-W53-7"; },
+        (9i64) { pass "2024-366"; },
+        (10i64) { pass "Sat, 29 Feb 2020 (a) 19:59:10 +0130"; },
+        (11i64) { pass "1 Mar 49 10:00 (b)EST"; },
+        (12i64) { pass "Sun, 06 Nov 1994 08:49:37 GMT"; },
+        (13i64) { pass "Sunday, 06-Nov-94 08:49:37 GMT"; },
+        (14i64) { pass "Sun Nov  6 08:49:37 1994"; },
+        (15i64) { pass "-377705116800"; },
+        (16i64) { pass "253402300799"; },
+        (17i64) { pass "2026-12-31T24:00:00.000000000+05:30"; },
+        (18i64) { pass "+00202609 31405+0530"; },
+        (19i64) { pass "Thursday,  3 September 2026 12:05 PM"; },
+        (20i64) { pass "2026-W53-7 23"; },
+        (21i64) { pass "1402PM0500123123456123456789"; },
+        (22i64) { pass "20262609SeptemberSep03 3246ThuThursday4202636"; },
+        (23i64) { pass "17884443000900007-"; },
+        (24i64) { pass "-1 +00:00 1969-12-31 23:59:60"; },
+        (25i64) { pass "-00:00 14"; },
+        (*) { #unreachable(); }
+    }
+    #unreachable();
+};
+
+// The page on stdout, in one `write`, as `formats_named.npk` prints.
+func:say = int32(Bytes->:page) never fails {
+    string:text = raw bytes_take(page);
+    Result<cstring>:c = to_cstring(text);
+    if (c.is_error) { pass 20i32; }
+    cstring:s = move(c.value);
+    Result<int64>:w = sys(1i64, 1i64, s.ptr, s.len);
+    if (w.is_error) { pass 21i32; }
+    if (w.value != s.len) { pass 22i32; }
+    pass 0i32;
+};
+
+fixed int64:NOW = 1798761600i64;
+
+struct:Tally = { int64:tried; int64:good; int64:mix; };
+
+func:mix = NIL(Tally->:t, int64:v) never fails {
+    t.mix = ((t.mix * 131i64) + v) % 1000000007i64;
+    pass NIL;
+};
+
+func:flag = int64(bool:b, int64:v) never fails {
+    if (b) { pass v; }
+    pass 0i64;
+};
+
+func:expect_no = int64(ParseExpect:e) never fails {
+    pick (e) {
+        (ParseExpect.Digit) { pass 0i64; },
+        (ParseExpect.Separator) { pass 1i64; },
+        (ParseExpect.TimeDesignator) { pass 2i64; },
+        (ParseExpect.Sign) { pass 3i64; },
+        (ParseExpect.MonthName) { pass 4i64; },
+        (ParseExpect.WeekdayName) { pass 5i64; },
+        (ParseExpect.AmPm) { pass 6i64; },
+        (ParseExpect.Literal) { pass 7i64; },
+        (ParseExpect.EndOfInput) { pass 8i64; },
+        (ParseExpect.Value) { pass 9i64; }
+    }
+    pass 99i64;
+};
+
+func:count = NIL(Tally->:t, Result<Parsed>:r, ParseError:w) never fails {
+    t.tried = t.tried + 1i64;
+    if (r.is_error) {
+        drop mix(t, 1i64);
+        drop mix(t, w.at);
+        drop mix(t, raw expect_no(w.expected));
+        pass NIL;
+    }
+    Parsed:p = r.value;
+    t.good = t.good + 1i64;
+    drop mix(t, 2i64);
+    drop mix(t, (p.civil.date.year => int64) + 10000i64);
+    drop mix(t, ((p.civil.date.month => int64) * 32i64) + (p.civil.date.day => int64));
+    drop mix(t, ((p.civil.time.hour => int64) * 3600i64) + ((p.civil.time.minute => int64) * 60i64)
+                + (p.civil.time.second => int64));
+    drop mix(t, p.civil.time.nanos => int64);
+    drop mix(t, (p.offset_secs => int64) + 64800i64);
+    drop mix(t, (raw flag(p.has_date, 1i64)) + (raw flag(p.has_time, 2i64))
+                + (raw flag(p.has_offset, 4i64)) + (raw flag(p.offset_unknown, 8i64))
+                + (raw flag(p.folded_leap, 16i64)) + (raw flag(p.folded_hour24, 32i64)));
+    drop mix(t, p.consumed);
+    pass NIL;
+};
+
+// The text in `b`, read and counted.
+func:try = NIL(Tally->:t, int64:kind, Layout->:l, Timestamp:now, Bytes->:b) never fails {
+    ParseError:w = ParseError{ at: -1i64, expected: ParseExpect.Digit };
+    fixed uint8[]:v = raw bytes_view(b);
+    if (kind >= 100i64) {
+        Result<Parsed>:r = parse_with(v, l, @w);
+        drop count(t, r, w);
+    } else {
+        Result<Parsed>:q = read_named(kind, v, now, @w);
+        drop count(t, q, w);
+    }
+    pass NIL;
+};
+
+// `s` with the bytes from `at` to `at + gone` taken out, and `put` in their place
+// when it is not -1.
+func:damaged = Bytes(fixed uint8[]:s, int64:at, int64:gone, int64:put) never fails {
+    Bytes:b = raw bytes_init(0i64);
+    drop bytes_extend(@b, s[0i64...at]);
+    if (put >= 0i64) { drop bytes_push(@b, put =>! uint8); }
+    drop bytes_extend(@b, s[(at + gone)...s.len]);
+    pass move(b);
+};
+
+func:main = int32(cstring[]:_~argv) {
+    Bytes:page = raw bytes_init(0i64);
+    Timestamp:now = timestamp_of(NOW, 0i64) ?| #unreachable();
+    string:six = "0 -:+Z";
+    for (int64:i in 0i64...26i64) {
+        int64:kind = raw kind_of(i);
+        string:s = raw text_of(i);
+        int64:n = string_bytes(s).len;
+        Layout:l = raw layout_new();
+        if (kind >= 100i64) { drop fill_layout(@l, kind - 100i64); }
+        Tally:t = Tally{ tried: 0i64, good: 0i64, mix: 0i64 };
+        for (int64:k in 0i64...n) {
+            for (int64:c in 0i64...256i64) {
+                Bytes:b = raw damaged(string_bytes(s), k, 1i64, c);
+                drop try(@t, kind, @l, now, @b);
+            }
+        }
+        for (int64:k2 in 0i64...n) {
+            Bytes:b2 = raw damaged(string_bytes(s), k2, 1i64, -1i64);
+            drop try(@t, kind, @l, now, @b2);
+        }
+        for (int64:k3 in 0i64..n) {
+            for (int64:j in 0i64...6i64) {
+                Bytes:b3 = raw damaged(string_bytes(s), k3, 0i64, string_bytes(six)[j] => int64);
+                drop try(@t, kind, @l, now, @b3);
+            }
+        }
+        for (int64:k4 in 0i64...n) {
+            Bytes:b4 = raw damaged(string_bytes(s), k4, n - k4, -1i64);
+            drop try(@t, kind, @l, now, @b4);
+        }
+        drop layout_free(move(l));
+        if (kind >= 100i64) { drop bytes_put_int(@page, kind - 100i64); }
+        else                { drop bytes_extend_str(@page, raw parser_name(kind)); }
+        drop bytes_extend_str(@page, " [");
+        drop bytes_extend_str(@page, s);
+        drop bytes_extend_str(@page, "]\n    ");
+        drop bytes_put_int(@page, t.tried);
+        drop bytes_extend_str(@page, " tried, ");
+        drop bytes_put_int(@page, t.good);
+        drop bytes_extend_str(@page, " read, mixed ");
+        drop bytes_put_int(@page, t.mix);
+        drop bytes_push(@page, 10u8);
+    }
+    exit raw say(@page);
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)        { exit 87i32; },
+        (ETimeParse)        { exit 86i32; },
+        (HeapBadRequest)    { exit 91i32; },
+        (HeapOom)           { exit 92i32; },
+        (IntOverflow)       { exit 93i32; },
+        (OutOfBounds)       { exit 94i32; },
+        (Unreachable)       { exit 95i32; },
+        (WildLeak)          { exit 96i32; },
+        (DivByZero)         { exit 97i32; },
+        (DivOverflow)       { exit 98i32; },
+        (StackExhausted)    { exit 106i32; },
+        (MachineFault)      { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (LimitViolated)     { exit 109i32; },
+        (*)                 { exit 99i32; }
+    }
+    exit 9i32;
+};

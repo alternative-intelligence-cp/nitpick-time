@@ -1,20 +1,1990 @@
-// Formatting and parsing — the PLACEHOLDER (0.0.1 P-7).
+// Formatting and parsing -- cycle 0.4.0: the layout type (`FORMAT_MODEL.md`
+// §3, F-4 and F-7) -- cycle 0.4.1: the printer (§2, §3 and §5) -- and cycle 0.4.2:
+// the parser (§6).
 //
-// EMPTY ON PURPOSE: see `../core/core.npk` for why a placeholder exists at all.
-// It is REPLACED at the cycle below, never deleted.
+// WHAT IS HERE: `FmtPart`, the thirty parts of a layout; `Layout`, a value
+// holding them and its own text pool; `layout_new`, `layout_push`,
+// `layout_lit`, `layout_validate` and `layout_free`; `format_with` and
+// `format_with_offset`, which write a layout; the eleven named formats,
+// `to_rfc3339` ... `to_unix_secs`; `ETimeParse`, `ParseError`, `ParseExpect` and
+// `Parsed`; the twelve parsers of a named format, `parse_rfc3339` ...
+// `from_unix_secs`; `parse_with` and `parse_with_prefix`, which read by a layout; and
+// `parse_error_text`.
 //
-// WHAT FILLS IT: the named formats in both directions, `FmtPart` and `Layout`,
-// `format_with` and `parse_with`, the `Parsed` record with its two `folded_`
-// flags, and `ParseError`. Written PRINTER-FIRST, because for a parser the
-// printer is the oracle. Governed by `meta/specs/FORMAT_MODEL.md`.
-// WHEN: cycle 0.4 (`meta/roadmap/0.4/README.md`).
+// WHAT IT MAY IMPORT: `zone`, `span`, `cal` and `core` (`BUILD.md` B-17) --
+// all but `zone` today, which has nothing to give until cycle 0.6.
 //
-// WHAT IT MAY IMPORT: `zone`, `span`, `cal` and `core` (`BUILD.md` B-17).
+// CONSTRUCTION NEVER FAILS, AND A STEP A LAYOUT CANNOT TAKE IS RECORDED: F-4's
+// own example calls `layout_push` and `layout_lit` by `drop`, which only a
+// `never fails` callee licenses (the compiler's D-163). A `Literal` pushed by
+// hand, a part past `NTIME_PARSE_MAX`, and an empty literal or one longer
+// than `NTIME_PARSE_MAX` bytes append nothing and set `refused`, and
+// `layout_validate` answers false for that layout ever after.
+//
+// THE POOL: `Literal(off)` holds the BYTE OFFSET of its entry in `pool` -- one
+// length byte, 1 ... `NTIME_PARSE_MAX`, then the literal's bytes. A layout
+// holds at most `NTIME_PARSE_MAX` parts and each literal at most
+// `NTIME_PARSE_MAX` bytes, so the pool never passes 128 x 129 = 16 512 bytes:
+// every offset fits `uint16` and every length `uint8`, and that bound is the
+// two narrowings' range check (`SAFETY.md` S-15b). `check_constants_named`
+// holds the constant to it, and `layout_lit` checks the offset itself too.
+//
+// THE RELEASE: `layout_free` takes the layout by `move` and frees the parts'
+// block. The name is spent by it, so a second free, a push or a question after
+// it is refused where it is written, `NITPICK-MOVE-001`
+// (`tests/probe/probe23d_layout_freed_twice_refused.npk`,
+// `probe23e_layout_used_after_free_refused.npk`). A layout never freed exits 96,
+// `WildLeak`.
 //
 // WHAT WILL NEVER EXIST HERE: a format string. No `strftime`, no
-// `layout_from_pattern` (TM-009, TM-023) — the language has no
-// format-specifier language and no closures (D-053, D-018), so a layout is a
-// TYPED VALUE the formatter interprets. `check_no_format_string` makes adding
-// one a red run once it goes live, with this module's body, at cycle 0.4; it is
-// a PENDING name until then (`TESTING.md` V-1a), and nothing else enforces it.
+// `layout_from_pattern` (TM-009, TM-023) -- a layout is a TYPED VALUE.
+// `check_no_format_string` holds every text parameter in `src/` outside
+// `src/host/` to a copy or its length (TM-271), and lets a parser here read the one
+// it is handed, its `fixed uint8[]:src` (TM-286). Each names shapes it does not see.
 mod:fmt;
+
+use "../span/span.npk".Timestamp;
+use "../span/span.npk".timestamp_of;
+use "../span/span.npk".timestamp_to_utc;
+use "../cal/cal.npk".ETimeValue;
+use "../cal/cal.npk".CivilDate;
+use "../cal/cal.npk".CivilTime;
+use "../cal/cal.npk".CivilDateTime;
+use "../cal/cal.npk".date_to_days;
+use "../cal/cal.npk".day_of_year;
+use "../cal/cal.npk".iso_week_year;
+use "../cal/cal.npk".iso_week_number;
+use "../cal/cal.npk".iso_weekday;
+use "../cal/cal.npk".iso_week_to_date;
+use "../cal/cal.npk".ordinal_to_date;
+use "../cal/cal.npk".days_to_date;
+use "../cal/cal.npk".civil_date;
+use "../cal/cal.npk".civil_time;
+use "../core/vec.npk".Vec;
+use "../core/vec.npk".vec_init;
+use "../core/vec.npk".vec_push;
+use "../core/vec.npk".vec_at;
+use "../core/vec.npk".vec_free;
+use "../core/bytes.npk".Bytes;
+use "../core/bytes.npk".bytes_init;
+use "../core/bytes.npk".bytes_push;
+use "../core/bytes.npk".bytes_extend;
+use "../core/bytes.npk".bytes_extend_str;
+use "../core/bytes.npk".bytes_put_int;
+use "../core/bytes.npk".bytes_len;
+use "../core/bytes.npk".bytes_view;
+use "../core/limits.npk".NTIME_PARSE_MAX;
+use "../core/limits.npk".NTIME_YEAR_MAX;
+use "../core/limits.npk".NTIME_SECS_MIN;
+use "../core/limits.npk".NTIME_SECS_MAX;
+use "../core/limits.npk".NTIME_SECS_PER_DAY;
+use "../core/limits.npk".NTIME_NANOS_PER_SEC;
+use "../core/limits.npk".NTIME_OFFSET_MIN;
+use "../core/limits.npk".NTIME_OFFSET_MAX;
+
+pub enum:FmtPart = {
+    Literal(uint16);        // the byte offset of its entry in the layout's own text pool
+    Year4; YearExpanded; YearShort2;
+    Month2; MonthName; MonthAbbr;
+    Day2; DaySpace2;
+    Hour24_2; Hour12_2; AmPm;
+    Minute2; Second2;
+    Nanos3; Nanos6; Nanos9; NanosAuto;
+    WeekdayName; WeekdayAbbr; WeekdayIsoNum;
+    DayOfYear3; IsoWeekYear4; IsoWeek2;
+    OffsetColon; OffsetCompact; OffsetOrZ;
+    ZoneAbbr; ZoneName;
+    UnixSecs;
+};
+impl:FmtPart:Copy = { };
+
+pub struct:Layout = { hidden Vec<FmtPart>:parts; hidden Bytes:pool; hidden bool:refused; };
+
+pub func:layout_new = Layout() never fails {
+    Vec<FmtPart>:parts = raw vec_init::<FmtPart>(8i64);
+    Bytes:pool = raw bytes_init(16i64);
+    pass Layout{ parts: move(parts), pool: move(pool), refused: false };
+};
+
+pub func:layout_push = NIL(Layout->:l, FmtPart:p) never fails {
+    if (l.parts.count >= NTIME_PARSE_MAX) {
+        l.refused = true;
+        pass NIL;
+    }
+    bool:is_lit = false;
+    pick (p) {
+        (FmtPart.Literal(off)) { is_lit = true; },
+        (*)                    { }
+    }
+    if (is_lit) {
+        l.refused = true;
+        pass NIL;
+    }
+    drop vec_push(@l.parts, p);
+    pass NIL;
+};
+
+pub func:layout_lit = NIL(Layout->:l, string:src) never fails {
+    int64:n = string_bytes(src).len;
+    int64:off = raw bytes_len(@l.pool);
+    if (n < 1i64 || n > NTIME_PARSE_MAX || off > 65535i64 || l.parts.count >= NTIME_PARSE_MAX) {
+        l.refused = true;
+        pass NIL;
+    }
+    drop bytes_push(@l.pool, n =>! uint8);
+    drop bytes_extend_str(@l.pool, src);
+    drop vec_push(@l.parts, FmtPart.Literal(off =>! uint16));
+    pass NIL;
+};
+
+// Is the literal whose entry starts at `off` made only of the digits 0 to 9? An
+// entry is one length byte and then that many bytes, and `layout_lit` alone
+// writes one, so `off` names an entry and the entry ends inside the pool. An
+// index past the pool's end would trap (exit 94), never read on.
+func:lit_all_digits = bool(Layout->:l, int64:off) never fails {
+    fixed uint8[]:v = raw bytes_view(@l.pool);
+    int64:n = v[off] => int64;
+    int64:i = 0i64;
+    while (i < n) decreases n - i {
+        uint8:c = v[off + 1i64 + i];
+        if (c < 48u8 || c > 57u8) { pass false; }
+        i = i + 1i64;
+    }
+    pass true;
+};
+
+// CAN THIS PART'S TEXT BE DIGITS AND NOTHING ELSE? THE PARTS THAT CANNOT ARE NAMED,
+// AND EVERY OTHER PART IS TAKEN TO MATCH DIGITS, so a part added later is the
+// unsafe kind until somebody names it here. `DaySpace2` is one of the others: it
+// can be two digits.
+func:only_digits = bool(Layout->:l, FmtPart:p) never fails {
+    pick (p) {
+        (FmtPart.Literal(off))  { pass raw lit_all_digits(l, off => int64); },
+        (FmtPart.MonthName)     { pass false; },
+        (FmtPart.MonthAbbr)     { pass false; },
+        (FmtPart.AmPm)          { pass false; },
+        (FmtPart.WeekdayName)   { pass false; },
+        (FmtPart.WeekdayAbbr)   { pass false; },
+        (FmtPart.OffsetColon)   { pass false; },
+        (FmtPart.OffsetCompact) { pass false; },
+        (FmtPart.OffsetOrZ)     { pass false; },
+        (*)                     { pass true; }
+    }
+    pass true;
+};
+
+// CAN `parse_with` READ BY THIS LAYOUT? (F-7, TM-275, TM-285.) Three questions.
+//
+// ONE WAY ONLY? A RUN is a stretch of parts that match only digits: numbers of a
+// fixed width, literals made only of digits, and the numbers of no fixed width,
+// `YearExpanded` and `UnixSecs`. A run reads one way while it holds at most one
+// number of no fixed width, since every other width in it is known. With two it can
+// read two ways: by `UnixSecs`, `Month2`, `UnixSecs`, 1111111 is 1, 11, 1111 and is
+// 11, 11, 111. And `DaySpace2` may not follow `UnixSecs` in its run: `112 5` could
+// begin with 112 or with 1.
+//
+// CAN EVERY PART BE READ? Not `NanosAuto`, whose width is the value's; and not
+// `ZoneAbbr` and `ZoneName` until `zone` can say what they mean (cycle 0.6).
+//
+// IS THERE ENOUGH? `fields_enough` says what makes a date and what makes a time. A
+// layout of a month and a day alone can be written by, and no date can be read by
+// it.
+//
+// THE CODE THAT BUILDS A LAYOUT TO PARSE WITH ASKS ONCE, and the parser refuses one
+// this is false for, asked or not.
+//
+// THE LAYOUT IS LENT BY POINTER because a literal's bytes are read through
+// `bytes_view(@l.pool)`, and the compiler refuses that address of a layout lent
+// by value (`NITPICK-TYPE-085`). Nothing is written through it.
+pub func:layout_validate = bool(Layout->:l) never fails {
+    if (l.refused) { pass false; }
+    Fields:f = raw no_fields();
+    bool:var_in_run = false;
+    bool:unix_in_run = false;
+    int64:i = 0i64;
+    while (i < l.parts.count) decreases l.parts.count - i {
+        FmtPart:p = raw vec_at(l.parts, i);
+        bool:wide = false;
+        pick (p) {
+            (FmtPart.NanosAuto)     { pass false; },
+            (FmtPart.ZoneAbbr)      { pass false; },
+            (FmtPart.ZoneName)      { pass false; },
+            (FmtPart.DaySpace2)     { if (unix_in_run) { pass false; } },
+            (FmtPart.YearExpanded)  { wide = true; },
+            (FmtPart.UnixSecs)      { wide = true; unix_in_run = true; },
+            (*)                     { }
+        }
+        if (wide && var_in_run) { pass false; }
+        if (wide) { var_in_run = true; }
+        if (!(raw only_digits(l, p))) { var_in_run = false; unix_in_run = false; }
+        int64:k = raw slot_of(p);
+        if (k != F_NONE) { f.at[k] = i; }
+        i = i + 1i64;
+    }
+    pass raw fields_enough(@f);
+};
+
+pub func:layout_free = NIL(move Layout:l) never fails {
+    drop vec_free(@l.parts);
+    pass NIL;
+};
+
+// ===========================================================================
+// THE PRINTER (cycle 0.4.1; `FORMAT_MODEL.md` §2, §3 and §5)
+// ===========================================================================
+//
+// EVERY EMITTER WRITES INTO THE CALLER'S SINK AND HANDS BACK NO TEXT (F-10).
+//
+// A REFUSED CALL WRITES NOTHING. Whatever can be refused is asked before the
+// first byte is written, so a sink a caller is filling with many rows never
+// holds half of one (TM-278). That is why the writers below are all
+// `never fails`, and why `format_with` walks its layout twice.
+//
+// NO EMITTER ALLOCATES PER FIELD (F-11): a number goes through a stack array and
+// a name is a literal, so the one allocation is the sink's own growth, in
+// `bytes_reserve`. `check_emitters_allocate_nothing` reads that in the
+// library's emission.
+//
+// A FRACTION IS CUT, NEVER ROUNDED (F-12), and a format with no fraction cuts
+// all of it. `nanos` is never negative, so before 1970 too the second written
+// is the one the instant lies in.
+
+// `v` in exactly `width` digits, zeros in front.
+//
+// `requires v >= 0 && v < 10^width && width >= 1 && width <= 9`
+//
+// Every caller asks the range first, or passes a sealed field that holds it. The
+// two belts are here because the answer to a caller that did not would be
+// another time than the one it was given: a controlled stop instead (S-15c),
+// before a byte is written. `x % 10i64` is in 0 ... 9 for an `x` that is not
+// negative, which is the narrowing's range check (S-15b).
+func:put_digits = NIL(Bytes->:sink, int64:v, int64:width) never fails {
+    if (v < 0i64) { #unreachable(); }
+    uint8[9]:digits = [48u8, 48u8, 48u8, 48u8, 48u8, 48u8, 48u8, 48u8, 48u8];
+    int64:x = v;
+    int64:i = width;
+    while (i > 0i64) decreases i {
+        i = i - 1i64;
+        digits[i] = 48u8 + ((x % 10i64) =>! uint8);
+        x = x / 10i64;
+    }
+    if (x != 0i64) { #unreachable(); }
+    int64:j = 0i64;
+    while (j < width) decreases width - j {
+        drop bytes_push(sink, digits[j]);
+        j = j + 1i64;
+    }
+    pass NIL;
+};
+
+// THE ENGLISH NAMES (F-8, F-9), 1 to 12 and, Monday first, 1 to 7 (C-7). Each
+// answer is a literal: it owns nothing and allocates nothing. No table, because
+// a `fixed` table may not hold a `string` (S-19b).
+func:month_text = string(int64:m) never fails {
+    pick (m) {
+        (1i64)  { pass "January"; },
+        (2i64)  { pass "February"; },
+        (3i64)  { pass "March"; },
+        (4i64)  { pass "April"; },
+        (5i64)  { pass "May"; },
+        (6i64)  { pass "June"; },
+        (7i64)  { pass "July"; },
+        (8i64)  { pass "August"; },
+        (9i64)  { pass "September"; },
+        (10i64) { pass "October"; },
+        (11i64) { pass "November"; },
+        (12i64) { pass "December"; },
+        (*)     { #unreachable(); }
+    }
+    #unreachable();
+};
+
+func:weekday_text = string(int64:wd) never fails {
+    pick (wd) {
+        (1i64) { pass "Monday"; },
+        (2i64) { pass "Tuesday"; },
+        (3i64) { pass "Wednesday"; },
+        (4i64) { pass "Thursday"; },
+        (5i64) { pass "Friday"; },
+        (6i64) { pass "Saturday"; },
+        (7i64) { pass "Sunday"; },
+        (*)    { #unreachable(); }
+    }
+    #unreachable();
+};
+
+// The first three letters: every English abbreviation RFC 5322 and RFC 9110
+// name is its name's first three.
+func:put_month_abbr = NIL(Bytes->:sink, int64:m) never fails {
+    string:name = raw month_text(m);
+    drop bytes_extend(sink, string_bytes(name)[0i64...3i64]);
+    pass NIL;
+};
+
+func:put_weekday_abbr = NIL(Bytes->:sink, int64:wd) never fails {
+    string:name = raw weekday_text(wd);
+    drop bytes_extend(sink, string_bytes(name)[0i64...3i64]);
+    pass NIL;
+};
+
+// A year in four digits, or expanded: a sign, always, and six digits, F-3's own
+// `+012026` (TM-279). ISO 8601 asks the parties to agree on the number of digits
+// added; two is this library's.
+func:year_in_four = bool(int64:y) never fails {
+    pass ((y >= 0i64) && (y <= NTIME_YEAR_MAX));
+};
+
+func:put_year_expanded = NIL(Bytes->:sink, int64:y) never fails {
+    if (y < 0i64) {
+        drop bytes_push(sink, 45u8);                // '-'
+        drop put_digits(sink, 0i64 - y, 6i64);
+        pass NIL;
+    }
+    drop bytes_push(sink, 43u8);                    // '+'
+    drop put_digits(sink, y, 6i64);
+    pass NIL;
+};
+
+// `-MM-DD`, after either year.
+func:put_month_day = NIL(Bytes->:sink, CivilDate:cd) never fails {
+    drop bytes_push(sink, 45u8);
+    drop put_digits(sink, cd.month => int64, 2i64);
+    drop bytes_push(sink, 45u8);
+    drop put_digits(sink, cd.day => int64, 2i64);
+    pass NIL;
+};
+
+// `YYYY-MM-DD`, for a year `year_in_four` holds of.
+func:put_date = NIL(Bytes->:sink, CivilDate:cd) never fails {
+    drop put_digits(sink, cd.year => int64, 4i64);
+    drop put_month_day(sink, cd);
+    pass NIL;
+};
+
+// `hh:mm:ss`
+func:put_clock = NIL(Bytes->:sink, CivilTime:ct) never fails {
+    drop put_digits(sink, ct.hour => int64, 2i64);
+    drop bytes_push(sink, 58u8);                    // ':'
+    drop put_digits(sink, ct.minute => int64, 2i64);
+    drop bytes_push(sink, 58u8);
+    drop put_digits(sink, ct.second => int64, 2i64);
+    pass NIL;
+};
+
+// F-12's shortest fraction that loses nothing: no byte at all for a whole
+// second, else the decimal point and 3, 6 or 9 digits. THE POINT IS PART OF IT,
+// because whether there is one depends on the value; `Nanos3`, `Nanos6` and
+// `Nanos9` are digits alone, and a layout writes the point it wants before them
+// (TM-279).
+func:put_fraction = NIL(Bytes->:sink, int64:nanos) never fails {
+    if (nanos == 0i64) { pass NIL; }
+    drop bytes_push(sink, 46u8);                    // '.'
+    if ((nanos % 1000000i64) == 0i64) {
+        drop put_digits(sink, nanos / 1000000i64, 3i64);
+        pass NIL;
+    }
+    if ((nanos % 1000i64) == 0i64) {
+        drop put_digits(sink, nanos / 1000i64, 6i64);
+        pass NIL;
+    }
+    drop put_digits(sink, nanos, 9i64);
+    pass NIL;
+};
+
+// An offset a text can carry: in `ZONE_MODEL.md` Z-19's range, and a whole
+// number of minutes, because every format here ends at the minute. One with
+// seconds -- a local mean time's -- is refused and not rounded: rounded, the
+// text would name another instant.
+func:offset_in_range = bool(int64:offset_secs) never fails {
+    pass ((offset_secs >= NTIME_OFFSET_MIN) && (offset_secs <= NTIME_OFFSET_MAX));
+};
+
+func:offset_in_minutes = bool(int64:offset_secs) never fails {
+    pass ((raw offset_in_range(offset_secs)) && ((offset_secs % 60i64) == 0i64));
+};
+
+// `+hh:mm`, or `+hhmm`, for an offset `offset_in_minutes` holds of. ZERO IS `+`:
+// `-00:00` says the local offset is not known, and a caller that gave one knows it.
+func:put_offset = NIL(Bytes->:sink, int64:offset_secs, bool:colon) never fails {
+    int64:mins = offset_secs / 60i64;
+    if (mins < 0i64) {
+        drop bytes_push(sink, 45u8);
+        mins = 0i64 - mins;
+    } else {
+        drop bytes_push(sink, 43u8);
+    }
+    drop put_digits(sink, mins / 60i64, 2i64);
+    if (colon) { drop bytes_push(sink, 58u8); }
+    drop put_digits(sink, mins % 60i64, 2i64);
+    pass NIL;
+};
+
+// THE READING A CLOCK `offset_secs` AHEAD OF UTC SHOWS AT `t`. Refused when the
+// offset is out of range or not whole minutes (`ValueFault.OffsetRange`), and
+// when the reading leaves the calendar's years (`YearRange`), which an offset can
+// do within eighteen hours of either end. The sum cannot overflow: both are
+// bounded, `t`'s by its type.
+func:local_reading = CivilDateTime(Timestamp:t, int64:offset_secs) {
+    if (!(raw offset_in_minutes(offset_secs))) { fail ETimeValue; }   // OffsetRange
+    Timestamp:shifted = relay timestamp_of(t.secs + offset_secs, t.nanos => int64);
+    pass raw timestamp_to_utc(shifted);
+};
+
+// ---------------------------------------------------------------------------
+// A layout, written (F-4, F-6)
+// ---------------------------------------------------------------------------
+
+// The seconds since 1970 of a reading on a clock `offset_secs` ahead of UTC.
+// Total: the reading's seconds are within the calendar's range, and the offset
+// was asked.
+func:unix_secs_of = int64(CivilDateTime:c, int64:offset_secs) never fails {
+    int64:sod = ((c.time.hour => int64) * 3600i64)
+                + ((c.time.minute => int64) * 60i64) + (c.time.second => int64);
+    pass (((raw date_to_days(c.date)) * NTIME_SECS_PER_DAY) + sod) - offset_secs;
+};
+
+// CAN THIS PART BE WRITTEN FOR THIS READING? False is a refusal and never a made
+// up spelling (F-3, TM-278):
+//
+//   * a four-digit year, a two-digit one or a week-year outside 0 ... 9999
+//     (`ValueFault.YearRange`);
+//   * an offset, for a reading that has none, or one with seconds (`PartAbsent`,
+//     `OffsetRange`);
+//   * `UnixSecs`, for a reading with no offset -- a wall reading is not a point
+//     in time (M-9) -- or outside a `Timestamp`'s range (`PartAbsent`,
+//     `YearRange`);
+//   * `ZoneAbbr` and `ZoneName`, always: no reading here knows its zone until
+//     `zone` has a body (`PartAbsent`; cycle 0.6).
+//
+// EVERY OTHER PART IS WRITTEN FOR EVERY READING, `Literal` among them: a layout's
+// literals were checked as they were added.
+func:part_fits = bool(CivilDateTime:c, bool:has_offset, int64:offset_secs,
+                      FmtPart:p) never fails {
+    pick (p) {
+        (FmtPart.Year4)         { pass raw year_in_four(c.date.year => int64); },
+        (FmtPart.YearShort2)    { pass raw year_in_four(c.date.year => int64); },
+        (FmtPart.IsoWeekYear4)  { pass raw year_in_four(raw iso_week_year(c.date)); },
+        (FmtPart.OffsetColon)   { pass (has_offset && (raw offset_in_minutes(offset_secs))); },
+        (FmtPart.OffsetCompact) { pass (has_offset && (raw offset_in_minutes(offset_secs))); },
+        (FmtPart.OffsetOrZ)     { pass (has_offset && (raw offset_in_minutes(offset_secs))); },
+        (FmtPart.UnixSecs)      {
+            if (!has_offset) { pass false; }
+            int64:s = raw unix_secs_of(c, offset_secs);
+            pass ((s >= NTIME_SECS_MIN) && (s <= NTIME_SECS_MAX));
+        },
+        (FmtPart.ZoneAbbr)      { pass false; },
+        (FmtPart.ZoneName)      { pass false; },
+        (*)                     { pass true; }
+    }
+    pass false;
+};
+
+// Twelve-hour clocks have no hour 0: midnight and noon are both 12.
+func:hour_of_twelve = int64(int64:h) never fails {
+    int64:r = h % 12i64;
+    if (r == 0i64) { pass 12i64; }
+    pass r;
+};
+
+// ONE PART, for a reading `part_fits` holds of. Every variant is named and there
+// is no wildcard, so a part added to `FmtPart` does not compile until somebody
+// says how it is written.
+func:put_part = NIL(Bytes->:sink, Layout->:l, CivilDateTime:c, int64:offset_secs,
+                    FmtPart:p) never fails {
+    int64:y = c.date.year => int64;
+    int64:mo = c.date.month => int64;
+    int64:d = c.date.day => int64;
+    int64:h = c.time.hour => int64;
+    int64:n = c.time.nanos => int64;
+    pick (p) {
+        (FmtPart.Literal(off)) {
+            fixed uint8[]:v = raw bytes_view(@l.pool);
+            int64:at = off => int64;
+            int64:len = v[at] => int64;
+            drop bytes_extend(sink, v[(at + 1i64)...(at + 1i64 + len)]);
+        },
+        (FmtPart.Year4)         { drop put_digits(sink, y, 4i64); },
+        (FmtPart.YearExpanded)  { drop put_year_expanded(sink, y); },
+        (FmtPart.YearShort2)    { drop put_digits(sink, y % 100i64, 2i64); },
+        (FmtPart.Month2)        { drop put_digits(sink, mo, 2i64); },
+        (FmtPart.MonthName)     { drop bytes_extend_str(sink, raw month_text(mo)); },
+        (FmtPart.MonthAbbr)     { drop put_month_abbr(sink, mo); },
+        (FmtPart.Day2)          { drop put_digits(sink, d, 2i64); },
+        (FmtPart.DaySpace2)     {
+            if (d < 10i64) {
+                drop bytes_push(sink, 32u8);        // ' '
+                drop put_digits(sink, d, 1i64);
+            } else {
+                drop put_digits(sink, d, 2i64);
+            }
+        },
+        (FmtPart.Hour24_2)      { drop put_digits(sink, h, 2i64); },
+        (FmtPart.Hour12_2)      { drop put_digits(sink, raw hour_of_twelve(h), 2i64); },
+        (FmtPart.AmPm)          {
+            if (h < 12i64) { drop bytes_extend_str(sink, "AM"); }
+            else           { drop bytes_extend_str(sink, "PM"); }
+        },
+        (FmtPart.Minute2)       { drop put_digits(sink, c.time.minute => int64, 2i64); },
+        (FmtPart.Second2)       { drop put_digits(sink, c.time.second => int64, 2i64); },
+        (FmtPart.Nanos3)        { drop put_digits(sink, n / 1000000i64, 3i64); },
+        (FmtPart.Nanos6)        { drop put_digits(sink, n / 1000i64, 6i64); },
+        (FmtPart.Nanos9)        { drop put_digits(sink, n, 9i64); },
+        (FmtPart.NanosAuto)     { drop put_fraction(sink, n); },
+        (FmtPart.WeekdayName)   { drop bytes_extend_str(sink, raw weekday_text(raw iso_weekday(c.date))); },
+        (FmtPart.WeekdayAbbr)   { drop put_weekday_abbr(sink, raw iso_weekday(c.date)); },
+        (FmtPart.WeekdayIsoNum) { drop put_digits(sink, raw iso_weekday(c.date), 1i64); },
+        (FmtPart.DayOfYear3)    { drop put_digits(sink, raw day_of_year(c.date), 3i64); },
+        (FmtPart.IsoWeekYear4)  { drop put_digits(sink, raw iso_week_year(c.date), 4i64); },
+        (FmtPart.IsoWeek2)      { drop put_digits(sink, raw iso_week_number(c.date), 2i64); },
+        (FmtPart.OffsetColon)   { drop put_offset(sink, offset_secs, true); },
+        (FmtPart.OffsetCompact) { drop put_offset(sink, offset_secs, false); },
+        (FmtPart.OffsetOrZ)     {
+            if (offset_secs == 0i64) { drop bytes_push(sink, 90u8); }   // 'Z'
+            else                     { drop put_offset(sink, offset_secs, true); }
+        },
+        (FmtPart.ZoneAbbr)      { #unreachable(); },
+        (FmtPart.ZoneName)      { #unreachable(); },
+        (FmtPart.UnixSecs)      { drop bytes_put_int(sink, raw unix_secs_of(c, offset_secs)); }
+    }
+    pass NIL;
+};
+
+// The walk both public functions share: ask of every part, then write every part.
+func:write_layout = NIL(CivilDateTime:c, bool:has_offset, int64:offset_secs,
+                        Layout->:l, Bytes->:sink) {
+    if (l.refused) { fail ETimeValue; }             // ValueFault.LayoutRefused
+    int64:n = l.parts.count;
+    int64:i = 0i64;
+    while (i < n) decreases n - i {
+        if (!(raw part_fits(c, has_offset, offset_secs, raw vec_at(l.parts, i)))) {
+            fail ETimeValue;                        // `part_fits` says which
+        }
+        i = i + 1i64;
+    }
+    int64:j = 0i64;
+    while (j < n) decreases n - j {
+        drop put_part(sink, l, c, offset_secs, raw vec_at(l.parts, j));
+        j = j + 1i64;
+    }
+    pass NIL;
+};
+
+// A WALL READING, WRITTEN BY A LAYOUT. It has no offset, so a layout that asks for
+// one is refused: a reading with no offset written `+00:00` would be a claim
+// nobody made (M-9). `format_with_offset` is the other function, and which was
+// called is visible where it is called (F-14's reason).
+//
+// REFUSES, `ETimeValue`, writing nothing: a layout that refused a step (TM-274's
+// term), and a part `part_fits` says no to.
+pub func:format_with = NIL(CivilDateTime:c, Layout->:l, Bytes->:sink) {
+    relay write_layout(c, false, 0i64, l, sink);
+    pass NIL;
+};
+
+// THE SAME, FOR A READING WHOSE OFFSET IS KNOWN: `c` is what a clock
+// `offset_secs` ahead of UTC shows, so `UnixSecs` and the three offset parts can
+// be written too. An offset outside eighteen hours is refused whether or not the
+// layout writes one (`ValueFault.OffsetRange`).
+pub func:format_with_offset = NIL(CivilDateTime:c, int64:offset_secs, Layout->:l,
+                                  Bytes->:sink) {
+    if (!(raw offset_in_range(offset_secs))) { fail ETimeValue; }   // OffsetRange
+    relay write_layout(c, true, offset_secs, l, sink);
+    pass NIL;
+};
+
+// ---------------------------------------------------------------------------
+// The named formats (F-2)
+// ---------------------------------------------------------------------------
+
+// RFC 3339, UTC: `2026-09-03T14:05:00.123Z`. Refuses a year outside 0 ... 9999
+// (F-3). `Z` SAYS THE LOCAL OFFSET IS NOT KNOWN (RFC 9557's reading of it), which
+// is what a `Timestamp` alone can say; a caller that knows the offset is zero
+// writes `to_rfc3339_offset(t, 0i64, sink)`, `+00:00`.
+pub func:to_rfc3339 = NIL(Timestamp:t, Bytes->:sink) {
+    CivilDateTime:c = raw timestamp_to_utc(t);
+    relay to_iso_datetime(c, sink);
+    drop bytes_push(sink, 90u8);                    // 'Z'
+    pass NIL;
+};
+
+// RFC 3339 with a numeric offset: the local reading, then `+hh:mm`. Refuses what
+// `local_reading` does, and a local year outside 0 ... 9999.
+pub func:to_rfc3339_offset = NIL(Timestamp:t, int64:offset_secs, Bytes->:sink) {
+    CivilDateTime:c = relay local_reading(t, offset_secs);
+    relay to_iso_datetime(c, sink);
+    drop put_offset(sink, offset_secs, true);
+    pass NIL;
+};
+
+// ISO 8601's calendar date, `2026-09-03`. Refuses a year outside 0 ... 9999.
+pub func:to_iso_date = NIL(CivilDate:cd, Bytes->:sink) {
+    if (!(raw year_in_four(cd.year => int64))) { fail ETimeValue; }   // YearRange
+    drop put_date(sink, cd);
+    pass NIL;
+};
+
+// ISO 8601's expanded date, `+002026-09-03`: the sign always, six digits always,
+// so it holds every `CivilDate` and never fails (F-3).
+pub func:to_iso_date_expanded = NIL(CivilDate:cd, Bytes->:sink) never fails {
+    drop put_year_expanded(sink, cd.year => int64);
+    drop put_month_day(sink, cd);
+    pass NIL;
+};
+
+// ISO 8601's time of day, `14:05:00` or `14:05:00.123`. Every `CivilTime` has one.
+pub func:to_iso_time = NIL(CivilTime:ct, Bytes->:sink) never fails {
+    drop put_clock(sink, ct);
+    drop put_fraction(sink, ct.nanos => int64);
+    pass NIL;
+};
+
+// ISO 8601's date and time, `2026-09-03T14:05:00.123`, with no offset: a wall
+// reading. Refuses a year outside 0 ... 9999.
+pub func:to_iso_datetime = NIL(CivilDateTime:c, Bytes->:sink) {
+    relay to_iso_date(c.date, sink);
+    drop bytes_push(sink, 84u8);                    // 'T'
+    drop to_iso_time(c.time, sink);
+    pass NIL;
+};
+
+// ISO 8601's week date, `2026-W36-4`. THE YEAR IS THE WEEK-YEAR (C-14), which can
+// be a neighbour of the date's own, and it is the week-year that must fit: 1
+// January of year 0 is in week 52 of year -1, and is refused.
+pub func:to_iso_week_date = NIL(CivilDate:cd, Bytes->:sink) {
+    int64:wy = raw iso_week_year(cd);
+    if (!(raw year_in_four(wy))) { fail ETimeValue; }                 // YearRange
+    drop put_digits(sink, wy, 4i64);
+    drop bytes_extend_str(sink, "-W");
+    drop put_digits(sink, raw iso_week_number(cd), 2i64);
+    drop bytes_push(sink, 45u8);
+    drop put_digits(sink, raw iso_weekday(cd), 1i64);
+    pass NIL;
+};
+
+// ISO 8601's ordinal date, `2026-246`. Refuses a year outside 0 ... 9999.
+pub func:to_iso_ordinal_date = NIL(CivilDate:cd, Bytes->:sink) {
+    if (!(raw year_in_four(cd.year => int64))) { fail ETimeValue; }   // YearRange
+    drop put_digits(sink, cd.year => int64, 4i64);
+    drop bytes_push(sink, 45u8);
+    drop put_digits(sink, raw day_of_year(cd), 3i64);
+    pass NIL;
+};
+
+// `Thu, 03 Sep 2026 14:05:00`, what RFC 5322 and RFC 9110 share: RFC 9110's form
+// is a fixed-length subset of RFC 5322's. For a year of four digits. The
+// fraction is not in either grammar, and is cut.
+func:put_mail_reading = NIL(Bytes->:sink, CivilDateTime:c) never fails {
+    drop put_weekday_abbr(sink, raw iso_weekday(c.date));
+    drop bytes_extend_str(sink, ", ");
+    drop put_digits(sink, c.date.day => int64, 2i64);
+    drop bytes_push(sink, 32u8);
+    drop put_month_abbr(sink, c.date.month => int64);
+    drop bytes_push(sink, 32u8);
+    drop put_digits(sink, c.date.year => int64, 4i64);
+    drop bytes_push(sink, 32u8);
+    drop put_clock(sink, c.time);
+    pass NIL;
+};
+
+// RFC 5322's date, an email's `Date:`: the local reading, then `+hhmm`. REFUSES A
+// YEAR BEFORE 1900, that format's own floor (its §3.3 in words, not in its
+// grammar), and what `local_reading` does.
+pub func:to_rfc5322 = NIL(Timestamp:t, int64:offset_secs, Bytes->:sink) {
+    CivilDateTime:c = relay local_reading(t, offset_secs);
+    if (c.date.year < 1900i32) { fail ETimeValue; }                   // YearRange
+    drop put_mail_reading(sink, c);
+    drop bytes_push(sink, 32u8);
+    drop put_offset(sink, offset_secs, false);
+    pass NIL;
+};
+
+// RFC 9110's IMF-fixdate, `Thu, 03 Sep 2026 14:05:00 GMT`: always UTC, and always
+// this form, the one a sender must write. REFUSES A YEAR BEFORE 1900: RFC 9110
+// gives the year RFC 5322's meaning, and so its floor.
+pub func:to_http_date = NIL(Timestamp:t, Bytes->:sink) {
+    CivilDateTime:c = raw timestamp_to_utc(t);
+    if (c.date.year < 1900i32) { fail ETimeValue; }                       // YearRange
+    drop put_mail_reading(sink, c);
+    drop bytes_extend_str(sink, " GMT");
+    pass NIL;
+};
+
+// Seconds since 1970-01-01T00:00:00Z, `-` in front before it. Every `Timestamp`
+// has one. The fraction is cut, and it is never negative, so a time before 1970
+// is written as the second it lies in.
+pub func:to_unix_secs = NIL(Timestamp:t, Bytes->:sink) never fails {
+    drop bytes_put_int(sink, t.secs);
+    pass NIL;
+};
+
+// ===========================================================================
+// THE PARSER (cycle 0.4.2; `FORMAT_MODEL.md` §2, §3 and §6)
+// ===========================================================================
+//
+// EVERY PARSER TAKES THE TEXT AS A READ-ONLY VIEW, HANDS BACK A `Parsed`, AND
+// ALLOCATES NOTHING. It is one scan from the front (F-16): a position only ever
+// moves forward, no function here calls itself, and a text of more than
+// `NTIME_PARSE_MAX` bytes is refused before it is read -- but by the two `_prefix`
+// parsers, which read no further than that into a longer one (F-18).
+//
+// THE POSITION MOVES ON EVERY TURN OF EVERY LOOP THAT SCANS, and that is checked
+// while it runs, not hoped: a loop that goes on until the text says stop has the
+// bytes that are left as its measure, `decreases src.len - k`, so a branch that
+// reads nothing stops the program (exit 108) and does not hang it
+// (`VERIFICATION.md` P-8). The others count: a width, a name's letters, the names, a
+// literal's bytes, a layout's parts. Between the small readers the
+// obligation is `prove(at <= src.len)`, which every one of them leaves true: it
+// fails before it answers for a byte that is not there.
+//
+// A TEXT THAT DOES NOT READ IS `ETimeParse`, and the `ParseError` the caller lent
+// holds where it went wrong and what was expected there (F-15, TM-283). An `error:`
+// can carry nothing (`cal`'s header), so the detail goes through a pointer. On a
+// success `why` is not written.
+//
+// STRICT, AND A LENIENT READING HAS ANOTHER NAME (F-14).
+//
+// ONLY ASCII IS EVER EXPECTED (F-17), so a byte past 127 is refused where it
+// stands, by whatever was expected there. Nothing decodes.
+//
+// THE FIRST THING WRONG IS THE ONE REPORTED, from the left: a number outside its
+// field is refused as it is read. What one field cannot say -- a day its month has
+// not got, a weekday that is not the date's, two parts of a layout that deny each
+// other -- is asked later, an HTTP date's at the end, a layout's there or at the
+// second of two parts that say the same thing, and `at` goes back to it. So where a text has one of those and a second fault after it, the
+// second may be the one named (TM-283).
+//
+// FROM A `Parsed` TO A POINT IN TIME is the caller's step, because not every text
+// names one: with `has_date`, `has_time` and `has_offset` all set, it is
+// `civil_to_utc(p.civil)` less `p.offset_secs` seconds.
+
+// A text is not in the format asked for (TM-017, S-1). The second identity of
+// the library's three, and this module's.
+pub error:ETimeParse;
+
+// What was expected where the reading stopped. `Sign` is a year's sign or an
+// offset's, and where an offset may be a letter or a name, one of those. `Value` is
+// the one that is not about form: the digits were there, and they name nothing real
+// -- a month 13, 30 February, an offset past eighteen hours -- or something another
+// part denies.
+pub enum:ParseExpect = {
+    Digit; Separator; TimeDesignator; Sign; MonthName; WeekdayName; AmPm;
+    Literal; EndOfInput; Value;
+};
+
+// `at` is a byte offset into the text: the first byte that is not what was
+// expected, the text's length when it ended too soon, and for `Value` and the two
+// names the start of the field. A fraction's digit past the ninth that is not 0 is
+// named itself.
+pub struct:ParseError = { int64:at; ParseExpect:expected; };
+
+// WHAT A TEXT SAID. `civil` is a wall reading, and the flags say how much of it
+// the text held (F-13, TM-282): with `has_date` false its date is 1970-01-01, and
+// with `has_time` false its time is 00:00:00, and neither was read.
+//
+// EVERY FIELD IS `sealed`: read anywhere, built here.
+pub struct:Parsed = {
+    sealed CivilDateTime:civil;
+    sealed bool:has_date;
+    sealed bool:has_time;
+    sealed bool:has_offset;
+    sealed int32:offset_secs;       // how far ahead of UTC `civil` is; 0 with no offset
+    sealed bool:offset_unknown;     // `Z` or `-00:00`: UTC is known, the local offset is not
+    sealed bool:folded_leap;        // the text said :60, and `civil` says :59 (M-13)
+    sealed bool:folded_hour24;      // the text said 24:00:00, and `civil` the next day (C-9)
+    sealed int64:consumed;          // bytes read
+};
+
+// ---------------------------------------------------------------------------
+// The small readers. Each is handed a position and answers a value, or fails
+// with `why` written. The caller moves its own position, by the width it asked
+// for or to the `stop` it is handed.
+// ---------------------------------------------------------------------------
+
+func:note = NIL(ParseError->:why, int64:at, ParseExpect:e) never fails {
+    why.at = at;
+    why.expected = e;
+    pass NIL;
+};
+
+func:is_digit = bool(uint8:c) never fails {
+    pass ((c >= 48u8) && (c <= 57u8));
+};
+
+// Is the byte at `at` there, and `b`?
+func:byte_is = bool(fixed uint8[]:src, int64:at, uint8:b) never fails {
+    if (at >= src.len) { pass false; }
+    pass (src[at] == b);
+};
+
+func:digit_at = bool(fixed uint8[]:src, int64:at) never fails {
+    if (at >= src.len) { pass false; }
+    pass raw is_digit(src[at]);
+};
+
+func:need_byte = NIL(fixed uint8[]:src, int64:at, uint8:b, ParseExpect:e,
+                     ParseError->:why) {
+    if (!(raw byte_is(src, at, b))) { drop note(why, at, e); fail ETimeParse; }
+    pass NIL;
+};
+
+// Exactly `width` digits. `width` is at most 12 here, so the sum stays small.
+func:need_digits = int64(fixed uint8[]:src, int64:at, int64:width, ParseError->:why) {
+    int64:v = 0i64;
+    for (int64:i in 0i64...width) {
+        int64:k = at + i;
+        if (!(raw digit_at(src, k))) { drop note(why, k, ParseExpect.Digit); fail ETimeParse; }
+        v = (v * 10i64) + ((src[k] - 48u8) => int64);
+    }
+    pass v;
+};
+
+// The same, and the value within its field.
+func:need_field = int64(fixed uint8[]:src, int64:at, int64:width, int64:low, int64:high,
+                        ParseError->:why) {
+    int64:v = relay need_digits(src, at, width, why);
+    if ((v < low) || (v > high)) { drop note(why, at, ParseExpect.Value); fail ETimeParse; }
+    pass v;
+};
+
+// A text longer than any time text is refused before it is read (F-16).
+func:need_short = NIL(fixed uint8[]:src, ParseError->:why) {
+    if (src.len > NTIME_PARSE_MAX) {
+        drop note(why, NTIME_PARSE_MAX, ParseExpect.EndOfInput);
+        fail ETimeParse;
+    }
+    pass NIL;
+};
+
+// The whole text was read (F-18).
+func:need_end = NIL(fixed uint8[]:src, int64:at, ParseError->:why) {
+    if (at != src.len) { drop note(why, at, ParseExpect.EndOfInput); fail ETimeParse; }
+    pass NIL;
+};
+
+// A prefix parser reads at most the first `NTIME_PARSE_MAX` bytes. If it used
+// them all and there are more, what it read may be half of something, and it is
+// refused.
+func:need_room = NIL(fixed uint8[]:src, int64:at, ParseError->:why) {
+    if ((at >= NTIME_PARSE_MAX) && (src.len > NTIME_PARSE_MAX)) {
+        drop note(why, NTIME_PARSE_MAX, ParseExpect.EndOfInput);
+        fail ETimeParse;
+    }
+    pass NIL;
+};
+
+func:front_of = int64(fixed uint8[]:src) never fails {
+    if (src.len > NTIME_PARSE_MAX) { pass NTIME_PARSE_MAX; }
+    pass src.len;
+};
+
+// A letter's case aside, when `fold`. Setting bit 5 makes an ASCII capital small,
+// and turns nothing that is no letter into a small letter.
+func:same_letter = bool(uint8:a, uint8:b, bool:fold) never fails {
+    if (fold) { pass ((a | 32u8) == (b | 32u8)); }
+    pass (a == b);
+};
+
+func:name_of = string(int64:n, bool:months) never fails {
+    if (months) { pass raw month_text(n); }
+    pass raw weekday_text(n);
+};
+
+// WHICH ENGLISH NAME STARTS AT `at`? 1 to 12, or 1 to 7 from Monday, and 0 for
+// none. `full` asks for the whole name and not its first three letters. No name
+// starts another, so at most one answers.
+func:name_at = int64(fixed uint8[]:src, int64:at, bool:months, bool:full,
+                     bool:fold) never fails {
+    int64:most = 7i64;
+    if (months) { most = 12i64; }
+    int64:found = 0i64;
+    for (int64:n in 1i64..most) {
+        string:name = raw name_of(n, months);
+        fixed uint8[]:v = string_bytes(name);
+        int64:len = 3i64;
+        if (full) { len = v.len; }
+        bool:same = ((at + len) <= src.len);
+        int64:i = 0i64;
+        while (same && (i < len)) decreases len - i {
+            same = raw same_letter(src[at + i], v[i], fold);
+            i = i + 1i64;
+        }
+        if (same) { found = n; }
+    }
+    pass found;
+};
+
+func:need_name = int64(fixed uint8[]:src, int64:at, bool:months, bool:full, bool:fold,
+                       ParseError->:why) {
+    int64:n = raw name_at(src, at, months, full, fold);
+    if (n == 0i64) {
+        if (months) { drop note(why, at, ParseExpect.MonthName); }
+        else        { drop note(why, at, ParseExpect.WeekdayName); }
+        fail ETimeParse;
+    }
+    pass n;
+};
+
+// A whole name's length.
+func:name_len = int64(int64:n, bool:months) never fails {
+    string:name = raw name_of(n, months);
+    pass string_bytes(name).len;
+};
+
+// ---------------------------------------------------------------------------
+// Dates, clocks and offsets
+// ---------------------------------------------------------------------------
+
+// A date of digits already read and a month in 1 to 12: the day, at `dat`, is what
+// can still be wrong.
+func:date_of = CivilDate(int64:y, int64:m, int64:d, int64:dat, ParseError->:why) {
+    Result<CivilDate>:made = civil_date(y, m, d);
+    if (made.is_error) { drop note(why, dat, ParseExpect.Value); fail ETimeParse; }
+    pass made.value;
+};
+
+// `-MM-DD` at `at`, after a year: six bytes.
+func:read_month_day = CivilDate(fixed uint8[]:src, int64:at, int64:y, ParseError->:why) {
+    relay need_byte(src, at, 45u8, ParseExpect.Separator, why);
+    int64:m = relay need_field(src, at + 1i64, 2i64, 1i64, 12i64, why);
+    relay need_byte(src, at + 3i64, 45u8, ParseExpect.Separator, why);
+    int64:d = relay need_digits(src, at + 4i64, 2i64, why);
+    pass relay date_of(y, m, d, at + 4i64, why);
+};
+
+// `YYYY-MM-DD` at `at`: ten bytes.
+func:read_date = CivilDate(fixed uint8[]:src, int64:at, ParseError->:why) {
+    int64:y = relay need_digits(src, at, 4i64, why);
+    pass relay read_month_day(src, at + 4i64, y, why);
+};
+
+// A sign and six digits, the year `put_year_expanded` writes: seven bytes. `-0` is
+// refused, since year 0 is written `+`.
+func:read_year_expanded = int64(fixed uint8[]:src, int64:at, ParseError->:why) {
+    bool:minus = raw byte_is(src, at, 45u8);
+    if (!minus) { relay need_byte(src, at, 43u8, ParseExpect.Sign, why); }
+    int64:y = relay need_digits(src, at + 1i64, 6i64, why);
+    if ((y > NTIME_YEAR_MAX) || (minus && (y == 0i64))) {
+        drop note(why, at, ParseExpect.Value);
+        fail ETimeParse;
+    }
+    if (minus) { pass 0i64 - y; }
+    pass y;
+};
+
+// A time of day as it was written: the hour can be 24 and the second 60, and
+// `stop` is the position after it.
+struct:Clock = { int64:hour; int64:minute; int64:second; int64:nanos; int64:stop; };
+
+// `hh:mm:ss` at `at`: eight bytes.
+func:read_clock = Clock(fixed uint8[]:src, int64:at, int64:last_hour, ParseError->:why) {
+    int64:h = relay need_field(src, at, 2i64, 0i64, last_hour, why);
+    relay need_byte(src, at + 2i64, 58u8, ParseExpect.Separator, why);
+    int64:m = relay need_field(src, at + 3i64, 2i64, 0i64, 59i64, why);
+    relay need_byte(src, at + 5i64, 58u8, ParseExpect.Separator, why);
+    int64:s = relay need_field(src, at + 6i64, 2i64, 0i64, 60i64, why);
+    pass Clock{ hour: h, minute: m, second: s, nanos: 0i64, stop: at + 8i64 };
+};
+
+// THE SAME, AND A FRACTION IF THERE IS ONE: a full stop -- or a comma, which ISO
+// 8601 reads too -- and one digit or more. A DIGIT PAST THE NINTH MUST BE 0: no
+// value here holds less than a nanosecond, and cut, the text and the value would
+// be two times (TM-284).
+func:read_clock_fraction = Clock(fixed uint8[]:src, int64:at, int64:last_hour,
+                                 bool:comma, ParseError->:why) {
+    Clock:c = relay read_clock(src, at, last_hour, why);
+    bool:dot = raw byte_is(src, c.stop, 46u8);
+    if (comma && (raw byte_is(src, c.stop, 44u8))) { dot = true; }
+    if (dot) {
+        int64:k = c.stop + 1i64;
+        if (!(raw digit_at(src, k))) { drop note(why, k, ParseExpect.Digit); fail ETimeParse; }
+        int64:n = 0i64;
+        int64:scale = NTIME_NANOS_PER_SEC;
+        while (raw digit_at(src, k)) decreases src.len - k {
+            int64:digit = (src[k] - 48u8) => int64;
+            if (scale > 1i64) {
+                scale = scale / 10i64;
+                n = n + (digit * scale);
+            } else if (digit != 0i64) {
+                drop note(why, k, ParseExpect.Value);
+                fail ETimeParse;
+            }
+            k = k + 1i64;
+        }
+        c.nanos = n;
+        c.stop = k;
+    }
+    // 24 is the end of the day and nothing after it.
+    if ((c.hour == 24i64)
+        && ((c.minute != 0i64) || (c.second != 0i64) || (c.nanos != 0i64))) {
+        drop note(why, at, ParseExpect.Value);
+        fail ETimeParse;
+    }
+    pass c;
+};
+
+// An offset as it was written. `stop` is the position after it.
+struct:Offset = { bool:given; int64:secs; bool:unknown; int64:stop; };
+
+// `+hh:mm` or `+hhmm` at `at`: six bytes or five. An offset past eighteen hours is
+// refused: some grammars have it, and no value here does (`ZONE_MODEL.md` Z-19).
+// `-00:00` is zero, and says that the local offset is not known (RFC 3339 §4.3,
+// RFC 5322 §3.3).
+func:read_offset = Offset(fixed uint8[]:src, int64:at, bool:colon, ParseError->:why) {
+    bool:minus = raw byte_is(src, at, 45u8);
+    if (!minus) { relay need_byte(src, at, 43u8, ParseExpect.Sign, why); }
+    int64:h = relay need_digits(src, at + 1i64, 2i64, why);
+    int64:mat = at + 3i64;
+    if (colon) {
+        relay need_byte(src, mat, 58u8, ParseExpect.Separator, why);
+        mat = mat + 1i64;
+    }
+    int64:m = relay need_field(src, mat, 2i64, 0i64, 59i64, why);
+    int64:secs = (h * 3600i64) + (m * 60i64);
+    if (secs > NTIME_OFFSET_MAX) { drop note(why, at, ParseExpect.Value); fail ETimeParse; }
+    bool:unknown = minus && (secs == 0i64);
+    if (minus) { secs = 0i64 - secs; }
+    pass Offset{ given: true, secs: secs, unknown: unknown, stop: mat + 2i64 };
+};
+
+// `Z` says UTC and nothing of the local offset (RFC 9557 §2.2), and so do an
+// email's one-letter zones (RFC 5322 §4.3), an HTTP date and Unix seconds.
+func:utc_only = Offset(int64:stop) never fails {
+    pass Offset{ given: true, secs: 0i64, unknown: true, stop: stop };
+};
+
+func:no_offset = Offset(int64:stop) never fails {
+    pass Offset{ given: false, secs: 0i64, unknown: false, stop: stop };
+};
+
+// WHAT A TEXT WITH NO DATE OR NO TIME HOLDS THERE: 1970-01-01, and 00:00:00.
+func:no_date = CivilDate() never fails {
+    pass days_to_date(0i64) ?| #unreachable();
+};
+
+func:no_clock = Clock() never fails {
+    pass Clock{ hour: 0i64, minute: 0i64, second: 0i64, nanos: 0i64, stop: 0i64 };
+};
+
+// THE ONE PLACE A `Parsed` IS BUILT, and where the two folds are made: a second of
+// 60 is written 59 here (M-13), and 24:00:00 is the next day's first (C-9). `dat`
+// is where the date stands, for a next day the calendar does not have.
+func:parsed_of = Parsed(bool:has_date, CivilDate:day, bool:has_time, Clock:c,
+                        Offset:off, int64:dat, int64:stop, ParseError->:why) {
+    bool:leap = (c.second == 60i64);
+    bool:next = (c.hour == 24i64);
+    int64:h = c.hour;
+    int64:s = c.second;
+    if (next) { h = 0i64; }
+    if (leap) { s = 59i64; }
+    CivilTime:t = civil_time(h, c.minute, s, c.nanos) ?| #unreachable();
+    CivilDate:d = day;
+    if (next && has_date) {
+        Result<CivilDate>:after = days_to_date((raw date_to_days(day)) + 1i64);
+        if (after.is_error) { drop note(why, dat, ParseExpect.Value); fail ETimeParse; }
+        d = after.value;
+    }
+    pass Parsed{ civil: CivilDateTime{ date: d, time: t }, has_date: has_date,
+                 has_time: has_time, has_offset: off.given,
+                 offset_secs: off.secs =>! int32, offset_unknown: off.unknown,
+                 folded_leap: leap, folded_hour24: next, consumed: stop };
+};
+
+func:parsed_date = Parsed(CivilDate:d, int64:stop, ParseError->:why) {
+    pass relay parsed_of(true, d, false, raw no_clock(), raw no_offset(stop), 0i64, stop, why);
+};
+
+// The weekday a text gives, at `wat`, is the date's own. 0 is none given.
+func:need_weekday = NIL(CivilDate:d, int64:wd, int64:wat, ParseError->:why) {
+    if ((wd != 0i64) && (wd != (raw iso_weekday(d)))) {
+        drop note(why, wat, ParseExpect.Value);
+        fail ETimeParse;
+    }
+    pass NIL;
+};
+
+// ---------------------------------------------------------------------------
+// RFC 3339
+// ---------------------------------------------------------------------------
+
+// `2026-09-03T14:05:00.123Z`, from the front of `src`. `T` and `Z` may be small:
+// RFC 3339 §5.6 says so of its own grammar. Hour 24 is not in it.
+//
+// `lenient` is a parameter here and two names outside (F-14).
+func:read_rfc3339 = Parsed(fixed uint8[]:src, bool:lenient, ParseError->:why) {
+    CivilDate:d = relay read_date(src, 0i64, why);
+    bool:mark = (raw byte_is(src, 10i64, 84u8)) || (raw byte_is(src, 10i64, 116u8));
+    if (lenient && (raw byte_is(src, 10i64, 32u8))) { mark = true; }
+    if (!mark) { drop note(why, 10i64, ParseExpect.TimeDesignator); fail ETimeParse; }
+    Clock:c = relay read_clock_fraction(src, 11i64, 23i64, false, why);
+    int64:at = c.stop;
+    bool:zulu = (raw byte_is(src, at, 90u8)) || (raw byte_is(src, at, 122u8));
+    bool:sign = (raw byte_is(src, at, 43u8)) || (raw byte_is(src, at, 45u8));
+    Offset:off = raw no_offset(at);
+    if (zulu) { off = raw utc_only(at + 1i64); }
+    else if (sign || !lenient) { off = relay read_offset(src, at, true, why); }
+    pass relay parsed_of(true, d, true, c, off, 0i64, off.stop, why);
+};
+
+// RFC 3339 and nothing else (F-14): the offset is required, and nothing may follow.
+pub func:parse_rfc3339 = Parsed(fixed uint8[]:src, ParseError->:why) {
+    relay need_short(src, why);
+    Parsed:p = relay read_rfc3339(src, false, why);
+    relay need_end(src, p.consumed, why);
+    pass p;
+};
+
+// RFC 3339 AND TWO DEPARTURES FROM IT, which are all it accepts besides:
+//
+//   * a space where the `T` stands;
+//   * no offset at all, and then `has_offset` is false: nothing is assumed.
+//
+// A small `t` or `z` is no departure, and `parse_rfc3339` reads it too.
+pub func:parse_rfc3339_lenient = Parsed(fixed uint8[]:src, ParseError->:why) {
+    relay need_short(src, why);
+    Parsed:p = relay read_rfc3339(src, true, why);
+    relay need_end(src, p.consumed, why);
+    pass p;
+};
+
+// `parse_rfc3339`, with more text allowed after it (F-18): `consumed` is where that
+// starts.
+pub func:parse_rfc3339_prefix = Parsed(fixed uint8[]:src, ParseError->:why) {
+    Parsed:p = relay read_rfc3339(src[0i64...(raw front_of(src))], false, why);
+    relay need_room(src, p.consumed, why);
+    pass p;
+};
+
+// ---------------------------------------------------------------------------
+// ISO 8601, in the forms `to_iso_*` writes
+// ---------------------------------------------------------------------------
+//
+// EACH READS THE EXTENDED FORM, WITH ITS SEPARATORS, AND AT FULL LENGTH: a date
+// has its day and a time its seconds. The standard has shorter forms and forms
+// with no separator, and they are other formats: a layout reads them. A time
+// takes a fraction of any width after a full stop or a comma, and 24:00:00.
+
+pub func:parse_iso_date = Parsed(fixed uint8[]:src, ParseError->:why) {
+    relay need_short(src, why);
+    CivilDate:d = relay read_date(src, 0i64, why);
+    relay need_end(src, 10i64, why);
+    pass relay parsed_date(d, 10i64, why);
+};
+
+// `+002026-09-03`, what `to_iso_date_expanded` writes.
+pub func:parse_iso_date_expanded = Parsed(fixed uint8[]:src, ParseError->:why) {
+    relay need_short(src, why);
+    int64:y = relay read_year_expanded(src, 0i64, why);
+    CivilDate:d = relay read_month_day(src, 7i64, y, why);
+    relay need_end(src, 13i64, why);
+    pass relay parsed_date(d, 13i64, why);
+};
+
+// `24:00:00` here is `00:00:00`, and `folded_hour24` says of which day.
+pub func:parse_iso_time = Parsed(fixed uint8[]:src, ParseError->:why) {
+    relay need_short(src, why);
+    Clock:c = relay read_clock_fraction(src, 0i64, 24i64, true, why);
+    relay need_end(src, c.stop, why);
+    pass relay parsed_of(false, raw no_date(), true, c, raw no_offset(c.stop), 0i64,
+                         c.stop, why);
+};
+
+// A wall reading, with no offset. The `T` is a capital.
+pub func:parse_iso_datetime = Parsed(fixed uint8[]:src, ParseError->:why) {
+    relay need_short(src, why);
+    CivilDate:d = relay read_date(src, 0i64, why);
+    relay need_byte(src, 10i64, 84u8, ParseExpect.TimeDesignator, why);
+    Clock:c = relay read_clock_fraction(src, 11i64, 24i64, true, why);
+    relay need_end(src, c.stop, why);
+    pass relay parsed_of(true, d, true, c, raw no_offset(c.stop), 0i64, c.stop, why);
+};
+
+// `2026-W36-4`. Week 53 of a week-year that has 52 is refused, and so is a date
+// past the calendar's end.
+pub func:parse_iso_week_date = Parsed(fixed uint8[]:src, ParseError->:why) {
+    relay need_short(src, why);
+    int64:y = relay need_digits(src, 0i64, 4i64, why);
+    relay need_byte(src, 4i64, 45u8, ParseExpect.Separator, why);
+    relay need_byte(src, 5i64, 87u8, ParseExpect.Literal, why);              // 'W'
+    int64:w = relay need_field(src, 6i64, 2i64, 1i64, 53i64, why);
+    relay need_byte(src, 8i64, 45u8, ParseExpect.Separator, why);
+    int64:wd = relay need_field(src, 9i64, 1i64, 1i64, 7i64, why);
+    Result<CivilDate>:made = iso_week_to_date(y, w, wd);
+    if (made.is_error) { drop note(why, 6i64, ParseExpect.Value); fail ETimeParse; }
+    relay need_end(src, 10i64, why);
+    pass relay parsed_date(made.value, 10i64, why);
+};
+
+// `2026-246`.
+pub func:parse_iso_ordinal_date = Parsed(fixed uint8[]:src, ParseError->:why) {
+    relay need_short(src, why);
+    int64:y = relay need_digits(src, 0i64, 4i64, why);
+    relay need_byte(src, 4i64, 45u8, ParseExpect.Separator, why);
+    int64:n = relay need_digits(src, 5i64, 3i64, why);
+    Result<CivilDate>:made = ordinal_to_date(y, n);
+    if (made.is_error) { drop note(why, 5i64, ParseExpect.Value); fail ETimeParse; }
+    relay need_end(src, 8i64, why);
+    pass relay parsed_date(made.value, 8i64, why);
+};
+
+// ---------------------------------------------------------------------------
+// RFC 5322's date
+// ---------------------------------------------------------------------------
+
+func:is_blank = bool(fixed uint8[]:src, int64:at) never fails {
+    pass ((raw byte_is(src, at, 32u8)) || (raw byte_is(src, at, 9u8)));
+};
+
+// A line end that a space or a tab follows: a folded line (RFC 5322 §2.2.3).
+func:is_fold = bool(fixed uint8[]:src, int64:at) never fails {
+    pass ((raw byte_is(src, at, 13u8)) && (raw byte_is(src, at + 1i64, 10u8))
+          && (raw is_blank(src, at + 2i64)));
+};
+
+// THE POSITION AFTER THE WHITE SPACE AND COMMENTS AT `at`, which may be none: RFC
+// 5322's `CFWS`. A comment is `( ... )`, a backslash in it takes the next byte as
+// it is, and comments stand inside comments. THEIR DEPTH IS COUNTED, NOT CALLED
+// FOR (F-16). One that does not end, or holds a byte that is no printable ASCII, is
+// refused. That RFC's oldest comments may hold control characters, and but for a tab
+// and a folded line's end those are not read (TM-284).
+func:after_comments = int64(fixed uint8[]:src, int64:at, ParseError->:why) {
+    int64:k = at;
+    int64:depth = 0i64;
+    while (k < src.len) decreases src.len - k {
+        uint8:b = src[k];
+        if (raw is_blank(src, k)) {
+            k = k + 1i64;
+        } else if (raw is_fold(src, k)) {
+            k = k + 3i64;
+        } else if (b == 40u8) {                      // '('
+            depth = depth + 1i64;
+            k = k + 1i64;
+        } else if (depth == 0i64) {
+            pass k;
+        } else if (b == 41u8) {                      // ')'
+            depth = depth - 1i64;
+            k = k + 1i64;
+        } else {
+            if (b == 92u8) { k = k + 1i64; }         // a backslash, and the next
+            bool:plain = (raw is_blank(src, k)) && (b == 92u8);
+            if (k < src.len) { plain = plain || ((src[k] >= 33u8) && (src[k] <= 126u8)); }
+            if (!plain) { drop note(why, k, ParseExpect.Literal); fail ETimeParse; }
+            k = k + 1i64;
+        }
+    }
+    if (depth > 0i64) { drop note(why, k, ParseExpect.Literal); fail ETimeParse; }
+    pass k;
+};
+
+// A year of two digits or more, and what fewer than four mean (RFC 5322 §4.3): 00
+// to 49 is 2000 on, and 50 to 99, and any three digits, are 1900 on. BEFORE 1900
+// IS REFUSED, that format's own floor (its §3.3). `stop` is the position after it.
+struct:Number = { int64:value; int64:stop; };
+
+func:read_mail_year = Number(fixed uint8[]:src, int64:at, ParseError->:why) {
+    int64:v = relay need_digits(src, at, 2i64, why);
+    int64:k = at + 2i64;
+    while (raw digit_at(src, k)) decreases src.len - k {
+        v = (v * 10i64) + ((src[k] - 48u8) => int64);
+        if (v > NTIME_YEAR_MAX) { drop note(why, at, ParseExpect.Value); fail ETimeParse; }
+        k = k + 1i64;
+    }
+    if ((k - at) == 3i64) { v = v + 1900i64; }
+    if ((k - at) == 2i64) {
+        if (v < 50i64) { v = v + 2000i64; }
+        else           { v = v + 1900i64; }
+    }
+    if (v < 1900i64) { drop note(why, at, ParseExpect.Value); fail ETimeParse; }
+    pass Number{ value: v, stop: k };
+};
+
+// A letter made a capital, and 0 for a byte that is no letter.
+func:capital_at = uint8(fixed uint8[]:src, int64:at) never fails {
+    if (at >= src.len) { pass 0u8; }
+    uint8:b = src[at] & 223u8;
+    if ((b < 65u8) || (b > 90u8)) { pass 0u8; }
+    pass b;
+};
+
+// THE ZONES WITH A NAME (RFC 5322 §4.3), case aside: `UT` and `GMT` are `+0000`;
+// `EST`, `CST`, `MST` and `PST` are five to eight hours behind, and with a `D` for
+// the `S` one hour less; and one letter that is not `J` is read as `-0000`, since
+// its meaning was published wrong and nobody can say which was meant. ANY OTHER
+// NAME IS REFUSED: the RFC lets a reader take it for `-0000`, which would name
+// another instant than the text does.
+func:read_zone_name = Offset(fixed uint8[]:src, int64:at, ParseError->:why) {
+    int64:k = at;
+    while ((raw capital_at(src, k)) != 0u8) decreases src.len - k { k = k + 1i64; }
+    uint8:a = raw capital_at(src, at);
+    uint8:b = raw capital_at(src, at + 1i64);
+    uint8:c = raw capital_at(src, at + 2i64);
+    if (((k - at) == 1i64) && (a != 74u8)) { pass raw utc_only(k); }
+    bool:utc = ((k - at) == 2i64) && (a == 85u8) && (b == 84u8);
+    if (((k - at) == 3i64) && (c == 84u8)) {
+        if ((a == 71u8) && (b == 77u8)) { utc = true; }
+        int64:hours = 0i64;
+        if (a == 69u8) { hours = 5i64; }
+        if (a == 67u8) { hours = 6i64; }
+        if (a == 77u8) { hours = 7i64; }
+        if (a == 80u8) { hours = 8i64; }
+        if (b == 68u8) { hours = hours - 1i64; }
+        if ((hours >= 4i64) && ((b == 83u8) || (b == 68u8))) {
+            pass Offset{ given: true, secs: 0i64 - (hours * 3600i64), unknown: false, stop: k };
+        }
+    }
+    if (!utc) { drop note(why, at, ParseExpect.Sign); fail ETimeParse; }
+    pass Offset{ given: true, secs: 0i64, unknown: false, stop: k };
+};
+
+// RFC 5322'S DATE, AS A READER OF MAIL HAS TO TAKE IT: §3.3's form, and §4.3's old
+// ones, which the RFC says must be read and never written. So the day of the week
+// and the seconds may be missing, white space and comments may stand between the
+// parts, a year may have two digits or three, and a zone may have a name. Names of
+// months and days are read whatever their case, which is how that RFC's grammar
+// matches letters. A day of the week that is not the date's own is refused.
+pub func:parse_rfc5322 = Parsed(fixed uint8[]:src, ParseError->:why) {
+    relay need_short(src, why);
+    int64:at = relay after_comments(src, 0i64, why);
+    int64:wat = at;
+    int64:wd = 0i64;
+    if (!(raw digit_at(src, at))) {
+        wd = relay need_name(src, at, false, false, true, why);
+        at = relay after_comments(src, at + 3i64, why);
+        relay need_byte(src, at, 44u8, ParseExpect.Separator, why);          // ','
+        at = relay after_comments(src, at + 1i64, why);
+    }
+    int64:dat = at;
+    int64:width = 1i64;
+    if (raw digit_at(src, at + 1i64)) { width = 2i64; }
+    int64:d = relay need_field(src, at, width, 1i64, 31i64, why);
+    at = relay after_comments(src, at + width, why);
+    int64:m = relay need_name(src, at, true, false, true, why);
+    at = relay after_comments(src, at + 3i64, why);
+    Number:y = relay read_mail_year(src, at, why);
+    CivilDate:day = relay date_of(y.value, m, d, dat, why);
+    relay need_weekday(day, wd, wat, why);
+    at = relay after_comments(src, y.stop, why);
+
+    int64:h = relay need_field(src, at, 2i64, 0i64, 23i64, why);
+    at = relay after_comments(src, at + 2i64, why);
+    relay need_byte(src, at, 58u8, ParseExpect.Separator, why);
+    at = relay after_comments(src, at + 1i64, why);
+    int64:mi = relay need_field(src, at, 2i64, 0i64, 59i64, why);
+    at = relay after_comments(src, at + 2i64, why);
+    int64:s = 0i64;
+    if (raw byte_is(src, at, 58u8)) {
+        at = relay after_comments(src, at + 1i64, why);
+        s = relay need_field(src, at, 2i64, 0i64, 60i64, why);
+        at = relay after_comments(src, at + 2i64, why);
+    }
+
+    Offset:off = raw no_offset(at);
+    if ((raw byte_is(src, at, 43u8)) || (raw byte_is(src, at, 45u8))) {
+        if (!(raw is_blank(src, at - 1i64))) {       // white space must stand before it
+            drop note(why, at, ParseExpect.Separator);
+            fail ETimeParse;
+        }
+        off = relay read_offset(src, at, false, why);
+    } else {
+        off = relay read_zone_name(src, at, why);
+    }
+    at = relay after_comments(src, off.stop, why);
+    relay need_end(src, at, why);
+    Clock:c = Clock{ hour: h, minute: mi, second: s, nanos: 0i64, stop: at };
+    pass relay parsed_of(true, day, true, c, off, dat, at, why);
+};
+
+// ---------------------------------------------------------------------------
+// RFC 9110's date, in its three forms
+// ---------------------------------------------------------------------------
+
+// ` GMT` at `at`, four bytes and the only zone HTTP has.
+func:need_gmt = NIL(fixed uint8[]:src, int64:at, ParseError->:why) {
+    relay need_byte(src, at, 32u8, ParseExpect.Separator, why);
+    relay need_byte(src, at + 1i64, 71u8, ParseExpect.Literal, why);
+    relay need_byte(src, at + 2i64, 77u8, ParseExpect.Literal, why);
+    relay need_byte(src, at + 3i64, 84u8, ParseExpect.Literal, why);
+    pass NIL;
+};
+
+// A day of the month at `at`, two bytes, the first a space for 1 to 9 if it likes.
+func:read_day_spaced = int64(fixed uint8[]:src, int64:at, ParseError->:why) {
+    if (raw byte_is(src, at, 32u8)) {
+        pass relay need_field(src, at + 1i64, 1i64, 1i64, 9i64, why);
+    }
+    pass relay need_field(src, at, 2i64, 1i64, 31i64, why);
+};
+
+// Is a reading more than fifty years after `now`? Its year is `y`, and `rest` is
+// the month, the day and the seconds of the day in one number.
+func:far_ahead = bool(CivilDateTime:now, int64:y, int64:rest) never fails {
+    int64:ny = now.date.year => int64;
+    if ((y - 50i64) != ny) { pass ((y - 50i64) > ny); }
+    int64:sod = ((now.time.hour => int64) * 3600i64) + ((now.time.minute => int64) * 60i64)
+                + (now.time.second => int64);
+    pass (rest > (raw rest_of_year(now.date.month => int64, now.date.day => int64, sod)));
+};
+
+func:rest_of_year = int64(int64:m, int64:d, int64:sod) never fails {
+    pass (((m * 32i64) + d) * 100000i64) + sod;
+};
+
+// THE YEAR TWO DIGITS MEAN (RFC 9110 §5.6.7): the latest one that ends in them and
+// is not more than fifty years after `now`.
+func:year_of_two = int64(CivilDateTime:now, int64:two, int64:rest) never fails {
+    int64:base = (now.date.year => int64) / 100i64;
+    int64:y = ((base + 1i64) * 100i64) + two;
+    if (raw far_ahead(now, y, rest)) { y = y - 100i64; }
+    if (raw far_ahead(now, y, rest)) { y = y - 100i64; }
+    pass y;
+};
+
+// AN HTTP DATE: `Sun, 06 Nov 1994 08:49:37 GMT`, the one form `to_http_date`
+// writes, and the two old ones a reader must still take (RFC 9110 §5.6.7):
+//
+//     Sunday, 06-Nov-94 08:49:37 GMT
+//     Sun Nov  6 08:49:37 1994
+//
+// Capitals and single spaces as they stand: that grammar allows no others. Always
+// UTC, so `offset_unknown` is set. A day of the week that is not the date's own is
+// refused, and so is a year before 1900.
+//
+// `now` IS WHAT THE SECOND FORM'S TWO DIGITS ARE READ BY, and the other two do not
+// look at it: this library asks no clock for a caller (`utc_now` is the caller's).
+pub func:parse_http_date = Parsed(fixed uint8[]:src, Timestamp:now, ParseError->:why) {
+    relay need_short(src, why);
+    int64:wd = relay need_name(src, 0i64, false, false, false, why);
+    bool:old_c = raw byte_is(src, 3i64, 32u8);       // the third form, C's asctime
+    bool:old_850 = !old_c && !(raw byte_is(src, 3i64, 44u8));
+    int64:at = 3i64;
+    if (old_850) {
+        wd = relay need_name(src, 0i64, false, true, false, why);
+        at = raw name_len(wd, false);
+    }
+    uint8:sep = 32u8;
+    if (old_850) { sep = 45u8; }
+
+    int64:mat = at + 1i64;
+    int64:dat = at + 5i64;
+    int64:d = 0i64;
+    int64:m = 0i64;
+    if (old_c) {
+        m = relay need_name(src, mat, true, false, false, why);
+        relay need_byte(src, mat + 3i64, 32u8, ParseExpect.Separator, why);
+        d = relay read_day_spaced(src, dat, why);
+        at = dat + 2i64;
+    } else {
+        relay need_byte(src, at, 44u8, ParseExpect.Separator, why);
+        relay need_byte(src, at + 1i64, 32u8, ParseExpect.Separator, why);
+        dat = at + 2i64;
+        d = relay need_field(src, dat, 2i64, 1i64, 31i64, why);
+        relay need_byte(src, dat + 2i64, sep, ParseExpect.Separator, why);
+        mat = dat + 3i64;
+        m = relay need_name(src, mat, true, false, false, why);
+        relay need_byte(src, mat + 3i64, sep, ParseExpect.Separator, why);
+        at = mat + 4i64;
+    }
+
+    int64:yat = at;
+    int64:y = 0i64;
+    if (old_c) { yat = at + 10i64; }
+    else if (old_850) { y = relay need_digits(src, yat, 2i64, why); at = yat + 2i64; }
+    else { y = relay need_field(src, yat, 4i64, 1900i64, NTIME_YEAR_MAX, why); at = yat + 4i64; }
+    relay need_byte(src, at, 32u8, ParseExpect.Separator, why);
+    Clock:c = relay read_clock(src, at + 1i64, 23i64, why);
+    at = c.stop;
+    if (old_c) {
+        relay need_byte(src, at, 32u8, ParseExpect.Separator, why);
+        y = relay need_field(src, yat, 4i64, 1900i64, NTIME_YEAR_MAX, why);
+        at = yat + 4i64;
+    } else {
+        relay need_gmt(src, at, why);
+        at = at + 4i64;
+    }
+    relay need_end(src, at, why);
+
+    if (old_850) {
+        int64:sod = (c.hour * 3600i64) + (c.minute * 60i64) + c.second;
+        y = raw year_of_two(raw timestamp_to_utc(now), y, raw rest_of_year(m, d, sod));
+        if ((y < 1900i64) || (y > NTIME_YEAR_MAX)) {
+            drop note(why, yat, ParseExpect.Value);
+            fail ETimeParse;
+        }
+    }
+    CivilDate:day = relay date_of(y, m, d, dat, why);
+    relay need_weekday(day, wd, 0i64, why);
+    pass relay parsed_of(true, day, true, c, raw utc_only(at), 0i64, at, why);
+};
+
+// ---------------------------------------------------------------------------
+// Unix seconds
+// ---------------------------------------------------------------------------
+
+// HOW MANY DIGITS START AT `at`?
+func:digits_from = int64(fixed uint8[]:src, int64:at) never fails {
+    int64:k = at;
+    while (raw digit_at(src, k)) decreases src.len - k { k = k + 1i64; }
+    pass k - at;
+};
+
+// The seconds `to_unix_secs` writes, at `at`: a minus or nothing, then every digit
+// but the last `leave`, which are another part's. No zero in front and no `-0`, and
+// nothing outside a `Timestamp`'s range. Twelve digits hold every value, so a longer
+// number is refused before it is added up.
+func:read_unix = Number(fixed uint8[]:src, int64:at, int64:leave, ParseError->:why) {
+    bool:minus = raw byte_is(src, at, 45u8);
+    int64:k = at;
+    if (minus) { k = k + 1i64; }
+    int64:width = (raw digits_from(src, k)) - leave;
+    if (width < 1i64) {
+        drop note(why, k + width + leave, ParseExpect.Digit);
+        fail ETimeParse;
+    }
+    bool:zero_first = (src[k] == 48u8) && (minus || (width > 1i64));
+    if (zero_first || (width > 12i64)) {
+        drop note(why, at, ParseExpect.Value);
+        fail ETimeParse;
+    }
+    int64:v = relay need_digits(src, k, width, why);
+    if (minus) { v = 0i64 - v; }
+    if ((v < NTIME_SECS_MIN) || (v > NTIME_SECS_MAX)) {
+        drop note(why, at, ParseExpect.Value);
+        fail ETimeParse;
+    }
+    pass Number{ value: v, stop: k + width };
+};
+
+// SECONDS SINCE 1970-01-01T00:00:00Z, what `to_unix_secs` writes. `civil` is the
+// reading in UTC.
+pub func:from_unix_secs = Parsed(fixed uint8[]:src, ParseError->:why) {
+    relay need_short(src, why);
+    Number:n = relay read_unix(src, 0i64, 0i64, why);
+    relay need_end(src, n.stop, why);
+    Timestamp:t = relay timestamp_of(n.value, 0i64);
+    CivilDateTime:c = raw timestamp_to_utc(t);
+    Clock:k = raw clock_of(c.time, n.stop);
+    pass relay parsed_of(true, c.date, true, k, raw utc_only(n.stop), 0i64, n.stop, why);
+};
+
+func:clock_of = Clock(CivilTime:t, int64:stop) never fails {
+    pass Clock{ hour: t.hour => int64, minute: t.minute => int64,
+                second: t.second => int64, nanos: t.nanos => int64, stop: stop };
+};
+
+// ---------------------------------------------------------------------------
+// A layout, read (F-7, F-19)
+// ---------------------------------------------------------------------------
+
+// WHAT THE PARTS OF A LAYOUT SAY, one slot each. `at` is where the text said it, and
+// -1 for what no part has said.
+struct:Fields = { int64[18]:value; int64[18]:at; bool:zone_unknown; };
+
+fixed int64:F_YEAR = 0i64;
+fixed int64:F_YEAR2 = 1i64;
+fixed int64:F_MONTH = 2i64;
+fixed int64:F_DAY = 3i64;
+fixed int64:F_WEEKDAY = 4i64;
+fixed int64:F_YDAY = 5i64;
+fixed int64:F_ISOYEAR = 6i64;
+fixed int64:F_ISOWEEK = 7i64;
+fixed int64:F_HOUR = 8i64;
+fixed int64:F_HOUR12 = 9i64;
+fixed int64:F_PM = 10i64;
+fixed int64:F_MINUTE = 11i64;
+fixed int64:F_SECOND = 12i64;
+fixed int64:F_MILLI = 13i64;
+fixed int64:F_MICRO = 14i64;
+fixed int64:F_NANO = 15i64;
+fixed int64:F_OFFSET = 16i64;
+fixed int64:F_UNIX = 17i64;
+fixed int64:F_NONE = 18i64;
+
+func:no_fields = Fields() never fails {
+    Fields:f = Fields{ value: [], at: [], zone_unknown: false };
+    for (int64:k in 0i64...F_NONE) { f.at[k] = -1i64; }
+    pass f;
+};
+
+func:has = bool(Fields->:f, int64:k) never fails {
+    pass (f.at[k] >= 0i64);
+};
+
+// WHICH SLOT A PART FILLS, and `F_NONE` for a literal and for the three no text is
+// read by: `NanosAuto`, and the two a zone's rules are needed for.
+func:slot_of = int64(FmtPart:p) never fails {
+    pick (p) {
+        (FmtPart.Literal(_))    { pass F_NONE; },
+        (FmtPart.Year4)         { pass F_YEAR; },
+        (FmtPart.YearExpanded)  { pass F_YEAR; },
+        (FmtPart.YearShort2)    { pass F_YEAR2; },
+        (FmtPart.Month2)        { pass F_MONTH; },
+        (FmtPart.MonthName)     { pass F_MONTH; },
+        (FmtPart.MonthAbbr)     { pass F_MONTH; },
+        (FmtPart.Day2)          { pass F_DAY; },
+        (FmtPart.DaySpace2)     { pass F_DAY; },
+        (FmtPart.Hour24_2)      { pass F_HOUR; },
+        (FmtPart.Hour12_2)      { pass F_HOUR12; },
+        (FmtPart.AmPm)          { pass F_PM; },
+        (FmtPart.Minute2)       { pass F_MINUTE; },
+        (FmtPart.Second2)       { pass F_SECOND; },
+        (FmtPart.Nanos3)        { pass F_MILLI; },
+        (FmtPart.Nanos6)        { pass F_MICRO; },
+        (FmtPart.Nanos9)        { pass F_NANO; },
+        (FmtPart.NanosAuto)     { pass F_NONE; },
+        (FmtPart.WeekdayName)   { pass F_WEEKDAY; },
+        (FmtPart.WeekdayAbbr)   { pass F_WEEKDAY; },
+        (FmtPart.WeekdayIsoNum) { pass F_WEEKDAY; },
+        (FmtPart.DayOfYear3)    { pass F_YDAY; },
+        (FmtPart.IsoWeekYear4)  { pass F_ISOYEAR; },
+        (FmtPart.IsoWeek2)      { pass F_ISOWEEK; },
+        (FmtPart.OffsetColon)   { pass F_OFFSET; },
+        (FmtPart.OffsetCompact) { pass F_OFFSET; },
+        (FmtPart.OffsetOrZ)     { pass F_OFFSET; },
+        (FmtPart.ZoneAbbr)      { pass F_NONE; },
+        (FmtPart.ZoneName)      { pass F_NONE; },
+        (FmtPart.UnixSecs)      { pass F_UNIX; }
+    }
+    pass F_NONE;
+};
+
+// DO THE SLOTS THAT ARE FILLED MAKE A DATE, A TIME, BOTH OR NEITHER, AND NEVER A
+// PART OF ONE? (TM-285.) `Unix seconds` is both. Otherwise a date is a year, a month
+// and a day; a year and a day of it; or a week-year, a week and a weekday: anything
+// less, a year of two digits too, is not one. A time is an hour, and one of twelve
+// needs its AM or PM; then minutes, seconds and a fraction may follow, each only
+// after the one before it, and what does not is zero.
+func:fields_enough = bool(Fields->:f) never fails {
+    if (raw has(f, F_UNIX)) { pass true; }
+    bool:some_date = false;
+    for (int64:k in F_YEAR..F_ISOWEEK) { some_date = some_date || (raw has(f, k)); }
+    bool:date = (raw has(f, F_YEAR)) && (raw has(f, F_MONTH)) && (raw has(f, F_DAY));
+    date = date || ((raw has(f, F_YEAR)) && (raw has(f, F_YDAY)));
+    date = date || ((raw has(f, F_ISOYEAR)) && (raw has(f, F_ISOWEEK)) && (raw has(f, F_WEEKDAY)));
+    if (some_date && !date) { pass false; }
+
+    bool:fraction = (raw has(f, F_MILLI)) || (raw has(f, F_MICRO)) || (raw has(f, F_NANO));
+    if (fraction && !(raw has(f, F_SECOND))) { pass false; }
+    if ((raw has(f, F_SECOND)) && !(raw has(f, F_MINUTE))) { pass false; }
+    bool:some_time = (raw has(f, F_MINUTE)) || (raw has(f, F_HOUR12)) || (raw has(f, F_PM));
+    bool:hour = (raw has(f, F_HOUR)) || ((raw has(f, F_HOUR12)) && (raw has(f, F_PM)));
+    pass (hour || !some_time);
+};
+
+// HOW MANY DIGITS A PART BEGINS WITH, IN EVERY TEXT. `UnixSecs` leaves them.
+func:digits_first = int64(Layout->:l, FmtPart:p) never fails {
+    pick (p) {
+        (FmtPart.Literal(off)) {
+            fixed uint8[]:v = raw bytes_view(@l.pool);
+            int64:at = off => int64;
+            int64:len = v[at] => int64;
+            int64:n = 0i64;
+            while ((n < len) && (raw digit_at(v, at + 1i64 + n))) decreases len - n {
+                n = n + 1i64;
+            }
+            pass n;
+        },
+        (FmtPart.Year4)         { pass 4i64; },
+        (FmtPart.YearShort2)    { pass 2i64; },
+        (FmtPart.Month2)        { pass 2i64; },
+        (FmtPart.Day2)          { pass 2i64; },
+        (FmtPart.Hour24_2)      { pass 2i64; },
+        (FmtPart.Hour12_2)      { pass 2i64; },
+        (FmtPart.Minute2)       { pass 2i64; },
+        (FmtPart.Second2)       { pass 2i64; },
+        (FmtPart.Nanos3)        { pass 3i64; },
+        (FmtPart.Nanos6)        { pass 6i64; },
+        (FmtPart.Nanos9)        { pass 9i64; },
+        (FmtPart.WeekdayIsoNum) { pass 1i64; },
+        (FmtPart.DayOfYear3)    { pass 3i64; },
+        (FmtPart.IsoWeekYear4)  { pass 4i64; },
+        (FmtPart.IsoWeek2)      { pass 2i64; },
+        (*)                     { pass 0i64; }
+    }
+    pass 0i64;
+};
+
+// THE DIGITS THAT STAND AFTER PART `i` AND ARE NOT ITS OWN: those of every part up
+// to the first that can hold something else.
+func:digits_after = int64(Layout->:l, int64:i) never fails {
+    int64:sum = 0i64;
+    int64:j = i + 1i64;
+    bool:more = true;
+    while (more && (j < l.parts.count)) decreases l.parts.count - j {
+        FmtPart:p = raw vec_at(l.parts, j);
+        sum = sum + (raw digits_first(l, p));
+        more = raw only_digits(l, p);
+        j = j + 1i64;
+    }
+    pass sum;
+};
+
+// A part whose text is the value another slot of the same name already holds, or it
+// is refused.
+func:put_field = NIL(Fields->:f, int64:k, int64:v, int64:at, ParseError->:why) {
+    if ((raw has(f, k)) && (f.value[k] != v)) {
+        drop note(why, at, ParseExpect.Value);
+        fail ETimeParse;
+    }
+    f.value[k] = v;
+    f.at[k] = at;
+    pass NIL;
+};
+
+// A literal at `at`, byte for byte.
+func:read_literal = int64(Layout->:l, int64:off, fixed uint8[]:src, int64:at,
+                          ParseError->:why) {
+    fixed uint8[]:v = raw bytes_view(@l.pool);
+    int64:len = v[off] => int64;
+    for (int64:i in 0i64...len) {
+        relay need_byte(src, at + i, v[off + 1i64 + i], ParseExpect.Literal, why);
+    }
+    pass at + len;
+};
+
+// ONE PART, AT `at`: its slot filled, and the position after it. Every variant is
+// named, so a part added to `FmtPart` does not compile until somebody says how it is
+// read. For a layout `layout_validate` is true of.
+func:read_part = int64(Layout->:l, int64:i, fixed uint8[]:src, int64:at, Fields->:f,
+                       ParseError->:why) {
+    FmtPart:p = raw vec_at(l.parts, i);
+    int64:k = raw slot_of(p);
+    int64:v = 0i64;
+    int64:stop = at;
+    pick (p) {
+        (FmtPart.Literal(off))  { pass relay read_literal(l, off => int64, src, at, why); },
+        (FmtPart.Year4)         { v = relay need_digits(src, at, 4i64, why); stop = at + 4i64; },
+        (FmtPart.YearExpanded)  { v = relay read_year_expanded(src, at, why); stop = at + 7i64; },
+        (FmtPart.YearShort2)    { v = relay need_digits(src, at, 2i64, why); stop = at + 2i64; },
+        (FmtPart.Month2)        { v = relay need_field(src, at, 2i64, 1i64, 12i64, why); stop = at + 2i64; },
+        (FmtPart.MonthName)     {
+            v = relay need_name(src, at, true, true, false, why);
+            stop = at + (raw name_len(v, true));
+        },
+        (FmtPart.MonthAbbr)     { v = relay need_name(src, at, true, false, false, why); stop = at + 3i64; },
+        (FmtPart.Day2)          { v = relay need_field(src, at, 2i64, 1i64, 31i64, why); stop = at + 2i64; },
+        (FmtPart.DaySpace2)     { v = relay read_day_spaced(src, at, why); stop = at + 2i64; },
+        (FmtPart.Hour24_2)      { v = relay need_field(src, at, 2i64, 0i64, 24i64, why); stop = at + 2i64; },
+        (FmtPart.Hour12_2)      { v = relay need_field(src, at, 2i64, 1i64, 12i64, why); stop = at + 2i64; },
+        (FmtPart.AmPm)          {
+            if (raw byte_is(src, at, 80u8)) { v = 1i64; }                    // 'P'
+            else { relay need_byte(src, at, 65u8, ParseExpect.AmPm, why); }  // 'A'
+            relay need_byte(src, at + 1i64, 77u8, ParseExpect.AmPm, why);    // 'M'
+            stop = at + 2i64;
+        },
+        (FmtPart.Minute2)       { v = relay need_field(src, at, 2i64, 0i64, 59i64, why); stop = at + 2i64; },
+        (FmtPart.Second2)       { v = relay need_field(src, at, 2i64, 0i64, 60i64, why); stop = at + 2i64; },
+        (FmtPart.Nanos3)        { v = relay need_digits(src, at, 3i64, why); stop = at + 3i64; },
+        (FmtPart.Nanos6)        { v = relay need_digits(src, at, 6i64, why); stop = at + 6i64; },
+        (FmtPart.Nanos9)        { v = relay need_digits(src, at, 9i64, why); stop = at + 9i64; },
+        (FmtPart.NanosAuto)     { #unreachable(); },
+        (FmtPart.WeekdayName)   {
+            v = relay need_name(src, at, false, true, false, why);
+            stop = at + (raw name_len(v, false));
+        },
+        (FmtPart.WeekdayAbbr)   { v = relay need_name(src, at, false, false, false, why); stop = at + 3i64; },
+        (FmtPart.WeekdayIsoNum) { v = relay need_field(src, at, 1i64, 1i64, 7i64, why); stop = at + 1i64; },
+        (FmtPart.DayOfYear3)    { v = relay need_field(src, at, 3i64, 1i64, 366i64, why); stop = at + 3i64; },
+        (FmtPart.IsoWeekYear4)  { v = relay need_digits(src, at, 4i64, why); stop = at + 4i64; },
+        (FmtPart.IsoWeek2)      { v = relay need_field(src, at, 2i64, 1i64, 53i64, why); stop = at + 2i64; },
+        (FmtPart.OffsetColon)   {
+            Offset:o = relay read_offset(src, at, true, why);
+            v = o.secs; stop = o.stop; f.zone_unknown = o.unknown;
+        },
+        (FmtPart.OffsetCompact) {
+            Offset:o = relay read_offset(src, at, false, why);
+            v = o.secs; stop = o.stop; f.zone_unknown = o.unknown;
+        },
+        (FmtPart.OffsetOrZ)     {
+            Offset:o = raw utc_only(at + 1i64);
+            if (!(raw byte_is(src, at, 90u8))) { o = relay read_offset(src, at, true, why); }
+            v = o.secs; stop = o.stop; f.zone_unknown = o.unknown;
+        },
+        (FmtPart.ZoneAbbr)      { #unreachable(); },
+        (FmtPart.ZoneName)      { #unreachable(); },
+        (FmtPart.UnixSecs)      {
+            Number:n = relay read_unix(src, at, raw digits_after(l, i), why);
+            v = n.value; stop = n.stop;
+        }
+    }
+    relay put_field(f, k, v, at, why);
+    pass stop;
+};
+
+// A slot that was filled says `v`, or the text denies itself.
+func:agrees = NIL(Fields->:f, int64:k, int64:v, ParseError->:why) {
+    if ((raw has(f, k)) && (f.value[k] != v)) {
+        drop note(why, f.at[k], ParseExpect.Value);
+        fail ETimeParse;
+    }
+    pass NIL;
+};
+
+// The date the slots make, for slots `fields_enough` holds of and no `UnixSecs`.
+func:date_of_fields = CivilDate(Fields->:f, ParseError->:why) {
+    if (raw has(f, F_YEAR)) {
+        int64:y = f.value[F_YEAR];
+        if ((raw has(f, F_MONTH)) && (raw has(f, F_DAY))) {
+            pass relay date_of(y, f.value[F_MONTH], f.value[F_DAY], f.at[F_DAY], why);
+        }
+        if (raw has(f, F_YDAY)) {
+            Result<CivilDate>:nth = ordinal_to_date(y, f.value[F_YDAY]);
+            if (nth.is_error) { drop note(why, f.at[F_YDAY], ParseExpect.Value); fail ETimeParse; }
+            pass nth.value;
+        }
+    }
+    if (!(raw has(f, F_ISOWEEK))) { pass raw no_date(); }
+    Result<CivilDate>:made = iso_week_to_date(f.value[F_ISOYEAR], f.value[F_ISOWEEK],
+                                              f.value[F_WEEKDAY]);
+    if (made.is_error) { drop note(why, f.at[F_ISOWEEK], ParseExpect.Value); fail ETimeParse; }
+    pass made.value;
+};
+
+// The fraction the slots make: the longest one given, with the others its front.
+func:nanos_of_fields = int64(Fields->:f, ParseError->:why) {
+    int64:n = 0i64;
+    if (raw has(f, F_NANO)) { n = f.value[F_NANO]; }
+    else if (raw has(f, F_MICRO)) { n = f.value[F_MICRO] * 1000i64; }
+    else if (raw has(f, F_MILLI)) { n = f.value[F_MILLI] * 1000000i64; }
+    relay agrees(f, F_MICRO, n / 1000i64, why);
+    relay agrees(f, F_MILLI, n / 1000000i64, why);
+    pass n;
+};
+
+// EVERY SLOT IS HELD TO THE ANSWER (TM-285): the date and the time are made from as
+// few as it takes, and then each other slot has to be what the printer would write
+// of them. A text that gives a weekday and a date gives the date's own weekday, or
+// it is refused; nothing that was read is ignored.
+func:parsed_of_fields = Parsed(Fields->:f, int64:stop, ParseError->:why) {
+    Clock:c = raw no_clock();
+    CivilDate:d = raw no_date();
+    Offset:off = raw no_offset(stop);
+    if (raw has(f, F_OFFSET)) {
+        off = Offset{ given: true, secs: f.value[F_OFFSET], unknown: f.zone_unknown, stop: stop };
+    }
+    bool:unix = raw has(f, F_UNIX);
+    bool:has_date = unix || (raw has(f, F_YEAR)) || (raw has(f, F_ISOYEAR));
+    bool:has_time = unix || (raw has(f, F_HOUR)) || (raw has(f, F_HOUR12));
+    if (unix) {
+        if (!off.given) { off = raw utc_only(stop); }
+        Result<Timestamp>:t = timestamp_of(f.value[F_UNIX] + off.secs, 0i64);
+        if (t.is_error) { drop note(why, f.at[F_UNIX], ParseExpect.Value); fail ETimeParse; }
+        CivilDateTime:local = raw timestamp_to_utc(t.value);
+        d = local.date;
+        c = raw clock_of(local.time, stop);
+    } else {
+        d = relay date_of_fields(f, why);
+        c.minute = f.value[F_MINUTE];
+        c.second = f.value[F_SECOND];
+        if (raw has(f, F_HOUR)) { c.hour = f.value[F_HOUR]; }
+        else { c.hour = (f.value[F_HOUR12] % 12i64) + (f.value[F_PM] * 12i64); }
+    }
+    c.nanos = relay nanos_of_fields(f, why);
+    if (!has_date) {
+        pass relay finish_fields(f, false, d, has_time, c, off, stop, why);
+    }
+    int64:y = d.year => int64;
+    relay agrees(f, F_YEAR, y, why);
+    relay agrees(f, F_MONTH, d.month => int64, why);
+    relay agrees(f, F_DAY, d.day => int64, why);
+    if (raw year_in_four(y)) { relay agrees(f, F_YEAR2, y % 100i64, why); }
+    else                     { relay agrees(f, F_YEAR2, -1i64, why); }
+    relay agrees(f, F_WEEKDAY, raw iso_weekday(d), why);
+    relay agrees(f, F_YDAY, raw day_of_year(d), why);
+    relay agrees(f, F_ISOYEAR, raw iso_week_year(d), why);
+    relay agrees(f, F_ISOWEEK, raw iso_week_number(d), why);
+    pass relay finish_fields(f, true, d, has_time, c, off, stop, why);
+};
+
+// The time's slots held to the answer, and the record made.
+func:finish_fields = Parsed(Fields->:f, bool:has_date, CivilDate:d, bool:has_time,
+                            Clock:clock, Offset:off, int64:stop, ParseError->:why) {
+    Clock:c = clock;
+    if (has_time) {
+        relay agrees(f, F_HOUR, c.hour, why);
+        relay agrees(f, F_HOUR12, raw hour_of_twelve(c.hour), why);
+        int64:pm = 0i64;
+        if ((c.hour % 24i64) >= 12i64) { pm = 1i64; }
+        relay agrees(f, F_PM, pm, why);
+        relay agrees(f, F_MINUTE, c.minute, why);
+        // Unix seconds count no 60, so a second written 60 beside them is their 59.
+        if ((raw has(f, F_SECOND)) && (f.value[F_SECOND] == 60i64) && (c.second == 59i64)) {
+            c.second = 60i64;
+        }
+        relay agrees(f, F_SECOND, c.second, why);
+        if ((c.hour == 24i64)
+            && ((c.minute != 0i64) || (c.second != 0i64) || (c.nanos != 0i64))) {
+            drop note(why, f.at[F_HOUR], ParseExpect.Value);
+            fail ETimeParse;
+        }
+    }
+    int64:dat = 0i64;
+    if (raw has(f, F_YEAR)) { dat = f.at[F_YEAR]; }
+    else if (raw has(f, F_ISOYEAR)) { dat = f.at[F_ISOYEAR]; }
+    pass relay parsed_of(has_date, d, has_time, c, off, dat, stop, why);
+};
+
+// The walk both public functions share, from the front of `src`, by a layout
+// `layout_validate` is true of.
+func:read_layout = Parsed(fixed uint8[]:src, Layout->:l, ParseError->:why) {
+    Fields:f = raw no_fields();
+    int64:at = 0i64;
+    int64:i = 0i64;
+    while (i < l.parts.count) decreases l.parts.count - i {
+        at = relay read_part(l, i, src, at, @f, why);
+        i = i + 1i64;
+    }
+    pass relay parsed_of_fields(@f, at, why);
+};
+
+// WHAT `format_with` WRITES BY A LAYOUT, READ BY IT. A month or a weekday is matched
+// capital for capital, every number has the width the part gives it, and a part that
+// says again what another said has to agree with it.
+//
+// A LAYOUT `layout_validate` IS FALSE FOR IS REFUSED, `ETimeValue`, and asked on
+// every call (TM-275, TM-285): that is no fault of the text, and `why` is not
+// written.
+pub func:parse_with = Parsed(fixed uint8[]:src, Layout->:l, ParseError->:why) {
+    if (!(raw layout_validate(l))) { fail ETimeValue; }               // ValueFault.LayoutRefused
+    relay need_short(src, why);
+    Parsed:p = relay read_layout(src, l, why);
+    relay need_end(src, p.consumed, why);
+    pass p;
+};
+
+// `parse_with`, with more text allowed after it (F-18): `consumed` is where that
+// starts. A number of no fixed width at the layout's end takes every digit there is.
+pub func:parse_with_prefix = Parsed(fixed uint8[]:src, Layout->:l, ParseError->:why) {
+    if (!(raw layout_validate(l))) { fail ETimeValue; }               // ValueFault.LayoutRefused
+    Parsed:p = relay read_layout(src[0i64...(raw front_of(src))], l, why);
+    relay need_room(src, p.consumed, why);
+    pass p;
+};
+
+// ---------------------------------------------------------------------------
+// The library's only prose (F-15)
+// ---------------------------------------------------------------------------
+
+func:expect_text = string(ParseExpect:e) never fails {
+    pick (e) {
+        (ParseExpect.Digit)          { pass "a digit"; },
+        (ParseExpect.Separator)      { pass "a separator"; },
+        (ParseExpect.TimeDesignator) { pass "the T before the time"; },
+        (ParseExpect.Sign)           { pass "a sign or a zone"; },
+        (ParseExpect.MonthName)      { pass "a month's name"; },
+        (ParseExpect.WeekdayName)    { pass "a weekday's name"; },
+        (ParseExpect.AmPm)           { pass "AM or PM"; },
+        (ParseExpect.Literal)        { pass "the format's own text"; },
+        (ParseExpect.EndOfInput)     { pass "the end"; },
+        (ParseExpect.Value)          { pass "a real value that agrees with the rest"; }
+    }
+    pass "";
+};
+
+// `expected a digit at byte 5`, for a person to read. English, like every name here
+// (F-8), and not promised word for word: a program asks `e.expected`.
+pub func:parse_error_text = NIL(ParseError:e, Bytes->:sink) never fails {
+    drop bytes_extend_str(sink, "expected ");
+    drop bytes_extend_str(sink, raw expect_text(e.expected));
+    drop bytes_extend_str(sink, " at byte ");
+    drop bytes_put_int(sink, e.at);
+    pass NIL;
+};

@@ -1,0 +1,46 @@
+// expect-error: NITPICK-RESOLVE-002
+//
+// PROBE 23c -- THERE IS NO `layout_from_pattern` (cycle 0.4.0;
+// `FORMAT_MODEL.md` F-5, TM-009, TM-023).
+//
+// ASKS: may a consumer build a layout from `"%Y-%m-%d"`?
+//
+// MATTERS BECAUSE a refusal that is merely absent is not checked: the day
+// somebody adds the convenience this file stops being refused, and the run says
+// so. It is refused BY NAME, once. THE REFUSAL IS THE ASSERTION (B-7).
+//
+// WHAT IT DOES NOT ASK: the same function under another name. That is
+// `check_no_format_string`'s, which reads what a function does with a text and
+// not what it is called (TM-271).
+mod:probe23c_no_layout_from_pattern;
+
+use "../../src/lib.npk".*;
+
+func:main = int32(cstring[]:_~argv) {
+    Layout:a = layout_from_pattern("%Y-%m-%d");
+    drop layout_free(move(a));
+    exit 0i32;
+};
+
+// The umbrella's whole bill, so no stray `NITPICK-REACH-002` can join the
+// refusal (`SAFETY.md` S-6b, constraint 3).
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)        { exit 87i32; },
+        (ETimeParse)        { exit 86i32; },
+        (HeapBadRequest)    { exit 91i32; },
+        (HeapOom)           { exit 92i32; },
+        (IntOverflow)       { exit 93i32; },
+        (OutOfBounds)       { exit 94i32; },
+        (Unreachable)       { exit 95i32; },
+        (WildLeak)          { exit 96i32; },
+        (DivByZero)         { exit 97i32; },
+        (DivOverflow)       { exit 98i32; },
+        (StackExhausted)    { exit 106i32; },
+        (MachineFault)      { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (LimitViolated)     { exit 109i32; },
+        (*)                 { exit 99i32; }
+    }
+    exit 9i32;
+};

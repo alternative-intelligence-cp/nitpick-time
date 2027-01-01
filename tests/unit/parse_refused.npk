@@ -1,0 +1,166 @@
+// expect-exit: 0
+//
+// WHICH ERROR A PARSER GIVES, AND WHAT IT LEAVES IN `why` (cycle 0.4.2;
+// `FORMAT_MODEL.md` F-7 and F-15, TM-283, TM-285). What each text is read as, and
+// where each bad one stops, is `../golden/parse_named.npk`'s and
+// `../golden/parse_layout.npk`'s; here is what no golden line separates.
+//
+//     10 ... 19  a layout no text is read by was read by, its refusal was the
+//                text's `ETimeParse`, or it wrote `why`: one that refused a step,
+//                one with the shortest fraction, one that reads two ways, half a
+//                date, and one with a zone's name; by `parse_with` and then by
+//                `parse_with_prefix`
+//     20, 21     the same layout refused by the text's length first
+//     30         the control: a good layout, refused
+//     40, 41     a text that does not read was not `ETimeParse`, by name or by
+//                layout
+//     60         a text that reads wrote `why`
+//     70 ... 79  `parse_error_text`'s words, in `ParseExpect`'s order
+mod:parse_refused;
+
+use "../../src/lib.npk".*;
+
+// 1 for the library's `ETimeValue`, 2 for its `ETimeParse`, 0 for a text that was
+// read and 3 for any other error.
+func:told = int64(Result<Parsed>:r) never fails {
+    if (!(r.is_error)) { pass 0i64; }
+    if (r.err == ETimeValue) { pass 1i64; }
+    if (r.err == ETimeParse) { pass 2i64; }
+    pass 3i64;
+};
+
+func:untouched = ParseError() never fails {
+    pass ParseError{ at: -7i64, expected: ParseExpect.AmPm };
+};
+
+func:is_untouched = bool(ParseError:w) never fails {
+    if (w.at != -7i64) { pass false; }
+    pick (w.expected) {
+        (ParseExpect.AmPm) { pass true; },
+        (*)                { pass false; }
+    }
+    pass false;
+};
+
+// Is `s` read by `l` answered `want`, with `why` as it was?
+func:by_layout = bool(string:s, Layout->:l, bool:prefix, int64:want) never fails {
+    ParseError:w = raw untouched();
+    int64:got = 9i64;
+    if (prefix) {
+        Result<Parsed>:a = parse_with_prefix(string_bytes(s), l, @w);
+        got = raw told(a);
+    } else {
+        Result<Parsed>:b = parse_with(string_bytes(s), l, @w);
+        got = raw told(b);
+    }
+    pass ((got == want) && (raw is_untouched(w)));
+};
+
+// The layouts no text is read by, and 5, one that is good.
+func:fill = NIL(Layout->:l, int64:i) never fails {
+    pick (i) {
+        (0i64) { drop layout_push(l, FmtPart.Hour24_2); drop layout_lit(l, ""); },
+        (1i64) {
+            drop layout_push(l, FmtPart.Hour24_2);
+            drop layout_push(l, FmtPart.Minute2);
+            drop layout_push(l, FmtPart.Second2);
+            drop layout_push(l, FmtPart.NanosAuto);
+        },
+        (2i64) { drop layout_push(l, FmtPart.UnixSecs); drop layout_push(l, FmtPart.UnixSecs); },
+        (3i64) { drop layout_push(l, FmtPart.Month2); drop layout_push(l, FmtPart.Day2); },
+        (4i64) { drop layout_push(l, FmtPart.Hour24_2); drop layout_push(l, FmtPart.ZoneName); },
+        (*)    { drop layout_push(l, FmtPart.Hour24_2); }
+    }
+    pass NIL;
+};
+
+// A text that would be read by layout `i` if anything were.
+func:text_for = string(int64:i) never fails {
+    pick (i) {
+        (1i64) { pass "140500"; },
+        (2i64) { pass "11"; },
+        (3i64) { pass "0903"; },
+        (*)    { pass "14"; }
+    }
+    pass "14";
+};
+
+func:says = bool(ParseExpect:e, string:words) never fails {
+    Bytes:sink = raw bytes_init(64i64);
+    drop parse_error_text(ParseError{ at: 12i64, expected: e }, @sink);
+    string:text = raw bytes_take(@sink);
+    pass string_equals(text, words);
+};
+
+func:main = int32(cstring[]:_~argv) {
+    for (int64:i in 0i64...5i64) {
+        Layout:l = raw layout_new();
+        drop fill(@l, i);
+        string:s = raw text_for(i);
+        if (!(raw by_layout(s, @l, false, 1i64))) { exit (10i32 + (i =>! int32)); }
+        if (!(raw by_layout(s, @l, true, 1i64)))  { exit (15i32 + (i =>! int32)); }
+        drop layout_free(move(l));
+    }
+
+    string:long = "";
+    for (int64:_k in 0i64...129i64) { long = string_concat(long, "1"); }
+    Layout:half = raw layout_new();
+    drop fill(@half, 3i64);
+    if (!(raw by_layout(long, @half, false, 1i64))) { exit 20i32; }
+    if (!(raw by_layout(long, @half, true, 1i64)))  { exit 21i32; }
+    drop layout_free(move(half));
+
+    Layout:good = raw layout_new();
+    drop fill(@good, 5i64);
+    if (!(raw by_layout("14", @good, false, 0i64))) { exit 30i32; }
+    if (!(raw by_layout("14", @good, true, 0i64)))  { exit 30i32; }
+
+    ParseError:w = raw untouched();
+    Result<Parsed>:bad = parse_rfc3339(string_bytes("2026-09-03T14:05:00"), @w);
+    if ((raw told(bad)) != 2i64) { exit 40i32; }
+    if (w.at != 19i64) { exit 40i32; }
+    ParseError:w2 = raw untouched();
+    Result<Parsed>:bad2 = parse_with(string_bytes("1x"), @good, @w2);
+    if ((raw told(bad2)) != 2i64) { exit 41i32; }
+    if (w2.at != 1i64) { exit 41i32; }
+
+    drop layout_free(move(good));
+
+    ParseError:w3 = raw untouched();
+    Result<Parsed>:fine2 = parse_rfc3339(string_bytes("2026-09-03T14:05:00Z"), @w3);
+    if (fine2.is_error) { exit 60i32; }
+    if (!(raw is_untouched(w3))) { exit 60i32; }
+
+    if (!(raw says(ParseExpect.Digit, "expected a digit at byte 12"))) { exit 70i32; }
+    if (!(raw says(ParseExpect.Separator, "expected a separator at byte 12"))) { exit 71i32; }
+    if (!(raw says(ParseExpect.TimeDesignator, "expected the T before the time at byte 12"))) { exit 72i32; }
+    if (!(raw says(ParseExpect.Sign, "expected a sign or a zone at byte 12"))) { exit 73i32; }
+    if (!(raw says(ParseExpect.MonthName, "expected a month's name at byte 12"))) { exit 74i32; }
+    if (!(raw says(ParseExpect.WeekdayName, "expected a weekday's name at byte 12"))) { exit 75i32; }
+    if (!(raw says(ParseExpect.AmPm, "expected AM or PM at byte 12"))) { exit 76i32; }
+    if (!(raw says(ParseExpect.Literal, "expected the format's own text at byte 12"))) { exit 77i32; }
+    if (!(raw says(ParseExpect.EndOfInput, "expected the end at byte 12"))) { exit 78i32; }
+    if (!(raw says(ParseExpect.Value, "expected a real value that agrees with the rest at byte 12"))) { exit 79i32; }
+    exit 0i32;
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)        { exit 87i32; },
+        (ETimeParse)        { exit 86i32; },
+        (HeapBadRequest)    { exit 91i32; },
+        (HeapOom)           { exit 92i32; },
+        (IntOverflow)       { exit 93i32; },
+        (OutOfBounds)       { exit 94i32; },
+        (Unreachable)       { exit 95i32; },
+        (WildLeak)          { exit 96i32; },
+        (DivByZero)         { exit 97i32; },
+        (DivOverflow)       { exit 98i32; },
+        (StackExhausted)    { exit 106i32; },
+        (MachineFault)      { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (LimitViolated)     { exit 109i32; },
+        (*)                 { exit 99i32; }
+    }
+    exit 9i32;
+};

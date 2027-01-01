@@ -162,12 +162,17 @@ pub error:ETimeValue;
 // its tag. And since cycle 0.2.0 one more, raised outside this module:
 // `ClockMismatch`, `span`'s refusal of two readings from two clocks in
 // `instant_since` and `instant_cmp` (TM-216) -- `cal` declares the one
-// identity, so its fault enum carries every module's variants.
+// identity, so its fault enum carries every module's variants. And since cycle
+// 0.4.1 two of `fmt`'s: `LayoutRefused`, a layout that could not take a step and
+// so cannot be written (TM-274), and `PartAbsent`, a part the reading does not
+// have -- an offset or Unix seconds for a reading with no offset, a zone's name
+// until `zone` can give one (`FORMAT_MODEL.md` F-3).
 pub enum:ValueFault = {
     YearRange; MonthRange; DayRange; HourRange; MinuteRange;
     SecondRange; NanoRange; OffsetRange; DayOfMonth; Overflow;
     DayOfYear; WeekRange; WeekOfYear; WeekdayRange;
     ClockMismatch;
+    LayoutRefused; PartAbsent;
 };
 
 // ===========================================================================

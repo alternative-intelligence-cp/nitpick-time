@@ -15,7 +15,8 @@ keep a scratch buffer. Recommendation on file: no, and the benchmark at 0.8
 decides if it is ever reopened. *(Dated at cycle 0.3's close:
 `meta/OPEN_QUESTIONS.md` says O-X4 is open by design until cycle 0.8's
 benchmark, so it blocks nothing here — until then the formatters follow its
-recommendation, F-10's caller-supplied `Bytes` and no scratch buffer.)*
+recommendation, F-10's caller-supplied `Bytes` and no scratch buffer. Since cycle
+0.4.1 there is no such formatter: TM-281.)*
 
 **And two questions this cycle's planning settles**, found at cycle 0.3's
 close by reading this README against the documents it names
@@ -27,7 +28,9 @@ close by reading this README against the documents it names
    against, to tell a function that interprets a pattern `string` from one
    that copies it — and at 0.4.0 one copy is `layout_lit`'s own, which F-4's
    example hands `"-"`, beside `bytes_extend_str`'s since cycle 0.0.4.
-   0.4.0's plan decides, by a decision with its alternatives.
+   0.4.0's plan decides, by a decision with its alternatives. *(Decided
+   2026-12-31, TM-271: at 0.4.0, by reading a text parameter's uses, which
+   tell a copy from an interpretation with no interpreter to read against.)*
 2. **Whose the ISO 8601 duration is.** 0.4.1's item below names it among the
    emitters, and `FORMAT_MODEL.md` F-2 lists `period_to_iso` and
    `period_parse_iso`; but `Period` is cycle 0.7's (`../ROADMAP.md`), and
@@ -55,11 +58,11 @@ means writing a parser with nothing to feed it.
 | 0.4.0a | **The adoption of compiler `2e1cb4a`** — landing 140, the libraries' one re-pin, by the author's word of 2026-10-22, two pins on from cycle 0.3's `7e91730` (landings 104 … 140): each view landing 128 ties to its owner in a block of its own, `probe19` asking the `Copy` judgement of `Bytes`, and `bytes_view`'s answer the read-only view — at the old pin first, which sees no difference; then the pin's own moves — part E's refused numeral, a held view and an orphan impl each a refusal asserted, TM-171's `fixed Weekday[7]` table weighed again and declined, the adoption list below each measured — and CI pinned, its LLVM asset's digest checked before it is unpacked — **[`0.4.0a.md`](0.4.0a.md)**, planned and rehearsed 2026-10-22 at both pins; it runs before 0.4.0 | the tree green at `2e1cb4a` |
 | 0.4.0b | **The adoption of compiler `84f79d41`** — landing 177d2v (W-31), the next re-pin after 0.4.0a's `2e1cb4a`, carrying landings 141 … 177d2v: the fifteen `NITPICK-BORROW-011` sites of `src/` (`bytes.npk` 6, `host.npk` 9), each censused against Addendum E's four conditions of a `wild` crossing and re-spelt on the buffer's own checked access, or crossed under a check that fails closed; the probes' 29 sites each read SUBJECT or INCIDENTAL (rule 177) and re-spelt or re-baselined; the suites' PASS and FAIL counts at the new pin; and CI pinned, its LLVM asset still held to its digest — **[`0.4.0b.md`](0.4.0b.md)**, **planned 2026-12-16, not run** (a quiet machine: no compiler was run by the planner) *(run and DONE 2026-12-17, TM-266 … TM-270: `f91125a`, `ff46a35`, `f81df6f`, `1900bff`, `e44f30d`, the record `a1f02ed` and this commit; 154 units at `84f79d41`, 152 passed where a namespace is refused)*; it runs before 0.4.0 | the tree measured at `84f79d41`, and every refused site dispositioned |
 | 0.4.0c | **The adoption of compiler `374cc0bb`** — landings F440 and F541 over the `f3143f65` of 2026-12-24 (`0d73c5e`), time alone: the unchanged tree measured at both pins, CI pinned, no code moved — **[`0.4.0c.md`](0.4.0c.md)**, planned and DONE 2026-12-31; it runs before 0.4.0 | the tree green at `374cc0bb` |
-| 0.4.0 | **The layout type** — `FmtPart`, `Layout`, `layout_validate` — **[`0.4.0.md`](0.4.0.md)**, written at cycle 0.3's close at `7e91730` (its §8 says whether it was rehearsed); its §1 is re-measured at `2e1cb4a` over 0.4.0a's tree before it is dispatched, by the list in `0.4.0a.md` §7 | a layout is a value the type checker sees |
-| 0.4.1 | **The printer** — `format_with`, and the named emitters | goldens for every format |
-| 0.4.2 | **The parser** — `parse_with`, the named parsers, `Parsed`, `ParseError` | every format read back |
-| 0.4.3 | **The round trip** — the generated corpus and the fixed-point gate | the cycle's gate |
-| 0.4.4 | **The standards corpus** — RFC 3339's, RFC 9110's and ISO 8601's own examples | agreement with the documents |
+| 0.4.0 | **The layout type** — `FmtPart`, `Layout`, `layout_validate` — **[`0.4.0.md`](0.4.0.md)**, written at cycle 0.3's close at `7e91730` (its §8 says whether it was rehearsed); its §1 was re-measured at `374cc0bb` over 0.4.0c's tree on 2026-12-31 (its §1.12), and PD-149 … PD-154 are accepted, three with a term (its §2.1); **DONE 2026-12-31**, TM-271 … TM-276 | a layout is a value the type checker sees |
+| 0.4.1 | **The printer** — `format_with`, and the named emitters — **[`0.4.1.md`](0.4.1.md)**, **DONE 2027-01-01**, TM-277 … TM-281 | goldens for every format |
+| 0.4.2 | **The parser** — `parse_with`, the named parsers, `Parsed`, `ParseError` — **[`0.4.2.md`](0.4.2.md)**, **DONE 2027-01-01**, TM-282 … TM-286 | every format read back |
+| 0.4.3 | **The round trip** — the generated corpus and the fixed-point gate — **[`0.4.3.md`](0.4.3.md)**, **DONE 2027-01-01**, TM-287 | the cycle's gate |
+| 0.4.4 | **The standards corpus** — RFC 3339's, RFC 9110's and ISO 8601's own examples — **[`0.4.4.md`](0.4.4.md)**, **DONE 2027-01-01**, TM-288 | agreement with the documents |
 | 0.4.5 | **Close** | `done/0.4/`, `0.5.0.md` written |
 
 ## Checklist
@@ -93,43 +96,100 @@ means writing a parser with nothing to feed it.
 
 ### 0.4.0 — the layout type
 *(Restated 2026-10-15, at cycle 0.3's close, to `0.4.0.md`'s drafted decisions, PD-149 … PD-154. The instrument's item moves first, in a commit of its own, and says where and what it reads — the first question above, which PD-149 answers; `Layout`'s fields, its pool and its release are named; construction never fails, as F-4's `drop` requires; and `layout_validate` is F-7's answer, a predicate. The rest keep their words.)*
-- [ ] **FIRST, `check_no_format_string` goes live, in a commit of its own** — no function anywhere takes a pattern `string` and interprets it (TM-023's guard): every text parameter of a function in `src/` outside `src/host/` is copied or measured and nothing else, `bytes_extend`, the copier, excused by name and its reason re-derived; four plants seen red first (PD-149) *(where it goes live was the first question above, from cycle 0.3's close)*
-- [ ] `FmtPart` with every variant in `FORMAT_MODEL.md` §3 — thirty, `Literal(uint16)` the one payload, claiming `Copy` beside its declaration — and `Layout` holding a `Vec<FmtPart>` and its own text pool, every field `hidden`, and a third, `refused` (PD-150); a `Literal` holds the byte offset of a length-prefixed entry of the pool, and `NTIME_PARSE_MAX` bounds both the parts and a literal's bytes (PD-151)
-- [ ] `layout_new`, `layout_push`, `layout_lit` — each `never fails`, as F-4's `drop` requires, a step a layout cannot take recorded in `refused` (PD-152) — and `layout_free`, which releases the parts (PD-154)
-- [ ] `layout_validate` (F-7): two adjacent variable-width numeric parts with no literal between them is refused **at construction**, and `NanosAuto` is refused in a parsing layout — *as PD-153 reads F-7: `bool(Layout:l) never fails`, its false the refusal, and `YearExpanded`, `NanosAuto` and `UnixSecs` the variable-width numeric parts*
-- [ ] a rejection test proving there is no `layout_from_pattern`, so the absence is checked rather than merely true today — *`probe23c`, refused `NITPICK-RESOLVE-002` by name, beside `probe23` and `probe23b`, a layout copied and its field read*
+- [x] **FIRST, `check_no_format_string` goes live, in a commit of its own** — no function anywhere takes a pattern `string` and interprets it (TM-023's guard): every text parameter of a function in `src/` outside `src/host/` is copied or measured and nothing else, `bytes_extend`, the copier, excused by name and its reason re-derived; four plants seen red first (PD-149) *(nine in the end: three for the copier's exemption, and two for the pool's bound, which goes live beside it — `0.4.0.md` §2.1)* *(where it goes live was the first question above, from cycle 0.3's close)* — `9580d08`, its specification `d72cbdc`, **TM-271**: the nine plants uncaught without the rules and caught with them, each control silent; three text parameters read in the tree, no finding
+- [x] `FmtPart` with every variant in `FORMAT_MODEL.md` §3 — thirty, `Literal(uint16)` the one payload, claiming `Copy` beside its declaration — and `Layout` holding a `Vec<FmtPart>` and its own text pool, every field `hidden`, and a third, `refused` (PD-150); a `Literal` holds the byte offset of a length-prefixed entry of the pool, and `NTIME_PARSE_MAX` bounds both the parts and a literal's bytes (PD-151) — `b3fc04d`, its specification `fd558fb`, **TM-272** and **TM-273**: `layout_build` exits 0 on both legs; the pool's bound is held by `check_constants_named`, seen red at a planted 256
+- [x] `layout_new`, `layout_push`, `layout_lit` — each `never fails`, as F-4's `drop` requires, a step a layout cannot take recorded in `refused` (PD-152) — and `layout_free`, which releases the parts (PD-154) — `b3fc04d`, **TM-274** and **TM-276**: `layout_build`, whose release mutant exits 96; *(at the review, 2026-12-31, `layout_free` takes its layout by `move`: a second free, or any use after one, is `NITPICK-MOVE-001`, `probe23d` and `probe23e`, and `layout_free_once` is their control)*
+- [x] `layout_validate` (F-7): two adjacent variable-width numeric parts with no literal between them is refused **at construction**, and `NanosAuto` is refused in a parsing layout — *as PD-153 reads F-7: `bool(Layout:l) never fails`, its false the refusal, and `YearExpanded`, `NanosAuto` and `UnixSecs` the variable-width numeric parts* — `b3fc04d`, **TM-275**: `layout_build`, and the mutants of each rule red (`0.4.0.md`'s record) *(at the review, 2026-12-31, `bool(Layout->:l)`, and two such numbers are refused with any digits between them: `layout_two_ways`; "at construction" is when the building code asks, and the parser is what refuses, F-7)*
+- [x] a rejection test proving there is no `layout_from_pattern`, so the absence is checked rather than merely true today — *`probe23c`, refused `NITPICK-RESOLVE-002` by name, beside `probe23` and `probe23b`, a layout copied and its field read* — `b3fc04d`: the three refused, each by its one code
 
 ### 0.4.1 — the printer
-- [ ] `format_with(value, layout, sink)` writing into a caller-supplied `Bytes` (F-10)
-- [ ] the named emitters: RFC 3339 (Z and offset forms), ISO date/time/datetime/week-date/ordinal-date, RFC 5322, HTTP-date, Unix seconds, ISO 8601 duration *(the duration's place is 0.4.1's plan's to restate — the second question above, from cycle 0.3's close)*
-- [ ] **each emitter refuses what its format cannot express** (F-3): `to_rfc3339` on a negative year is `ETimeValue`/`YearRange`, not an invented spelling
-- [ ] `to_iso_date_expanded` as the separate, named opt-in for expanded years
-- [ ] `NanosAuto` emits the shortest round-tripping form; `Nanos3/6/9` **truncate, never round** (F-12) — rounding during display would print a different instant
-- [ ] no emitter allocates per field (F-11), verified by reading the IR for allocator calls
-- [ ] a golden per format at: both range extremes, the epoch, a leap day, zero nanos, maximal nanos, and a negative offset
+*(Each box's commit is the one `0.4.1.md`'s REPORT names as the printer's.)*
+- [x] `format_with(value, layout, sink)` writing into a caller-supplied `Bytes` (F-10) — and `format_with_offset`, for a reading whose offset is known: **TM-277**
+- [x] the named emitters: RFC 3339 (Z and offset forms), ISO date/time/datetime/week-date/ordinal-date, RFC 5322, HTTP-date, Unix seconds — eleven with the expanded date; *the ISO 8601 duration is cycle 0.7's, with `Period`, the type it writes: the second question above, answered as it recommended*
+- [x] **each emitter refuses what its format cannot express** (F-3): `to_rfc3339` on a negative year is `ETimeValue`/`YearRange`, not an invented spelling — and a refused call has written nothing: **TM-278**, `format_refused`
+- [x] `to_iso_date_expanded` as the separate, named opt-in for expanded years — **TM-279**
+- [x] `NanosAuto` emits the shortest round-tripping form; `Nanos3/6/9` **truncate, never round** (F-12) — rounding during display would print a different instant — two mutants that round are red at `formats_layout`
+- [x] no emitter allocates per field (F-11), verified by reading the IR for allocator calls — on every run, `check_emitters_allocate_nothing`: **TM-280**
+- [x] a golden per format at: both range extremes, the epoch, a leap day, zero nanos, maximal nanos, and a negative offset — `formats_named` and `formats_layout`, twenty-nine readings each, Python's text
 
 ### 0.4.2 — the parser
-- [ ] `parse_with(src, layout)` and the named parsers
-- [ ] `Parsed` with `has_offset`, `folded_leap`, `folded_hour24` and `consumed` (F-13)
-- [ ] `ParseError { at, expected }` and `ParseExpect` (F-15); `parse_error_text` is **the library's only prose** and lives in one place
-- [ ] **strict by default; `_lenient` as a separate name** (F-14), with each accepted departure listed in the lenient function's documentation comment
-- [ ] `_prefix` variants where trailing input is allowed (F-18)
-- [ ] **bounded and non-recursive** (F-16): `NTIME_PARSE_MAX`, a straight-line scan, and a `prove`-shaped comment that the cursor strictly increases
-- [ ] ASCII only (F-17): a non-ASCII byte is a parse error at its offset, and there is no Unicode dependency anywhere in the module
-- [ ] `:60` folds to `:59` and `24:00:00` folds to the next day, each setting its flag (TM-029)
+*(Each box's commit is the one `0.4.2.md`'s REPORT names as the parsers'.)*
+- [x] **F-14's list of lenient departures corrected first**: lowercase `t` and `z` are in RFC 3339 §5.6's own grammar, so a strict parser takes them (`../../research/format-standards.md`) — **TM-284**
+- [x] `parse_with(src, layout)` and the named parsers — twelve named ones, `parse_with` and `parse_with_prefix`; a layout that gives part of a date or a time is refused, and parts that deny each other are: **TM-285**
+- [x] `Parsed` with `has_offset`, `folded_leap`, `folded_hour24` and `consumed` (F-13) — and `has_date`, `has_time` and `offset_unknown`: **TM-282**
+- [x] `ParseError { at, expected }` and `ParseExpect` (F-15); `parse_error_text` is **the library's only prose** and lives in one place — handed back through a pointer the caller lends: **TM-283**
+- [x] **strict by default; `_lenient` as a separate name** (F-14), with each accepted departure listed in the lenient function's documentation comment — two departures, `parse_rfc3339_lenient`
+- [x] `_prefix` variants where trailing input is allowed (F-18) — RFC 3339's and the layout's: **TM-284**
+- [x] **bounded and non-recursive** (F-16): `NTIME_PARSE_MAX`, a straight-line scan, and a `prove`-shaped comment that the cursor strictly increases — each loop that scans has a live measure, `decreases src.len - k`, and the comment is the parser's heading
+- [x] ASCII only (F-17): a non-ASCII byte is a parse error at its offset, and there is no Unicode dependency anywhere in the module — `parse_damaged` makes every byte of 26 texts each of the 256
+- [x] `:60` folds to `:59` and `24:00:00` folds to the next day, each setting its flag (TM-029) — `parse_named` and `parse_layout`
 
 ### 0.4.3 — the round trip — THE GATE
-- [ ] `tools/gen_fmt_corpus.py` emitting the corpus of `FORMAT_MODEL.md` F-19's shape: both extremes, the epoch, every month, leap and common Februaries, zero and maximal nanos, every offset in ±18:00 at 15-minute granularity
-- [ ] `parse_with(format_with(v, l), l) == v` for every value × every layout
-- [ ] **the exception list is a committed file with exactly two entries**, and a test asserts it has exactly two (TM-029) — a third arriving is a red run, not a quiet edit
-- [ ] the parse-first direction too, `format(parse(t)) == t`, where the exceptions are the two folds
+- [x] `tools/gen_fmt_corpus.py` emitting the corpus of `FORMAT_MODEL.md` F-19's shape: both extremes, the epoch, every month, leap and common Februaries, zero and maximal nanos, every offset in ±18:00 at 15-minute granularity
+- [x] `parse_with(format_with(v, l), l) == v` for every value × every layout — and by the eleven named formats: `every_format_reads_back`, and `every_sampled_layout` for layouts nobody chose
+- [x] **the exception list is a committed file with exactly two entries**, and a test asserts it has exactly two (TM-029) — a third arriving is a red run, not a quiet edit
+- [x] the parse-first direction too, `format(parse(t)) == t`, for a text in the library's own spelling (F-20), where the exceptions are the two folds
+- *(From 0.4.2:)* a layout with `UnixSecs` beside a part of a date or a time, and no offset part, reads back only what was written at offset 0: at another it is refused, or read as the same instant at offset 0 with nothing said (F-6) — so `every_sampled_layout` gives such a layout offset 0
 
 ### 0.4.4 — the standards corpus
-- [ ] RFC 3339's own examples, committed verbatim as `(text, expected)` pairs
-- [ ] RFC 9110's HTTP-date examples, including the two obsolete formats that must **parse but never emit**
-- [ ] RFC 5322's examples, including obsolete two-digit years
-- [ ] ISO 8601's week-date and ordinal-date examples
-- [ ] each fixture's header naming the document and section it came from
+- [x] RFC 3339's own examples, committed verbatim as `(text, expected)` pairs
+- [x] RFC 9110's HTTP-date examples, including the two obsolete formats that must **parse but never emit**
+- [x] RFC 5322's examples, including obsolete two-digit years
+- [x] ISO 8601's week-date and ordinal-date examples — ISO 8601-1:2019's §5.2, through the Indian Standard that is the same text, and the 1988 edition's for a time of day
+- [x] each fixture's header naming the document and section it came from — and each row its own
+
+## For the last gate
+
+*(Since 2027-01-01 the cycle's steps are made one after another on one branch,
+`team/time-0.4.0`, with no review between them. Management reads the branch once,
+before it goes to main. A choice that would have been asked on the way is taken as
+the one that is easiest to change later, and listed here; so is every text that
+waits for a read.)*
+
+**Choices to confirm or change:**
+
+1. **`layout_validate` takes its layout by pointer**, where PD-153 had it by value
+   (`0.4.0.md`, the review's two changes; asked 2026-12-31). The compiler refuses a view of a pool
+   lent by value.
+2. **`vec_free` releases through a pointer**, the shape `layout_free` had before it took
+   its layout by `move`. It is `core`'s and unchanged; asked 2026-12-31.
+3. **Two functions write a layout**, `format_with` and `format_with_offset` (TM-277).
+4. **A refused call writes nothing**, and `ValueFault` has two new variants,
+   `LayoutRefused` and `PartAbsent` (TM-278).
+5. **The spellings of TM-279**: six digits in an expanded year, the point inside
+   `NanosAuto`, an offset with seconds refused, RFC 5322's and HTTP's dates from 1900.
+6. **No emitter hands back a `string`** (TM-281), which F-10 had promised as a thin
+   wrapper. It can be written since this pin, and the library has thirteen public names
+   fewer without it. A take that consumes its sink would save a copy, and is a change to
+   `src/core/bytes.npk`.
+7. **A comment in `src/core/bytes.npk`, over `bytes_take`, is out of date**: it says a
+   formatter cannot hand its answer out of its frame, which was so at `c3bdae2`. The file is
+   not this cycle's to edit.
+8. **Three fields more in `Parsed`** than F-13 had: `has_date`, `has_time` and
+   `offset_unknown` (TM-282).
+9. **No function turns a `Parsed` into a `Timestamp`.** A caller writes it in two lines, and
+   the sign of the offset is the one thing to get wrong there. Worth a public name?
+10. **The detail of a failure goes through `ParseError->:why`**, the last parameter of every
+    parser, and `ParseExpect`'s names differ from F-15's list in four places (TM-283).
+11. **What a parser refuses where its standard leaves a choice** (TM-284): a fraction's
+    nonzero tenth digit, an offset past eighteen hours, and in an email's date any zone name
+    outside the RFC's list, `UTC` among them, and a control character in its comments.
+12. **`layout_validate` is false of a layout that gives part of a date or a time** (TM-285).
+    It was true of one at 0.4.0, which no release has had.
+13. **`check_no_format_string` lets a parser read its `src`** (TM-286).
+14. **`format_with_offset` writes by a layout that has `UnixSecs` beside part of a date or a
+    time and never names the offset.** What it writes may be read back as another wall
+    reading of the same instant (F-6). Refusing such a layout is possible, and would also
+    refuse one that is only ever printed.
+15. **The round trip's gate has no transition of a zone in it**, which `TESTING.md` V-5 asks
+    for: there is no zone before cycle 0.6, and it is left to that one (TM-287).
+16. **Where ISO 8601's examples come from** (TM-288): the Indian Standard that is its text, and
+    a NIST reprint of the 1988 edition, since ISO's own is sold.
+17. **0.4.3 and 0.4.4 are one commit**, and the last separate check of 0.4.2's wording was
+    before its last five sentences were changed.
+
+**Texts that wait for a read before the merge:** every commit of the branch to
+`meta/specs/` and to the root `README.md` after `220cba7`. Each step's record lists its own.
 
 ## What cycle 0.3 hands on
 
@@ -245,7 +305,8 @@ documented exceptions and a test that counts them.
   `FORMAT_MODEL.md` §1 rather than in anybody's memory.
 - **Truncation, not rounding, on fractional seconds** (F-12). Rounding
   `.9999` up to `1.000` while printing changes which second is displayed.
-- **The two folds are the only non-injective inputs**, and they are the reason
+- **The two folds are the only inputs read as another time than their digits say**
+  (F-20; "the only non-injective inputs" until 0.4.2), and they are the reason
   the round-trip test needs an exception list at all. Keep the list at two.
 - **`in` is a keyword** and a parser wants it for its input constantly; `src` is
   the reserved spelling.
@@ -290,6 +351,8 @@ documented exceptions and a test that counts them.
   So the wrapper wants a consuming take, a public name this cycle chooses with
   a caller in hand (TM-013), or a re-measurement at the pin it plans against.
   And every `string` it hands back is a copy (`SAFETY.md` S-18f).
+  *(Re-measured at `374cc0bb`, 2027-01-01: the obvious way compiles and is right,
+  `tests/unit/format_as_string.npk`. The library has no such function: TM-281.)*
 - **`Layout`'s `Vec<FmtPart>` needs `FmtPart: Copy`, and a `Layout` is
   move-only** (cycle 0.1.3c; `SAFETY.md` S-18g, S-18h — `Pod` until cycle
   0.2.0a, TM-211). `vec_at` takes `T: Copy`, and `FmtPart` — a payload enum

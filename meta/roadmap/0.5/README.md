@@ -55,7 +55,7 @@ came in as estimated, this cycle is the estimate made real.
 - [ ] **every loop the generator emits carries its `decreases` clause, and every `failsafe` it emits names the arms the pin's `NITPICK-REACH-002` demands** (the compiler's D-304; added at cycle 0.1.0b) — the compiler's loop sweep reads `.npk` files and never a Python string, so a template is swept by hand or not at all; `meta/scratch/tzdb_spike/emit.py`'s was, at 0.1.0b (`../done/0.1/0.1.0b.md` step 5)
 
 ### 0.5.3 — the checks
-- [ ] `check_tables_regenerate` — the committed tables byte-identical to a fresh generator run, and **seen to fail** against a one-character hand edit — **and the civil cross-oracle's corpus with them** (`tests/fixtures/civil/civil_oracle.npk`, cycle 0.1.4; `TESTING.md` V-6): its regeneration took about 11 s at 0.1.4's planning, a cost to weigh here beside the zone generator's own
+- [ ] `check_tables_regenerate` — the committed tables byte-identical to a fresh generator run, and **seen to fail** against a one-character hand edit — **and the civil cross-oracle's corpus with them** (`tests/fixtures/civil/civil_oracle.npk`, cycle 0.1.4; `TESTING.md` V-6): its regeneration took about 11 s at 0.1.4's planning, a cost to weigh here beside the zone generator's own — **and the format round trip's two** (`tests/fixtures/fmt/fmt_corpus.npk` and `fmt_texts.npk`, cycle 0.4.3, by `tools/gen_fmt_corpus.py`), which take less than a second
 - [ ] `check_table_invariants` — every transition slice sorted and **strictly** increasing; every `type_index` in its zone's range; every name-pool offset and length in range; the name index sorted
 - [ ] both run on every full invocation
 

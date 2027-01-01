@@ -1,0 +1,821 @@
+// expect-exit: 0
+// expect-golden: parse_layout
+//
+// A LAYOUT, READ (cycle 0.4.2; `FORMAT_MODEL.md` F-7, F-13 ... F-18; TM-285): 202
+// texts by 37 layouts, and for each what the text said or where it stopped. A text
+// written here with `>` in front is read by `parse_with_prefix`, without the `>`.
+//
+// WHAT IT SHOULD PRINT IS WORKED OUT BY A SECOND READING OF EVERY FORMAT, in Python
+// (`meta/roadmap/0.4/0.4.2_tools/model.py`), which shares no code with `fmt` and
+// takes every calendar fact from `datetime`. `make.py` beside it writes this file
+// and its golden.
+mod:parse_layout;
+
+use "../../src/lib.npk".*;
+
+// THE LAYOUTS, by number: `i`'s parts put in `l`.
+func:fill_layout = NIL(Layout->:l, int64:i) never fails {
+    pick (i) {
+        (0i64) {
+            drop layout_push(l, FmtPart.Year4);
+            drop layout_lit(l, "-");
+            drop layout_push(l, FmtPart.Month2);
+            drop layout_lit(l, "-");
+            drop layout_push(l, FmtPart.Day2);
+            drop layout_lit(l, "T");
+            drop layout_push(l, FmtPart.Hour24_2);
+            drop layout_lit(l, ":");
+            drop layout_push(l, FmtPart.Minute2);
+            drop layout_lit(l, ":");
+            drop layout_push(l, FmtPart.Second2);
+            drop layout_lit(l, ".");
+            drop layout_push(l, FmtPart.Nanos9);
+            drop layout_push(l, FmtPart.OffsetColon);
+        },
+        (1i64) {
+            drop layout_push(l, FmtPart.YearExpanded);
+            drop layout_push(l, FmtPart.Month2);
+            drop layout_push(l, FmtPart.DaySpace2);
+            drop layout_push(l, FmtPart.Hour24_2);
+            drop layout_push(l, FmtPart.Minute2);
+            drop layout_push(l, FmtPart.OffsetCompact);
+        },
+        (2i64) {
+            drop layout_push(l, FmtPart.WeekdayName);
+            drop layout_lit(l, ", ");
+            drop layout_push(l, FmtPart.DaySpace2);
+            drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.MonthName);
+            drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.Year4);
+            drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.Hour12_2);
+            drop layout_lit(l, ":");
+            drop layout_push(l, FmtPart.Minute2);
+            drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.AmPm);
+        },
+        (3i64) {
+            drop layout_push(l, FmtPart.WeekdayAbbr);
+            drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.MonthAbbr);
+            drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.Day2);
+            drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.Year4);
+        },
+        (4i64) {
+            drop layout_push(l, FmtPart.IsoWeekYear4);
+            drop layout_lit(l, "-W");
+            drop layout_push(l, FmtPart.IsoWeek2);
+            drop layout_lit(l, "-");
+            drop layout_push(l, FmtPart.WeekdayIsoNum);
+            drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.Hour24_2);
+        },
+        (5i64) {
+            drop layout_push(l, FmtPart.Year4);
+            drop layout_push(l, FmtPart.DayOfYear3);
+        },
+        (6i64) {
+            drop layout_push(l, FmtPart.Hour24_2);
+            drop layout_push(l, FmtPart.Hour12_2);
+            drop layout_push(l, FmtPart.AmPm);
+            drop layout_push(l, FmtPart.Minute2);
+            drop layout_push(l, FmtPart.Second2);
+            drop layout_push(l, FmtPart.Nanos3);
+            drop layout_push(l, FmtPart.Nanos6);
+            drop layout_push(l, FmtPart.Nanos9);
+        },
+        (7i64) {
+            drop layout_push(l, FmtPart.Hour24_2);
+            drop layout_push(l, FmtPart.Minute2);
+            drop layout_push(l, FmtPart.Second2);
+            drop layout_push(l, FmtPart.Nanos3);
+            drop layout_push(l, FmtPart.Nanos6);
+        },
+        (8i64) {
+            drop layout_push(l, FmtPart.Hour24_2);
+            drop layout_push(l, FmtPart.Minute2);
+            drop layout_push(l, FmtPart.Second2);
+            drop layout_push(l, FmtPart.Nanos3);
+        },
+        (9i64) {
+            drop layout_push(l, FmtPart.Year4);
+            drop layout_push(l, FmtPart.YearShort2);
+            drop layout_push(l, FmtPart.Month2);
+            drop layout_push(l, FmtPart.MonthName);
+            drop layout_push(l, FmtPart.MonthAbbr);
+            drop layout_push(l, FmtPart.Day2);
+            drop layout_push(l, FmtPart.DaySpace2);
+            drop layout_push(l, FmtPart.DayOfYear3);
+            drop layout_push(l, FmtPart.WeekdayAbbr);
+            drop layout_push(l, FmtPart.WeekdayName);
+            drop layout_push(l, FmtPart.WeekdayIsoNum);
+            drop layout_push(l, FmtPart.IsoWeekYear4);
+            drop layout_push(l, FmtPart.IsoWeek2);
+        },
+        (10i64) {
+            drop layout_push(l, FmtPart.YearExpanded);
+            drop layout_push(l, FmtPart.YearShort2);
+            drop layout_push(l, FmtPart.DayOfYear3);
+        },
+        (11i64) {
+            drop layout_push(l, FmtPart.UnixSecs);
+        },
+        (12i64) {
+            drop layout_push(l, FmtPart.UnixSecs);
+            drop layout_lit(l, ".");
+            drop layout_push(l, FmtPart.Nanos9);
+        },
+        (13i64) {
+            drop layout_push(l, FmtPart.UnixSecs);
+            drop layout_push(l, FmtPart.Month2);
+            drop layout_lit(l, "0");
+            drop layout_push(l, FmtPart.Second2);
+            drop layout_lit(l, "7-");
+        },
+        (14i64) {
+            drop layout_push(l, FmtPart.UnixSecs);
+            drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.OffsetColon);
+            drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.Year4);
+            drop layout_lit(l, "-");
+            drop layout_push(l, FmtPart.Month2);
+            drop layout_lit(l, "-");
+            drop layout_push(l, FmtPart.Day2);
+            drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.Hour24_2);
+            drop layout_lit(l, ":");
+            drop layout_push(l, FmtPart.Minute2);
+            drop layout_lit(l, ":");
+            drop layout_push(l, FmtPart.Second2);
+        },
+        (15i64) {
+            drop layout_push(l, FmtPart.UnixSecs);
+            drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.UnixSecs);
+        },
+        (16i64) {
+            drop layout_push(l, FmtPart.UnixSecs);
+            drop layout_push(l, FmtPart.YearShort2);
+        },
+        (17i64) {
+            drop layout_push(l, FmtPart.OffsetOrZ);
+            drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.Hour24_2);
+        },
+        (18i64) {
+            drop layout_push(l, FmtPart.OffsetOrZ);
+            drop layout_push(l, FmtPart.OffsetCompact);
+        },
+        (19i64) {
+            drop layout_lit(l, "at ");
+            drop layout_push(l, FmtPart.Hour24_2);
+        },
+        (20i64) {
+            drop layout_lit(l, "only");
+        },
+        (21i64) {
+        },
+        (22i64) {
+            drop layout_push(l, FmtPart.Day2);
+            drop layout_lit(l, ".");
+            drop layout_push(l, FmtPart.Month2);
+            drop layout_lit(l, ".");
+            drop layout_push(l, FmtPart.YearExpanded);
+        },
+        (23i64) {
+            drop layout_lit(l, "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk");
+            drop layout_push(l, FmtPart.Hour24_2);
+        },
+        (24i64) {
+            drop layout_lit(l, "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk");
+            drop layout_push(l, FmtPart.Hour24_2);
+        },
+        (25i64) {
+            drop layout_push(l, FmtPart.UnixSecs);
+            drop layout_push(l, FmtPart.Year4);
+            drop layout_push(l, FmtPart.Month2);
+            drop layout_push(l, FmtPart.Day2);
+            drop layout_push(l, FmtPart.Hour24_2);
+            drop layout_push(l, FmtPart.Hour12_2);
+            drop layout_push(l, FmtPart.Minute2);
+            drop layout_push(l, FmtPart.Second2);
+            drop layout_push(l, FmtPart.Nanos3);
+            drop layout_push(l, FmtPart.Nanos6);
+            drop layout_push(l, FmtPart.Nanos9);
+            drop layout_push(l, FmtPart.WeekdayIsoNum);
+            drop layout_push(l, FmtPart.DayOfYear3);
+            drop layout_push(l, FmtPart.IsoWeekYear4);
+            drop layout_push(l, FmtPart.IsoWeek2);
+            drop layout_push(l, FmtPart.YearShort2);
+            drop layout_lit(l, "9Z9");
+        },
+        (26i64) {
+            drop layout_push(l, FmtPart.UnixSecs);
+            drop layout_push(l, FmtPart.OffsetColon);
+            drop layout_push(l, FmtPart.UnixSecs);
+            drop layout_push(l, FmtPart.AmPm);
+        },
+        (27i64) {
+            drop layout_push(l, FmtPart.UnixSecs);
+            drop layout_lit(l, "12");
+            drop layout_lit(l, "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk");
+        },
+        (28i64) {
+            drop layout_push(l, FmtPart.Year4);
+            drop layout_push(l, FmtPart.Month2);
+            drop layout_push(l, FmtPart.DayOfYear3);
+        },
+        (29i64) {
+            drop layout_push(l, FmtPart.DayOfYear3);
+            drop layout_push(l, FmtPart.Day2);
+            drop layout_push(l, FmtPart.Year4);
+        },
+        (30i64) {
+            drop layout_push(l, FmtPart.Day2);
+            drop layout_lit(l, "-");
+            drop layout_push(l, FmtPart.Month2);
+            drop layout_lit(l, "-");
+            drop layout_push(l, FmtPart.Year4);
+        },
+        (31i64) {
+            drop layout_push(l, FmtPart.Hour12_2);
+            drop layout_push(l, FmtPart.AmPm);
+        },
+        (32i64) {
+            drop layout_push(l, FmtPart.DayOfYear3);
+            drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.Year4);
+        },
+        (33i64) {
+            drop layout_push(l, FmtPart.IsoWeekYear4);
+            drop layout_push(l, FmtPart.IsoWeek2);
+            drop layout_push(l, FmtPart.WeekdayIsoNum);
+        },
+        (34i64) {
+            drop layout_push(l, FmtPart.WeekdayAbbr);
+            drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.UnixSecs);
+            drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.Month2);
+        },
+        (35i64) {
+            drop layout_push(l, FmtPart.OffsetColon);
+            drop layout_push(l, FmtPart.OffsetOrZ);
+        },
+        (36i64) {
+            drop layout_push(l, FmtPart.Hour24_2);
+        },
+        (*) { #unreachable(); }
+    }
+    pass NIL;
+};
+
+// Which layout reads case `i`.
+func:layout_no = int64(int64:i) never fails {
+    pick (i) {
+        (17i64) { pass 1i64; },
+        (18i64) { pass 1i64; },
+        (19i64) { pass 1i64; },
+        (20i64) { pass 1i64; },
+        (21i64) { pass 1i64; },
+        (22i64) { pass 1i64; },
+        (23i64) { pass 1i64; },
+        (24i64) { pass 2i64; },
+        (25i64) { pass 2i64; },
+        (26i64) { pass 2i64; },
+        (27i64) { pass 2i64; },
+        (28i64) { pass 2i64; },
+        (29i64) { pass 2i64; },
+        (30i64) { pass 2i64; },
+        (31i64) { pass 2i64; },
+        (32i64) { pass 2i64; },
+        (33i64) { pass 2i64; },
+        (34i64) { pass 2i64; },
+        (35i64) { pass 2i64; },
+        (36i64) { pass 2i64; },
+        (37i64) { pass 2i64; },
+        (38i64) { pass 3i64; },
+        (39i64) { pass 3i64; },
+        (40i64) { pass 3i64; },
+        (41i64) { pass 3i64; },
+        (42i64) { pass 3i64; },
+        (43i64) { pass 3i64; },
+        (44i64) { pass 4i64; },
+        (45i64) { pass 4i64; },
+        (46i64) { pass 4i64; },
+        (47i64) { pass 4i64; },
+        (48i64) { pass 4i64; },
+        (49i64) { pass 4i64; },
+        (50i64) { pass 4i64; },
+        (51i64) { pass 4i64; },
+        (52i64) { pass 4i64; },
+        (53i64) { pass 4i64; },
+        (54i64) { pass 4i64; },
+        (55i64) { pass 5i64; },
+        (56i64) { pass 5i64; },
+        (57i64) { pass 5i64; },
+        (58i64) { pass 5i64; },
+        (59i64) { pass 5i64; },
+        (60i64) { pass 5i64; },
+        (61i64) { pass 6i64; },
+        (62i64) { pass 6i64; },
+        (63i64) { pass 6i64; },
+        (64i64) { pass 6i64; },
+        (65i64) { pass 6i64; },
+        (66i64) { pass 6i64; },
+        (67i64) { pass 6i64; },
+        (68i64) { pass 6i64; },
+        (69i64) { pass 6i64; },
+        (70i64) { pass 6i64; },
+        (71i64) { pass 7i64; },
+        (72i64) { pass 7i64; },
+        (73i64) { pass 7i64; },
+        (74i64) { pass 8i64; },
+        (75i64) { pass 8i64; },
+        (76i64) { pass 9i64; },
+        (77i64) { pass 9i64; },
+        (78i64) { pass 9i64; },
+        (79i64) { pass 9i64; },
+        (80i64) { pass 9i64; },
+        (81i64) { pass 9i64; },
+        (82i64) { pass 9i64; },
+        (83i64) { pass 9i64; },
+        (84i64) { pass 9i64; },
+        (85i64) { pass 9i64; },
+        (86i64) { pass 9i64; },
+        (87i64) { pass 10i64; },
+        (88i64) { pass 10i64; },
+        (89i64) { pass 10i64; },
+        (90i64) { pass 10i64; },
+        (91i64) { pass 11i64; },
+        (92i64) { pass 11i64; },
+        (93i64) { pass 11i64; },
+        (94i64) { pass 11i64; },
+        (95i64) { pass 11i64; },
+        (96i64) { pass 11i64; },
+        (97i64) { pass 11i64; },
+        (98i64) { pass 11i64; },
+        (99i64) { pass 11i64; },
+        (100i64) { pass 11i64; },
+        (101i64) { pass 11i64; },
+        (102i64) { pass 11i64; },
+        (103i64) { pass 11i64; },
+        (104i64) { pass 12i64; },
+        (105i64) { pass 12i64; },
+        (106i64) { pass 12i64; },
+        (107i64) { pass 13i64; },
+        (108i64) { pass 13i64; },
+        (109i64) { pass 13i64; },
+        (110i64) { pass 13i64; },
+        (111i64) { pass 13i64; },
+        (112i64) { pass 13i64; },
+        (113i64) { pass 13i64; },
+        (114i64) { pass 13i64; },
+        (115i64) { pass 14i64; },
+        (116i64) { pass 14i64; },
+        (117i64) { pass 14i64; },
+        (118i64) { pass 14i64; },
+        (119i64) { pass 14i64; },
+        (120i64) { pass 14i64; },
+        (121i64) { pass 14i64; },
+        (122i64) { pass 14i64; },
+        (123i64) { pass 14i64; },
+        (124i64) { pass 14i64; },
+        (125i64) { pass 15i64; },
+        (126i64) { pass 15i64; },
+        (127i64) { pass 15i64; },
+        (128i64) { pass 16i64; },
+        (129i64) { pass 16i64; },
+        (130i64) { pass 16i64; },
+        (131i64) { pass 17i64; },
+        (132i64) { pass 17i64; },
+        (133i64) { pass 17i64; },
+        (134i64) { pass 17i64; },
+        (135i64) { pass 17i64; },
+        (136i64) { pass 17i64; },
+        (137i64) { pass 17i64; },
+        (138i64) { pass 18i64; },
+        (139i64) { pass 18i64; },
+        (140i64) { pass 18i64; },
+        (141i64) { pass 18i64; },
+        (142i64) { pass 19i64; },
+        (143i64) { pass 19i64; },
+        (144i64) { pass 19i64; },
+        (145i64) { pass 19i64; },
+        (146i64) { pass 19i64; },
+        (147i64) { pass 19i64; },
+        (148i64) { pass 20i64; },
+        (149i64) { pass 20i64; },
+        (150i64) { pass 20i64; },
+        (151i64) { pass 20i64; },
+        (152i64) { pass 20i64; },
+        (153i64) { pass 21i64; },
+        (154i64) { pass 21i64; },
+        (155i64) { pass 21i64; },
+        (156i64) { pass 22i64; },
+        (157i64) { pass 22i64; },
+        (158i64) { pass 22i64; },
+        (159i64) { pass 22i64; },
+        (160i64) { pass 23i64; },
+        (161i64) { pass 23i64; },
+        (162i64) { pass 23i64; },
+        (163i64) { pass 23i64; },
+        (164i64) { pass 24i64; },
+        (165i64) { pass 24i64; },
+        (166i64) { pass 24i64; },
+        (167i64) { pass 24i64; },
+        (168i64) { pass 25i64; },
+        (169i64) { pass 25i64; },
+        (170i64) { pass 25i64; },
+        (171i64) { pass 26i64; },
+        (172i64) { pass 26i64; },
+        (173i64) { pass 26i64; },
+        (174i64) { pass 27i64; },
+        (175i64) { pass 27i64; },
+        (176i64) { pass 27i64; },
+        (177i64) { pass 28i64; },
+        (178i64) { pass 28i64; },
+        (179i64) { pass 28i64; },
+        (180i64) { pass 29i64; },
+        (181i64) { pass 29i64; },
+        (182i64) { pass 30i64; },
+        (183i64) { pass 30i64; },
+        (184i64) { pass 30i64; },
+        (185i64) { pass 31i64; },
+        (186i64) { pass 31i64; },
+        (187i64) { pass 31i64; },
+        (188i64) { pass 32i64; },
+        (189i64) { pass 32i64; },
+        (190i64) { pass 32i64; },
+        (191i64) { pass 33i64; },
+        (192i64) { pass 33i64; },
+        (193i64) { pass 33i64; },
+        (194i64) { pass 34i64; },
+        (195i64) { pass 34i64; },
+        (196i64) { pass 35i64; },
+        (197i64) { pass 35i64; },
+        (198i64) { pass 35i64; },
+        (199i64) { pass 36i64; },
+        (200i64) { pass 36i64; },
+        (201i64) { pass 36i64; },
+        (*) { pass 0i64; }
+    }
+    pass 0i64;
+};
+
+// And the text.
+func:text_of = string(int64:i) never fails {
+    pick (i) {
+        (0i64) { pass "2026-09-03T14:05:00.123456789+05:30"; },
+        (1i64) { pass "2026-09-03T14:05:60.123456789-00:00"; },
+        (2i64) { pass "2026-12-31T24:00:00.000000000+00:00"; },
+        (3i64) { pass "2026-12-31T24:00:00.000000001+00:00"; },
+        (4i64) { pass "2026-12-31T24:00:60.000000000+00:00"; },
+        (5i64) { pass "9999-12-31T24:00:00.000000000+00:00"; },
+        (6i64) { pass "2026-09-03T14:05:00.12345678+05:30"; },
+        (7i64) { pass "2026-09-03T14:05:00.123456789"; },
+        (8i64) { pass "2026-09-03T14:05:00.123456789+05:30x"; },
+        (9i64) { pass ">2026-09-03T14:05:00.123456789+05:30x"; },
+        (10i64) { pass "2026-13-03T14:05:00.123456789+05:30"; },
+        (11i64) { pass "2026-09-32T14:05:00.123456789+05:30"; },
+        (12i64) { pass "2026-02-30T14:05:00.123456789+05:30"; },
+        (13i64) { pass "2026-09-03T25:05:00.123456789+05:30"; },
+        (14i64) { pass "2026-09-03T14:60:00.123456789+05:30"; },
+        (15i64) { pass "2026-09-03T14:05:61.123456789+05:30"; },
+        (16i64) { pass ""; },
+        (17i64) { pass "+00202609 31405+0530"; },
+        (18i64) { pass "-00000409291405-1800"; },
+        (19i64) { pass "+00202609031405+0000"; },
+        (20i64) { pass "+0020260900"; },
+        (21i64) { pass "+00202609 01405+0530"; },
+        (22i64) { pass "-00000001011405+0000"; },
+        (23i64) { pass "+01000001011405+0000"; },
+        (24i64) { pass "Thursday,  3 September 2026 02:05 PM"; },
+        (25i64) { pass "Thursday,  3 September 2026 12:05 AM"; },
+        (26i64) { pass "Friday, 1 May 2026 12:05 PM"; },
+        (27i64) { pass "Friday,  1 May 2026 12:05 PM"; },
+        (28i64) { pass "Friday,  3 September 2026 02:05 PM"; },
+        (29i64) { pass "Thursday,  3 September 2026 00:05 PM"; },
+        (30i64) { pass "Thursday,  3 September 2026 13:05 PM"; },
+        (31i64) { pass "Thursday,  3 September 2026 02:05 pm"; },
+        (32i64) { pass "Thursday,  3 September 2026 02:05 PX"; },
+        (33i64) { pass "Thursday,  3 September 2026 02:05 XM"; },
+        (34i64) { pass "thursday,  3 September 2026 02:05 PM"; },
+        (35i64) { pass "Thursday,  3 Sep 2026 02:05 PM"; },
+        (36i64) { pass "Thu,  3 September 2026 02:05 PM"; },
+        (37i64) { pass "Thursday,  3 September 2026 02:05 A"; },
+        (38i64) { pass "Thu Sep 03 2026"; },
+        (39i64) { pass "Sun Feb 29 2004"; },
+        (40i64) { pass "Thu Sep 03 2026 "; },
+        (41i64) { pass "Thu sep 03 2026"; },
+        (42i64) { pass "Mon Sep 03 2026"; },
+        (43i64) { pass "Thu Sep  3 2026"; },
+        (44i64) { pass "2026-W36-4 14"; },
+        (45i64) { pass "2026-W54x4 14"; },
+        (46i64) { pass "2025-W53-1 14"; },
+        (47i64) { pass "2026-W53-7 24"; },
+        (48i64) { pass "2026-W00-1 14"; },
+        (49i64) { pass "2026-W36-8 14"; },
+        (50i64) { pass "2026-W36-9 14"; },
+        (51i64) { pass "2026-W01-1 14"; },
+        (52i64) { pass "2026-X36-4 14"; },
+        (53i64) { pass "9999-W52-5 24"; },
+        (54i64) { pass "9999-W52-6 00"; },
+        (55i64) { pass "2026246"; },
+        (56i64) { pass "2026366"; },
+        (57i64) { pass "2024366"; },
+        (58i64) { pass "2026000"; },
+        (59i64) { pass "2026367"; },
+        (60i64) { pass "202624"; },
+        (61i64) { pass "1402PM0500123123456123456789"; },
+        (62i64) { pass "0012AM0500123123456123456789"; },
+        (63i64) { pass "1212PM0500123123456123456789"; },
+        (64i64) { pass "1403PM0500123123456123456789"; },
+        (65i64) { pass "1402AM0500123123456123456789"; },
+        (66i64) { pass "1402PM0500124123456123456789"; },
+        (67i64) { pass "1402PM0500123123457123456789"; },
+        (68i64) { pass "2412AM0000000000000000000000"; },
+        (69i64) { pass "2412PM0000000000000000000000"; },
+        (70i64) { pass "2412AM0000000000000000000001"; },
+        (71i64) { pass "140500123123456"; },
+        (72i64) { pass "140500123124456"; },
+        (73i64) { pass "140560999999999"; },
+        (74i64) { pass "140500007"; },
+        (75i64) { pass "14050000"; },
+        (76i64) { pass "20262609SeptemberSep03 3246ThuThursday4202636"; },
+        (77i64) { pass "20262709SeptemberSep03 3246ThuThursday4202636"; },
+        (78i64) { pass "20262610SeptemberSep03 3246ThuThursday4202636"; },
+        (79i64) { pass "20262609SeptemberOct03 3246ThuThursday4202636"; },
+        (80i64) { pass "20262609SeptemberSep03 4246ThuThursday4202636"; },
+        (81i64) { pass "20262609SeptemberSep03 3247ThuThursday4202636"; },
+        (82i64) { pass "20262609SeptemberSep03 3246FriThursday4202636"; },
+        (83i64) { pass "20262609SeptemberSep03 3246ThuThursday5202636"; },
+        (84i64) { pass "20262609SeptemberSep03 3246FriFriday5202636"; },
+        (85i64) { pass "20262609SeptemberSep03 3246ThuThursday4202536"; },
+        (86i64) { pass "20262609SeptemberSep03 3246ThuThursday4202637"; },
+        (87i64) { pass "+00202626246"; },
+        (88i64) { pass "+00202627246"; },
+        (89i64) { pass "-00000101001"; },
+        (90i64) { pass "-00000199001"; },
+        (91i64) { pass "1788444300"; },
+        (92i64) { pass "-1"; },
+        (93i64) { pass "0"; },
+        (94i64) { pass "-0"; },
+        (95i64) { pass "007"; },
+        (96i64) { pass "253402300799"; },
+        (97i64) { pass "253402300800"; },
+        (98i64) { pass ">1788444300 GET"; },
+        (99i64) { pass ">1788444300"; },
+        (100i64) { pass ">999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999"; },
+        (101i64) { pass ">-"; },
+        (102i64) { pass ">x"; },
+        (103i64) { pass "1x"; },
+        (104i64) { pass "-1.999999999"; },
+        (105i64) { pass "1788444300.123456789"; },
+        (106i64) { pass "1788444300."; },
+        (107i64) { pass "17884443000900007-"; },
+        (108i64) { pass "-31120597-"; },
+        (109i64) { pass "1112059"; },
+        (110i64) { pass "1120597-"; },
+        (111i64) { pass "1788444300090007-"; },
+        (112i64) { pass "17884443000900107-"; },
+        (113i64) { pass "7884443000900007-"; },
+        (114i64) { pass "0120007-"; },
+        (115i64) { pass "0 +01:00 1970-01-01 01:00:00"; },
+        (116i64) { pass "0 -01:00 1969-12-31 23:00:00"; },
+        (117i64) { pass "0 +00:00 1970-01-01 01:00:00"; },
+        (118i64) { pass "0 +01:00 1970-01-02 01:00:00"; },
+        (119i64) { pass "-1 +00:00 1969-12-31 23:59:60"; },
+        (120i64) { pass "-1 +00:00 1969-12-31 23:59:59"; },
+        (121i64) { pass "-2 +00:00 1969-12-31 23:59:60"; },
+        (122i64) { pass "0 +00:00 1969-12-31 24:00:00"; },
+        (123i64) { pass "253402300799 +00:01 9999-12-31 23:59:59"; },
+        (124i64) { pass "-377705116800 -00:01 0000-01-01 00:00:00"; },
+        (125i64) { pass "5 5"; },
+        (126i64) { pass "5 6"; },
+        (127i64) { pass "-5 -5"; },
+        (128i64) { pass "-6213559680101"; },
+        (129i64) { pass "086470"; },
+        (130i64) { pass "-6216721920199"; },
+        (131i64) { pass "Z 14"; },
+        (132i64) { pass "+00:00 14"; },
+        (133i64) { pass "-00:00 14"; },
+        (134i64) { pass "+05:30 14"; },
+        (135i64) { pass "z 14"; },
+        (136i64) { pass "+0530 14"; },
+        (137i64) { pass "-18:00 24"; },
+        (138i64) { pass "Z+0000"; },
+        (139i64) { pass "+05:30+0530"; },
+        (140i64) { pass "+05:30-0530"; },
+        (141i64) { pass "Z-0000"; },
+        (142i64) { pass "at 14"; },
+        (143i64) { pass "At 14"; },
+        (144i64) { pass "at14"; },
+        (145i64) { pass "at"; },
+        (146i64) { pass "at 24"; },
+        (147i64) { pass ">at 14 and more"; },
+        (148i64) { pass "only"; },
+        (149i64) { pass "onlyx"; },
+        (150i64) { pass ">onlyx"; },
+        (151i64) { pass "onl"; },
+        (152i64) { pass ""; },
+        (153i64) { pass ""; },
+        (154i64) { pass "x"; },
+        (155i64) { pass ">x"; },
+        (156i64) { pass "29.02.-000004"; },
+        (157i64) { pass "29.02.-000001"; },
+        (158i64) { pass "31.04.+002026"; },
+        (159i64) { pass "00.02.+002026"; },
+        (160i64) { pass "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk14"; },
+        (161i64) { pass ">kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk145"; },
+        (162i64) { pass ">kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk1456"; },
+        (163i64) { pass "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk14"; },
+        (164i64) { pass "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk14"; },
+        (165i64) { pass "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk145"; },
+        (166i64) { pass ">kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk145"; },
+        (167i64) { pass ">kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk14"; },
+        (168i64) { pass "178844430020260903140205001231234561234567894246202636269Z9"; },
+        (169i64) { pass "178844430020260903140205001231234561234567894246202636268Z9"; },
+        (170i64) { pass "020260903140205001231234561234567894246202636269Z9"; },
+        (171i64) { pass "5+00:005AM"; },
+        (172i64) { pass "50400+00:0050400PM"; },
+        (173i64) { pass "5+00:005PM"; },
+        (174i64) { pass "512kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"; },
+        (175i64) { pass "512k"; },
+        (176i64) { pass "12kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"; },
+        (177i64) { pass "202609246"; },
+        (178i64) { pass "202610246"; },
+        (179i64) { pass "202609366"; },
+        (180i64) { pass "246032026"; },
+        (181i64) { pass "246042026"; },
+        (182i64) { pass "32-13-2026"; },
+        (183i64) { pass "31-13-2026"; },
+        (184i64) { pass "03-09-2026"; },
+        (185i64) { pass "13XM"; },
+        (186i64) { pass "12XM"; },
+        (187i64) { pass "12AM"; },
+        (188i64) { pass "367x2026"; },
+        (189i64) { pass "366x2026"; },
+        (190i64) { pass "366 2024"; },
+        (191i64) { pass "2026549"; },
+        (192i64) { pass "2026539"; },
+        (193i64) { pass "2026364"; },
+        (194i64) { pass "Mon 1788444300 01"; },
+        (195i64) { pass "Thu 1788444300 01"; },
+        (196i64) { pass "+00:00Z"; },
+        (197i64) { pass "-00:00+00:00"; },
+        (198i64) { pass "Z+00:00"; },
+        (199i64) { pass "14xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"; },
+        (200i64) { pass "14xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"; },
+        (201i64) { pass ">14xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"; },
+        (*) { #unreachable(); }
+    }
+    #unreachable();
+};
+
+// A text, each byte that is no printable ASCII as `<hh>`.
+func:put_shown = NIL(Bytes->:b, fixed uint8[]:t) never fails {
+    for (int64:i in 0i64...t.len) {
+        uint8:c = t[i];
+        if ((c >= 32u8) && (c < 127u8)) { drop bytes_push(b, c); }
+        else {
+            drop bytes_push(b, 60u8);
+            drop put_hex(b, c / 16u8);
+            drop put_hex(b, c % 16u8);
+            drop bytes_push(b, 62u8);
+        }
+    }
+    pass NIL;
+};
+
+func:put_hex = NIL(Bytes->:b, uint8:v) never fails {
+    if (v < 10u8) { drop bytes_push(b, 48u8 + v); }
+    else          { drop bytes_push(b, 87u8 + v); }
+    pass NIL;
+};
+
+func:put_expect = NIL(Bytes->:b, ParseExpect:e) never fails {
+    pick (e) {
+        (ParseExpect.Digit)          { drop bytes_extend_str(b, "Digit"); },
+        (ParseExpect.Separator)      { drop bytes_extend_str(b, "Separator"); },
+        (ParseExpect.TimeDesignator) { drop bytes_extend_str(b, "TimeDesignator"); },
+        (ParseExpect.Sign)           { drop bytes_extend_str(b, "Sign"); },
+        (ParseExpect.MonthName)      { drop bytes_extend_str(b, "MonthName"); },
+        (ParseExpect.WeekdayName)    { drop bytes_extend_str(b, "WeekdayName"); },
+        (ParseExpect.AmPm)           { drop bytes_extend_str(b, "AmPm"); },
+        (ParseExpect.Literal)        { drop bytes_extend_str(b, "Literal"); },
+        (ParseExpect.EndOfInput)     { drop bytes_extend_str(b, "EndOfInput"); },
+        (ParseExpect.Value)          { drop bytes_extend_str(b, "Value"); }
+    }
+    pass NIL;
+};
+
+func:put_two = NIL(Bytes->:b, int64:v) never fails {
+    if (v < 10i64) { drop bytes_push(b, 48u8); }
+    drop bytes_put_int(b, v);
+    pass NIL;
+};
+
+// Every field of a `Parsed`, or where the reading stopped and for what.
+func:put_answer = NIL(Bytes->:b, Result<Parsed>:r, ParseError:w) never fails {
+    drop bytes_extend_str(b, "    ");
+    if (r.is_error) {
+        drop bytes_extend_str(b, "at ");
+        drop bytes_put_int(b, w.at);
+        drop bytes_extend_str(b, ", ");
+        drop put_expect(b, w.expected);
+        drop bytes_push(b, 10u8);
+        pass NIL;
+    }
+    Parsed:p = r.value;
+    drop to_iso_date_expanded(p.civil.date, b);
+    drop bytes_push(b, 32u8);
+    drop put_two(b, p.civil.time.hour => int64);
+    drop bytes_push(b, 58u8);
+    drop put_two(b, p.civil.time.minute => int64);
+    drop bytes_push(b, 58u8);
+    drop put_two(b, p.civil.time.second => int64);
+    drop bytes_push(b, 46u8);
+    int64:scale = 100000000i64;
+    while (scale > 0i64) decreases scale {
+        drop bytes_put_int(b, ((p.civil.time.nanos => int64) / scale) % 10i64);
+        scale = scale / 10i64;
+    }
+    if (p.has_date)       { drop bytes_extend_str(b, " date"); }
+    if (p.has_time)       { drop bytes_extend_str(b, " time"); }
+    if (p.has_offset)     {
+        drop bytes_extend_str(b, " offset ");
+        drop bytes_put_int(b, p.offset_secs => int64);
+    }
+    if (p.offset_unknown) { drop bytes_extend_str(b, " unknown"); }
+    if (p.folded_leap)    { drop bytes_extend_str(b, " leap"); }
+    if (p.folded_hour24)  { drop bytes_extend_str(b, " hour24"); }
+    drop bytes_extend_str(b, ", ");
+    drop bytes_put_int(b, p.consumed);
+    drop bytes_extend_str(b, " read\n");
+    pass NIL;
+};
+
+// The page on stdout, in one `write`, as `formats_named.npk` prints.
+func:say = int32(Bytes->:page) never fails {
+    string:text = raw bytes_take(page);
+    Result<cstring>:c = to_cstring(text);
+    if (c.is_error) { pass 20i32; }
+    cstring:s = move(c.value);
+    Result<int64>:w = sys(1i64, 1i64, s.ptr, s.len);
+    if (w.is_error) { pass 21i32; }
+    if (w.value != s.len) { pass 22i32; }
+    pass 0i32;
+};
+
+func:main = int32(cstring[]:_~argv) {
+    Bytes:page = raw bytes_init(0i64);
+    for (int64:i in 0i64...202i64) {
+        int64:no = raw layout_no(i);
+        string:s = raw text_of(i);
+        ParseError:w = ParseError{ at: -1i64, expected: ParseExpect.Digit };
+        Layout:l = raw layout_new();
+        drop fill_layout(@l, no);
+        if (!(raw layout_validate(@l))) { exit 30i32; }
+        drop bytes_put_int(@page, no);
+        drop bytes_extend_str(@page, " [");
+        drop put_shown(@page, string_bytes(s));
+        drop bytes_extend_str(@page, "]\n");
+        bool:prefix = false;
+        if (string_bytes(s).len > 0i64) { prefix = (string_bytes(s)[0i64] == 62u8); }
+        if (prefix) {
+            Result<Parsed>:r = parse_with_prefix(string_bytes(s)[1i64...string_bytes(s).len], @l, @w);
+            drop put_answer(@page, r, w);
+        } else {
+            Result<Parsed>:q = parse_with(string_bytes(s), @l, @w);
+            drop put_answer(@page, q, w);
+        }
+        drop layout_free(move(l));
+    }
+    exit raw say(@page);
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)        { exit 87i32; },
+        (ETimeParse)        { exit 86i32; },
+        (HeapBadRequest)    { exit 91i32; },
+        (HeapOom)           { exit 92i32; },
+        (IntOverflow)       { exit 93i32; },
+        (OutOfBounds)       { exit 94i32; },
+        (Unreachable)       { exit 95i32; },
+        (WildLeak)          { exit 96i32; },
+        (DivByZero)         { exit 97i32; },
+        (DivOverflow)       { exit 98i32; },
+        (StackExhausted)    { exit 106i32; },
+        (MachineFault)      { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (LimitViolated)     { exit 109i32; },
+        (*)                 { exit 99i32; }
+    }
+    exit 9i32;
+};

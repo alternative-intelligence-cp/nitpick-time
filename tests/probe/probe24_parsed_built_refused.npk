@@ -1,0 +1,43 @@
+// expect-error: NITPICK-TYPE-079
+//
+// PROBE 24 -- NO CONSUMER BUILDS A `Parsed` (cycle 0.4.2, TM-282).
+//
+// ASKS: may a consumer write a `Parsed` that no parser answered?
+//
+// MATTERS BECAUSE a `Parsed` says what a text held, its flags with its fields, and
+// code that is handed one acts on that. Its fields are `sealed`: read anywhere, as
+// the goldens do, and written by `fmt` alone. THE REFUSAL IS THE ASSERTION (B-7).
+mod:probe24_parsed_built_refused;
+
+use "../../src/lib.npk".*;
+
+func:main = int32(cstring[]:_~argv) {
+    CivilDateTime:c = raw timestamp_to_utc(timestamp_of(0i64, 0i64) ?| #unreachable());
+    Parsed:p = Parsed{ civil: c, has_date: true, has_time: true, has_offset: false,
+                       offset_secs: 0i32, offset_unknown: false, folded_leap: false,
+                       folded_hour24: false, consumed: 0i64 };
+    exit (p.consumed =>! int32);
+};
+
+// The umbrella's whole bill, so no stray `NITPICK-REACH-002` can join the
+// refusal (`SAFETY.md` S-6b, constraint 3).
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)        { exit 87i32; },
+        (ETimeParse)        { exit 86i32; },
+        (HeapBadRequest)    { exit 91i32; },
+        (HeapOom)           { exit 92i32; },
+        (IntOverflow)       { exit 93i32; },
+        (OutOfBounds)       { exit 94i32; },
+        (Unreachable)       { exit 95i32; },
+        (WildLeak)          { exit 96i32; },
+        (DivByZero)         { exit 97i32; },
+        (DivOverflow)       { exit 98i32; },
+        (StackExhausted)    { exit 106i32; },
+        (MachineFault)      { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (LimitViolated)     { exit 109i32; },
+        (*)                 { exit 99i32; }
+    }
+    exit 9i32;
+};

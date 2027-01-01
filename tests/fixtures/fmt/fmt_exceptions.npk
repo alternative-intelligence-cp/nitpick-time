@@ -1,0 +1,20 @@
+// THE TWO EXCEPTIONS TO THE ROUND TRIP (`FORMAT_MODEL.md` F-20, TM-029), and all of
+// them. A text in the spelling the library writes, read and written back, is the same
+// text, unless it holds one of these two numbers:
+//
+//   :60        a leap second, read as the 59 before it (M-13)
+//   24:00:00   the end of a day, read as the 00:00:00 that begins the next (C-9)
+//
+// WRITTEN BY HAND, and not to grow: `tests/unit/format_folds.npk` requires this list
+// to have exactly two rows, each of them met, and every other text to come back as it
+// went. A third row is a decision (TM-029), not an edit.
+mod:fmt_exceptions;
+
+// `written` is the number in the text, and `read` what it is read as. `hour` is true
+// for an hour and false for a second.
+pub struct:FmtException = { bool:hour; int64:written; int64:read; };
+
+pub fixed FmtException[2]:FMT_EXCEPTIONS = [
+    FmtException{ hour: false, written: 60i64, read: 59i64 },
+    FmtException{ hour: true,  written: 24i64, read: 0i64 }
+];

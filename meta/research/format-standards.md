@@ -127,3 +127,25 @@ before it is tested.
   grammar's own. An `asctime-date`'s day is padded with a space.
 - **rfc5322bis** is in the RFC Editor's queue still, "In Progress (Second Edit)", listed 2026-12-15. It is not published,
   so RFC 5322 is the edition in force.
+
+## Read again for cycle 0.4.4, 2027-01-01: the examples
+
+The texts of `tests/fixtures/fmt/standards.npk`, as the fetch tool quoted them. Each was compared with its document's own
+words on what it means, and those Python can read (`datetime`, `email.utils`, 3.13) with Python's answer.
+
+- https://www.rfc-editor.org/rfc/rfc3339.txt — §5.8's five, with the sentence under the second, *"Note that this is
+  equivalent to 1996-12-20T00:39:57Z in UTC"*, and under the fourth, that it is the same leap second in Pacific Standard
+  Time; and §4.2's pair, `18:50:00-04:00` and `22:50:00Z`. Appendix D's table of leap seconds
+  was left out: its dates are a list of days and not examples of the format.
+- https://www.rfc-editor.org/rfc/rfc5322.txt — Appendix A.1.1 to A.6.3, each different `Date:`, the `Resent-Date:`, and the
+  dates of the two `Received:` fields. A.5's is folded over six lines, and A.6.2's and A.6.3's are the obsolete forms.
+- https://www.rfc-editor.org/rfc/rfc9110.txt — §5.6.7's three forms of one date, and the dates of §3.9 and §6.6.1. **The
+  examples of `Last-Modified`, `Retry-After` and the two conditional headers were not read**: the tool gives the first
+  120 000 characters of that document and no more.
+- https://services.bis.gov.in/tmp/1734522080.pdf — IS/ISO 8601-1 : 2019, which the Bureau of Indian Standards publishes as
+  identical to ISO 8601-1:2019. §5.2.2.1, §5.2.3.1 and §5.2.4.1 give one day as `1985-04-12`, `1985-102` and `1985-W15-5`,
+  and each in the basic format; §4.3.13 the time shifts; §3.1.3.1 and §3.2.1 a date each. The copy breaks off before the
+  time of day, §5.3.
+- https://nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub4-1-1991.pdf — FIPS PUB 4-1, which reprints ISO 8601:1988: §5.3.1.3,
+  §5.3.2, §5.3.3, §5.4.1 and Annex B. It is a scan, and some of its extended examples are misread or misprinted
+  (`1985-W15-5T23:30`, a full form with no seconds), so only strings that agree with the text beside them were taken.

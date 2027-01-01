@@ -27,8 +27,11 @@ named formats (TM-277 … TM-281), 166 units. A refused call writes nothing to t
 sink, and no emitter allocates but by growing a `Bytes`: `check_emitters_allocate_nothing`
 reads that in the library's emission.)* *(and 0.4.2, the parsers, DONE (2027-01-01):
 twelve for the named formats, `parse_with` and `parse_with_prefix` for a layout
-(TM-282 … TM-286), 172 units. `ETimeParse` is declared, so the umbrella owes 14 arms. 0.4.3,
-the round trip, is next.
+(TM-282 … TM-286), 172 units. `ETimeParse` is declared, so the umbrella owes 14 arms.)* *(and
+0.4.3, the round trip, and 0.4.4, the standards' examples, DONE (2027-01-01): cycle
+0.4's gate is live, two sweeps and a unit (TM-287), and 43 examples of RFC 3339, RFC
+5322, RFC 9110 and ISO 8601 read as their documents say (TM-288), 176 units; no library
+code moved. 0.4.5, the close, is next, and is management's.
 Since 2027-01-01 the cycle's steps are all made on one branch, `team/time-0.4.0`,
 and reviewed at its end; what waits for that review is `meta/roadmap/0.4/README.md`'s
 "For the last gate".)*.

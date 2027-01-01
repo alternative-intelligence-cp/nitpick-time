@@ -142,7 +142,9 @@ path  = "tests/probe"
 #   `parse`   HAS NO ENTRY BY DESIGN, not by omission (TM-123). It is a
 #             WHOLE-TREE stage: `BUILD.md` §3's Directory column for it reads
 #             "every `.npk` in the tree", and that is where its value is — of
-#             the 189 files here [[sweep: npk_total=189]] (183 until cycle 0.4.2's
+#             the 197 files here [[sweep: npk_total=197]] (189 until cycles 0.4.3
+#             and 0.4.4 added the round trip's three tests, the standards' one and
+#             four data modules; 183 until cycle 0.4.2's
 #             parsers added three goldens, two units and a probe; 179 until cycle 0.4.1's
 #             printer added two goldens and two units; 171 until cycle 0.4.0's
 #             layout type added three units and five probes; 169 until cycle 0.4.0b's step 4b wrote `case1b` and `case5b`; 166 until cycle 0.4.0b's step 4
@@ -151,7 +153,7 @@ path  = "tests/probe"
 #             0.4.0a's two probes, 159 until cycle
 #             0.3.3's double and its three tests, 152, 151 and 150
 #             until cycle 0.3.2's three steps, 149 until 0.3.0, 147 until 0.2.4b), 43 are put in front of the compiler
-#             by nothing else (cycle 0.4.2: 189 - 8 - 133 - 3 - 1 - 1 = 43; cycle 0.4.1: 183 - 8 - 127 - 3 - 1 - 1 = 43; cycle 0.4.0: 179 - 8 - 123 - 3 - 1 - 1 = 43, one
+#             by nothing else (cycle 0.4.4: 197 - 8 - 137 - 3 - 1 - 1 - 4 = 43; cycle 0.4.2: 189 - 8 - 133 - 3 - 1 - 1 = 43; cycle 0.4.1: 183 - 8 - 127 - 3 - 1 - 1 = 43; cycle 0.4.0: 179 - 8 - 123 - 3 - 1 - 1 = 43, one
 #             fewer since the library build reaches `src/fmt/fmt.npk`; cycle 0.4.0b, step 6b, 2026-12-17, from step 7's parse
 #             stage by `harness/run.py`'s formula: 171 - 7 - 115 - 3 - 1 - 1 = 44; 40 until
 #             cycle 0.4.0b's steps 4 and 4b wrote four crossed defect rows; 41 until cycle 0.3.0, when the library build
@@ -218,16 +220,23 @@ path  = "tests/unit"
 
 # THE SWEEPS -- cycles 0.1.2, 0.1.3 and 0.1.4: cycle 0.1's gate, and the civil
 # cross-oracle (`CALENDAR.md` C-14 ... C-18; `TESTING.md` V-2, V-3, V-6); and
-# cycle 0.2.2: cycle 0.2's gate (`TIME_MODEL.md` M-11, TM-224). Stage `sweep`: as `program`, both legs, and each
+# cycle 0.2.2: cycle 0.2's gate (`TIME_MODEL.md` M-11, TM-224); and cycle 0.4.3:
+# cycle 0.4's gate, the round trip (`FORMAT_MODEL.md` F-19, TM-287). Stage `sweep`: as `program`, both legs, and each
 # program must PRINT the count it visited, equal to the `sweep-count` its
 # header declares (TM-122) -- an exhaustive loop that returned early exits 0
 # exactly like one that finished. Separable, never optional: `--quick` skips
 # this entry LOUDLY and concludes nothing, and CI never passes it (B-9, B-9b).
 #
-# EIGHT MEMBERS, ONE DOMAIN EACH (six until cycle 0.2.2), and each domain is TAGGED here and wherever
+# TEN MEMBERS, ONE DOMAIN EACH (eight until cycle 0.4.3, six until cycle 0.2.2), and each domain is TAGGED here and wherever
 # a specification states it, so `check_denominators` diffs every statement
 # against the header that declares it (`TESTING.md` V-1h):
 #
+#   every_format_reads_back.npk   each value of a generated corpus written by
+#                            each format and read back (cycle 0.4.3)
+#                            [[sweep: domain_every_format_reads_back=1113466]]
+#   every_sampled_layout.npk   each of 200 000 layouts a seed makes, which
+#                            reads back what it writes or refuses (0.4.3)
+#                            [[sweep: domain_every_sampled_layout=200000]]
 #   every_day_number.npk     each day number to its date and back
 #                            [[sweep: domain_every_day_number=7304484]]
 #   every_civil_date.npk     each date to its day number and back, each

@@ -61,8 +61,8 @@ means writing a parser with nothing to feed it.
 | 0.4.0 | **The layout type** — `FmtPart`, `Layout`, `layout_validate` — **[`0.4.0.md`](0.4.0.md)**, written at cycle 0.3's close at `7e91730` (its §8 says whether it was rehearsed); its §1 was re-measured at `374cc0bb` over 0.4.0c's tree on 2026-12-31 (its §1.12), and PD-149 … PD-154 are accepted, three with a term (its §2.1); **DONE 2026-12-31**, TM-271 … TM-276 | a layout is a value the type checker sees |
 | 0.4.1 | **The printer** — `format_with`, and the named emitters — **[`0.4.1.md`](0.4.1.md)**, **DONE 2027-01-01**, TM-277 … TM-281 | goldens for every format |
 | 0.4.2 | **The parser** — `parse_with`, the named parsers, `Parsed`, `ParseError` — **[`0.4.2.md`](0.4.2.md)**, **DONE 2027-01-01**, TM-282 … TM-286 | every format read back |
-| 0.4.3 | **The round trip** — the generated corpus and the fixed-point gate | the cycle's gate |
-| 0.4.4 | **The standards corpus** — RFC 3339's, RFC 9110's and ISO 8601's own examples | agreement with the documents |
+| 0.4.3 | **The round trip** — the generated corpus and the fixed-point gate — **[`0.4.3.md`](0.4.3.md)**, **DONE 2027-01-01**, TM-287 | the cycle's gate |
+| 0.4.4 | **The standards corpus** — RFC 3339's, RFC 9110's and ISO 8601's own examples — **[`0.4.4.md`](0.4.4.md)**, **DONE 2027-01-01**, TM-288 | agreement with the documents |
 | 0.4.5 | **Close** | `done/0.4/`, `0.5.0.md` written |
 
 ## Checklist
@@ -125,18 +125,18 @@ means writing a parser with nothing to feed it.
 - [x] `:60` folds to `:59` and `24:00:00` folds to the next day, each setting its flag (TM-029) — `parse_named` and `parse_layout`
 
 ### 0.4.3 — the round trip — THE GATE
-- [ ] `tools/gen_fmt_corpus.py` emitting the corpus of `FORMAT_MODEL.md` F-19's shape: both extremes, the epoch, every month, leap and common Februaries, zero and maximal nanos, every offset in ±18:00 at 15-minute granularity
-- [ ] `parse_with(format_with(v, l), l) == v` for every value × every layout
-- [ ] **the exception list is a committed file with exactly two entries**, and a test asserts it has exactly two (TM-029) — a third arriving is a red run, not a quiet edit
-- [ ] the parse-first direction too, `format(parse(t)) == t`, for a text in the library's own spelling (F-20), where the exceptions are the two folds
-- *(From 0.4.2:)* a layout with `UnixSecs` beside a part of a date or a time, and no offset part, reads back only what was written at offset 0: at another it is refused, or read as the same instant at offset 0 with nothing said (F-6)
+- [x] `tools/gen_fmt_corpus.py` emitting the corpus of `FORMAT_MODEL.md` F-19's shape: both extremes, the epoch, every month, leap and common Februaries, zero and maximal nanos, every offset in ±18:00 at 15-minute granularity
+- [x] `parse_with(format_with(v, l), l) == v` for every value × every layout — and by the eleven named formats: `every_format_reads_back`, and `every_sampled_layout` for layouts nobody chose
+- [x] **the exception list is a committed file with exactly two entries**, and a test asserts it has exactly two (TM-029) — a third arriving is a red run, not a quiet edit
+- [x] the parse-first direction too, `format(parse(t)) == t`, for a text in the library's own spelling (F-20), where the exceptions are the two folds
+- *(From 0.4.2:)* a layout with `UnixSecs` beside a part of a date or a time, and no offset part, reads back only what was written at offset 0: at another it is refused, or read as the same instant at offset 0 with nothing said (F-6) — so `every_sampled_layout` gives such a layout offset 0
 
 ### 0.4.4 — the standards corpus
-- [ ] RFC 3339's own examples, committed verbatim as `(text, expected)` pairs
-- [ ] RFC 9110's HTTP-date examples, including the two obsolete formats that must **parse but never emit**
-- [ ] RFC 5322's examples, including obsolete two-digit years
-- [ ] ISO 8601's week-date and ordinal-date examples
-- [ ] each fixture's header naming the document and section it came from
+- [x] RFC 3339's own examples, committed verbatim as `(text, expected)` pairs
+- [x] RFC 9110's HTTP-date examples, including the two obsolete formats that must **parse but never emit**
+- [x] RFC 5322's examples, including obsolete two-digit years
+- [x] ISO 8601's week-date and ordinal-date examples — ISO 8601-1:2019's §5.2, through the Indian Standard that is the same text, and the 1988 edition's for a time of day
+- [x] each fixture's header naming the document and section it came from — and each row its own
 
 ## For the last gate
 

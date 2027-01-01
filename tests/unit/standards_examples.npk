@@ -1,0 +1,186 @@
+// expect-exit: 0
+//
+// THE STANDARDS' OWN EXAMPLES, READ AND WRITTEN (`TESTING.md` V-8; TM-288):
+// RFC 3339's, RFC 5322's, RFC 9110's and ISO 8601's, as their documents print them
+// (`tests/fixtures/fmt/standards.npk`). The goldens' texts are this library's author's
+// choice; these are the cases the authors of the formats thought worth writing down.
+//
+// EACH IS READ AND HELD TO WHAT ITS DOCUMENT SAYS IT MEANS, field by field. One field is
+// not the document's: that `Z` and `GMT` leave the local offset unknown is RFC 9557's
+// reading (`FORMAT_MODEL.md` F-2), which is later than all of these. Two texts a
+// document calls the same time have to come out the same time. And each is written again:
+// as it stood, or in the library's spelling, `back`. So the two old HTTP forms and the
+// old email forms are read, and what is written for each is the one form a sender may use.
+//
+// EXIT CODES, clear of every arm code (V-1j): 10 a text was refused; 11 the date is
+// another; 12 the time is; 13 the offset is; 14 a flag is, or not all of it was read; 15
+// two that are one time are not; 16 it cannot be written, or is written another way; 17
+// there are not 43 examples.
+mod:standards_examples;
+
+use "../../src/lib.npk".*;
+use "../fixtures/fmt/standards.npk".*;
+
+// The layouts, for the forms that have no function of their own: ISO 8601's basic ones,
+// and a time of day or an offset alone.
+func:lay = NIL(int64:how, Layout->:l) never fails {
+    pick (how) {
+        (8i64)  {                       // 19850412
+            drop layout_push(l, FmtPart.Year4); drop layout_push(l, FmtPart.Month2);
+            drop layout_push(l, FmtPart.Day2);
+        },
+        (9i64)  {                       // 1985102
+            drop layout_push(l, FmtPart.Year4); drop layout_push(l, FmtPart.DayOfYear3);
+        },
+        (10i64) { drop week(l); },      // 1985W155
+        (11i64) {                       // 1985W155T235030
+            drop week(l); drop layout_lit(l, "T"); drop layout_push(l, FmtPart.Hour24_2);
+            drop layout_push(l, FmtPart.Minute2); drop layout_push(l, FmtPart.Second2);
+        },
+        (12i64) {                       // 1985-102T23:50:30
+            drop layout_push(l, FmtPart.Year4); drop layout_lit(l, "-");
+            drop layout_push(l, FmtPart.DayOfYear3); drop layout_lit(l, "T"); drop hms(l);
+        },
+        (13i64) { drop hms(l); drop layout_push(l, FmtPart.OffsetOrZ); },       // 18:50:00-04:00
+        (14i64) { drop layout_push(l, FmtPart.OffsetOrZ); },                    // +05:00
+        (15i64) { drop layout_push(l, FmtPart.OffsetCompact); },                // +0500
+        (*) { }                         // a named format
+    }
+    pass NIL;
+};
+
+func:week = NIL(Layout->:l) never fails {
+    drop layout_push(l, FmtPart.IsoWeekYear4); drop layout_lit(l, "W");
+    drop layout_push(l, FmtPart.IsoWeek2); drop layout_push(l, FmtPart.WeekdayIsoNum);
+    pass NIL;
+};
+
+func:hms = NIL(Layout->:l) never fails {
+    drop layout_push(l, FmtPart.Hour24_2); drop layout_lit(l, ":");
+    drop layout_push(l, FmtPart.Minute2); drop layout_lit(l, ":");
+    drop layout_push(l, FmtPart.Second2);
+    pass NIL;
+};
+
+func:get = Parsed(int64:how, fixed uint8[]:t, Layout->:l, Timestamp:now, ParseError->:why) {
+    pick (how) {
+        (0i64) { pass relay parse_rfc3339(t, why); },
+        (1i64) { pass relay parse_rfc5322(t, why); },
+        (2i64) { pass relay parse_http_date(t, now, why); },
+        (3i64) { pass relay parse_iso_date(t, why); },
+        (4i64) { pass relay parse_iso_time(t, why); },
+        (5i64) { pass relay parse_iso_datetime(t, why); },
+        (6i64) { pass relay parse_iso_week_date(t, why); },
+        (7i64) { pass relay parse_iso_ordinal_date(t, why); },
+        (*)    { pass relay parse_with(t, l, why); }
+    }
+    #unreachable();
+};
+
+// The instant a reading names, its date 1970-01-01 where the text had none.
+func:instant = Timestamp(Parsed->:p) {
+    Timestamp:z = relay civil_to_utc(p.civil);
+    pass relay timestamp_of(z.secs - (p.offset_secs => int64), z.nanos => int64);
+};
+
+func:put = NIL(int64:how, Parsed->:p, Layout->:l, Bytes->:sink) {
+    int64:off = p.offset_secs => int64;
+    pick (how) {
+        (0i64) {
+            if (p.offset_unknown) { relay to_rfc3339(relay instant(p), sink); }
+            else { relay to_rfc3339_offset(relay instant(p), off, sink); }
+        },
+        (1i64) { relay to_rfc5322(relay instant(p), off, sink); },
+        (2i64) { relay to_http_date(relay instant(p), sink); },
+        (3i64) { relay to_iso_date(p.civil.date, sink); },
+        (4i64) { drop to_iso_time(p.civil.time, sink); },
+        (5i64) { relay to_iso_datetime(p.civil, sink); },
+        (6i64) { relay to_iso_week_date(p.civil.date, sink); },
+        (7i64) { relay to_iso_ordinal_date(p.civil.date, sink); },
+        (*)    { relay format_with_offset(p.civil, off, l, sink); }
+    }
+    pass NIL;
+};
+
+func:same_bytes = bool(fixed uint8[]:a, fixed uint8[]:b) never fails {
+    if (a.len != b.len) { pass false; }
+    for (int64:i in 0i64...a.len) { if (a[i] != b[i]) { pass false; } }
+    pass true;
+};
+
+// One example, read; the number of what is wrong with it goes to `bad`, 0 for nothing.
+func:read_row = Parsed(StdText->:row, Layout->:l, Timestamp:now, int32->:bad) {
+    ParseError:why = ParseError{ at: -1i64, expected: ParseExpect.Value };
+    Result<Parsed>:r = get(row.how, string_bytes(row.text), l, now, @why);
+    if (r.is_error) { <-bad = 10i32; fail ETimeParse; }
+    Parsed:p = r.value;
+    CivilDate:d = p.civil.date;
+    CivilTime:t = p.civil.time;
+    <-bad = 0i32;
+    if (((d.year => int64) != row.year) || ((d.month => int64) != row.month)
+        || ((d.day => int64) != row.day)) { <-bad = 11i32; }
+    if (((t.hour => int64) != row.hour) || ((t.minute => int64) != row.minute)
+        || ((t.second => int64) != row.second) || ((t.nanos => int64) != row.nanos)) { <-bad = 12i32; }
+    if ((p.offset_secs => int64) != row.off) { <-bad = 13i32; }
+    if ((p.has_date != row.date) || (p.has_time != row.clock) || (p.has_offset != row.offset)) { <-bad = 14i32; }
+    if ((p.offset_unknown != row.unknown) || (p.folded_leap != row.leap)
+        || (p.folded_hour24 != row.next)) { <-bad = 14i32; }
+    if (p.consumed != (string_bytes(row.text)).len) { <-bad = 14i32; }
+    pass p;
+};
+
+func:main = int32(cstring[]:_~argv) {
+    if (STD_TEXTS != 43i64) { exit 17i32; }
+    Timestamp:now = timestamp_of(1798761600i64, 0i64) ?| #unreachable();     // 2027-01-01
+    for (int64:i in 0i64...STD_TEXTS) {
+        StdText:row = raw std_text(i);
+        Layout:l = raw layout_new();
+        drop lay(row.how, @l);
+        int32:bad = 0i32;
+        Result<Parsed>:r = read_row(@row, @l, now, @bad);
+        if (bad != 0i32) { exit bad; }
+        if (r.is_error) { exit 10i32; }
+        Parsed:p = r.value;
+
+        if (row.same_as >= 0i64) {
+            StdText:other = raw std_text(row.same_as);
+            Layout:m = raw layout_new();
+            drop lay(other.how, @m);
+            Result<Parsed>:q = read_row(@other, @m, now, @bad);
+            if (q.is_error) { exit 10i32; }
+            Parsed:o = q.value;
+            Timestamp:a = instant(@p) ?| #unreachable();
+            Timestamp:b = instant(@o) ?| #unreachable();
+            if ((a.secs != b.secs) || (a.nanos != b.nanos)) { exit 15i32; }
+            drop layout_free(move(m));
+        }
+
+        Bytes:sink = raw bytes_init(64i64);
+        Result<NIL>:w = put(row.how, @p, @l, @sink);
+        if (w.is_error) { exit 16i32; }
+        if (!(raw same_bytes(raw bytes_view(@sink), string_bytes(row.back)))) { exit 16i32; }
+        drop layout_free(move(l));
+    }
+    exit 0i32;
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)        { exit 87i32; },
+        (ETimeParse)        { exit 86i32; },
+        (HeapBadRequest)    { exit 91i32; },
+        (HeapOom)           { exit 92i32; },
+        (IntOverflow)       { exit 93i32; },
+        (OutOfBounds)       { exit 94i32; },
+        (Unreachable)       { exit 95i32; },
+        (WildLeak)          { exit 96i32; },
+        (DivByZero)         { exit 97i32; },
+        (DivOverflow)       { exit 98i32; },
+        (StackExhausted)    { exit 106i32; },
+        (MachineFault)      { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (LimitViolated)     { exit 109i32; },
+        (*)                 { exit 99i32; }
+    }
+    exit 9i32;
+};

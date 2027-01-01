@@ -10020,3 +10020,60 @@ whose answer, a number or a `bool`, somebody else then acts on.
 
 *Alternatives declined:* **the parsers excused by name** — forty-five names, and the next helper
 added to the list without a thought. **The whole file excused** — the printer is in it.
+
+### TM-287 — the round trip is two sweeps with no exception, and a unit that holds the two
+
+**2027-01-01, cycle 0.4.3.** Cycle 0.4's gate, `FORMAT_MODEL.md` F-19 and F-20.
+
+**The decision.** *The value-first direction, `parse(format(v)) == v`, is two members of the
+`sweep` stage and has no exception. The text-first one, `format(parse(t)) == t`, is a unit,
+over texts Python writes, and has the two of TM-029, listed in a file of two rows that the
+test requires to be two.*
+
+- **`every_format_reads_back`**: forty dates, nine times of day and 145 offsets, each with each,
+  by the eleven named formats and twelve layouts. What is read is compared with the reading it
+  was written from, and then written again. A reading a format cannot spell has to be refused,
+  by a rule on its year that the test states. The count is worked out a second time, in Python.
+- **`every_sampled_layout`**: 200 000 layouts put together by a committed seed. Each is refused by
+  `layout_validate` and by `parse_with`, or reads back what it writes. How many are read back is
+  held to a number, since what may be read by is the library's own answer.
+- **`format_folds`**: which texts change is worked out from the list, and then asked of the
+  library.
+
+**Why random layouts.** A list of layouts is what its author thought of. What a layout can get
+wrong is two parts side by side, and there are some nine hundred pairs of those before a third.
+
+**What it cannot see.** A fault both halves share comes back right: with March's and May's names
+changed about in the table both read, all three pass. The goldens, whose text is Python's, see
+it. That was run (`0.4.3_tools/mutants.py`).
+
+**Why the corpus is three tables and not their product.** The product is 52 200 rows. The sweep
+makes it in three loops.
+
+*Alternatives declined:* **the exceptions as a list of texts** — a list of two numbers says what
+is true of every format, and says it once. **The DST transitions of V-5** — there is no zone to
+take them from before cycle 0.6.
+
+### TM-288 — the standards' examples are one table, and each row says where it was printed
+
+**2027-01-01, cycle 0.4.4.** `TESTING.md` V-8.
+
+**The decision.** *`tests/fixtures/fmt/standards.npk` holds 43 texts of RFC 3339, RFC 5322, RFC
+9110 and ISO 8601, as printed, each with its document and section, what it says field by field,
+and what the library writes for it. Where a document gives one time in two ways, or one day in
+three, the rows say so, and the test holds them to the same answer.*
+
+**One field is not the documents'.** `Z` and `GMT` are read as leaving the local offset unknown,
+which is RFC 9557's rule of 2024. RFC 3339's own §4.3 took `Z` for what `+00:00` means, and that
+is the sentence RFC 9557 replaced.
+
+**Which ISO 8601.** ISO sells its text. The Bureau of Indian Standards publishes the same text as
+an Indian Standard, IS/ISO 8601-1:2019, and the examples of a date, an ordinal date, a week date
+and a time shift are from there. The copy that could be read breaks off before the time of day,
+so those examples are the 1988 edition's, as FIPS PUB 4-1 reprints it. Of these, the 2019
+edition's amendment of 2022 has `24:00:00` too, and that it begins the next day (`CALENDAR.md`
+C-9's note in `research/format-standards.md`); the others were not compared.
+
+*Alternatives declined:* **a file for each document**, as the cycle's plan had it — four structs or
+a fifth file for the one, and a row's own citation says more than a header. **More examples from
+secondary pages** — they would be somebody's examples of a standard.

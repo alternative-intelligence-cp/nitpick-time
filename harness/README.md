@@ -658,6 +658,15 @@ instances' 46 666 B still. Library + repro + suite at **133** (**68 probe**, **5
 unit**, **8 sweep**, **6 golden**, and the conformance member). `172 = 39 + 133`. A
 full invocation about 210 s.
 
+**At cycles 0.4.3 and 0.4.4, the same pin, 176 units**: the round trip's two sweeps,
+`every_format_reads_back` and `every_sampled_layout`, and its unit, `format_folds`
+(TM-287), and the standards' examples, `standards_examples` (TM-288). No library code
+changed, so the library's IR is **898 309 B** still and every count over `src/` is
+cycle 0.4.2's. Parse over 197 files, `139 + 56 + 2`, four of them the data modules of
+`tests/fixtures/fmt/`, each exempt by name from declaring an expectation. Library +
+repro + suite at **137** (**68 probe**, **52 unit**, **10 sweep**, **6 golden**, and the
+conformance member). `176 = 39 + 137`. A full invocation about 210 s.
+
 The floor under all of it is still TM-117's: every root re-emits the prelude,
 so a `npkc` invocation on anything that compiles costs a fixed amount and the
 run makes about 200 of them. One that does *not* compile costs ~0.03 s.

@@ -1,0 +1,395 @@
+// expect-exit: 0
+// sweep-count: 1113466
+//
+// WHAT IS WRITTEN READS BACK AS WHAT IT WAS -- cycle 0.4's gate (`FORMAT_MODEL.md`
+// F-19, `TESTING.md` V-4; TM-287). Forty dates, nine times of day and every quarter
+// of an hour in the eighteen on each side of UTC, each with every other: 52 200
+// readings (`tests/fixtures/fmt/fmt_corpus.npk`), by the eleven named formats and
+// twelve layouts. Run in full, at -O0 and again under `opt -O2`, on every full
+// invocation (B-9).
+//
+// EACH TRIP IS HELD TO THE VALUE IT BEGAN WITH, not to what the library says of the
+// text (V-4b): the date, the time of day as far as the format writes it, the offset,
+// which halves the text held, whether the local offset is known, and the length. And
+// the text is written again from what was read, and has to be the same bytes.
+//
+// WHAT A FORMAT LEAVES OUT IS ZERO, and nothing else is let off. A reading a format
+// has no spelling for has to be refused (F-3), by a rule on the year written here, and by a
+// layout with Unix seconds when the instant is outside the calendar. The one trip not
+// asked for is a named format's of such an instant: it takes a `Timestamp`, and there is
+// none.
+//
+// THE COUNT IS THE EVIDENCE (V-16): N is the trips that came back.
+// `tools/gen_fmt_corpus.py --count` works it out from the same rules in Python.
+//
+// WHAT A ROUND TRIP CANNOT SEE is a fault both halves share: with the names of March
+// and May changed about in the one table both read, every text here comes back. The
+// goldens see that (`formats_named`, `formats_layout`, `parse_named`, `parse_layout`),
+// whose text is Python's.
+//
+// EXIT CODES, clear of every arm code (V-1j): 10 a date, a time or an offset of the
+// corpus was refused; 11 a reading was refused that the format can write; 12 one was
+// written that it cannot, or a refused call had written something (TM-278); 13 the text
+// was refused; 14 the date is another; 15 the time is; 16 the offset is; 17 what the
+// text is said to hold is wrong; 18 the text written back is another; 20, 21 and 22 the
+// `swept` line could not be built, could not be written, or was written short.
+mod:every_format_reads_back;
+
+use "../../../src/lib.npk".*;
+use "../../fixtures/fmt/fmt_corpus.npk".*;
+
+// One reading: what a clock `off` seconds ahead of UTC shows, and the instant, where
+// the calendar has one that far from its ends.
+struct:Value = { CivilDateTime:wall; int64:off; bool:placed; Timestamp:instant; };
+
+// WHAT A FORMAT'S TEXT HOLDS, by its number: 0 to 10 are the named formats and 11 on
+// the layouts.
+struct:Shape = {
+    bool:utc;           // it writes UTC's reading, and not the clock's
+    bool:placed;        // it needs the instant
+    int64:year;         // the years it has a spelling for: 0 all, 1 four digits,
+                        //   2 a week-year of four digits, 3 both, 4 from 1900
+    bool:date;
+    int64:clock;        // how much of the time: 0 none, 1 hours, 2 minutes, 3 seconds
+    int64:cut;          // what a fraction is cut to, in nanoseconds; 10^9 for none
+    int64:offset;       // 0 none, 1 a number, 2 `Z` whatever it is, 3 `Z` at zero
+};
+
+func:shape_of = Shape(int64:f) never fails {
+    pick (f) {
+        (0i64)  { pass Shape{ utc: true,  placed: true,  year: 1i64, date: true,  clock: 3i64, cut: 1i64, offset: 2i64 }; },
+        (1i64)  { pass Shape{ utc: false, placed: true,  year: 1i64, date: true,  clock: 3i64, cut: 1i64, offset: 1i64 }; },
+        (2i64)  { pass Shape{ utc: false, placed: false, year: 1i64, date: true,  clock: 0i64, cut: 1i64, offset: 0i64 }; },
+        (3i64)  { pass Shape{ utc: false, placed: false, year: 0i64, date: true,  clock: 0i64, cut: 1i64, offset: 0i64 }; },
+        (4i64)  { pass Shape{ utc: false, placed: false, year: 0i64, date: false, clock: 3i64, cut: 1i64, offset: 0i64 }; },
+        (5i64)  { pass Shape{ utc: false, placed: false, year: 1i64, date: true,  clock: 3i64, cut: 1i64, offset: 0i64 }; },
+        (6i64)  { pass Shape{ utc: false, placed: false, year: 2i64, date: true,  clock: 0i64, cut: 1i64, offset: 0i64 }; },
+        (7i64)  { pass Shape{ utc: false, placed: false, year: 1i64, date: true,  clock: 0i64, cut: 1i64, offset: 0i64 }; },
+        (8i64)  { pass Shape{ utc: false, placed: true,  year: 4i64, date: true,  clock: 3i64, cut: 1000000000i64, offset: 1i64 }; },
+        (9i64)  { pass Shape{ utc: true,  placed: true,  year: 4i64, date: true,  clock: 3i64, cut: 1000000000i64, offset: 2i64 }; },
+        (10i64) { pass Shape{ utc: true,  placed: true,  year: 0i64, date: true,  clock: 3i64, cut: 1000000000i64, offset: 2i64 }; },
+        (11i64) { pass Shape{ utc: false, placed: false, year: 1i64, date: true,  clock: 3i64, cut: 1i64, offset: 1i64 }; },
+        (12i64) { pass Shape{ utc: false, placed: false, year: 0i64, date: true,  clock: 3i64, cut: 1i64, offset: 1i64 }; },
+        (13i64) { pass Shape{ utc: false, placed: true,  year: 0i64, date: true,  clock: 3i64, cut: 1i64, offset: 3i64 }; },
+        (14i64) { pass Shape{ utc: false, placed: false, year: 0i64, date: true,  clock: 3i64, cut: 1000i64, offset: 3i64 }; },
+        (15i64) { pass Shape{ utc: false, placed: false, year: 1i64, date: true,  clock: 0i64, cut: 1i64, offset: 0i64 }; },
+        (16i64) { pass Shape{ utc: false, placed: false, year: 2i64, date: true,  clock: 3i64, cut: 1000000i64, offset: 0i64 }; },
+        (17i64) { pass Shape{ utc: false, placed: false, year: 0i64, date: true,  clock: 1i64, cut: 1i64, offset: 1i64 }; },
+        (18i64) { pass Shape{ utc: false, placed: false, year: 0i64, date: false, clock: 2i64, cut: 1i64, offset: 0i64 }; },
+        (19i64) { pass Shape{ utc: false, placed: false, year: 0i64, date: true,  clock: 0i64, cut: 1i64, offset: 0i64 }; },
+        (20i64) { pass Shape{ utc: false, placed: true,  year: 3i64, date: true,  clock: 3i64, cut: 1i64, offset: 1i64 }; },
+        (21i64) { pass Shape{ utc: false, placed: false, year: 0i64, date: false, clock: 0i64, cut: 1i64, offset: 3i64 }; },
+        (22i64) { pass Shape{ utc: false, placed: false, year: 0i64, date: false, clock: 1i64, cut: 1i64, offset: 0i64 }; },
+        (*) { #unreachable(); }
+    }
+    #unreachable();
+};
+fixed int64:NAMED = 11i64;
+fixed int64:FORMATS = 23i64;
+
+// The layouts. Between them they have every part a parser reads (20 has nearly all).
+func:lay = NIL(int64:f, Layout->:l) never fails {
+    pick (f) {
+        (11i64) {                       // 2026-09-03T14:05:00.123456789+05:30
+            drop ymd(l, FmtPart.Year4, "-"); drop layout_lit(l, "T"); drop hms(l, ":");
+            drop layout_lit(l, "."); drop layout_push(l, FmtPart.Nanos9);
+            drop layout_push(l, FmtPart.OffsetColon);
+        },
+        (12i64) {                       // +0020260903140500123456789+0530, no mark between
+            drop layout_push(l, FmtPart.YearExpanded); drop layout_push(l, FmtPart.Month2);
+            drop layout_push(l, FmtPart.Day2); drop layout_push(l, FmtPart.Hour24_2);
+            drop layout_push(l, FmtPart.Minute2); drop layout_push(l, FmtPart.Second2);
+            drop layout_push(l, FmtPart.Nanos9); drop layout_push(l, FmtPart.OffsetCompact);
+        },
+        (13i64) {                       // 1788424500.123456789 +05:30
+            drop layout_push(l, FmtPart.UnixSecs); drop layout_lit(l, ".");
+            drop layout_push(l, FmtPart.Nanos9); drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.OffsetOrZ);
+        },
+        (14i64) {                       // Thursday,  3 September +002026, 02:05:00.123456 PM +05:30
+            drop layout_push(l, FmtPart.WeekdayName); drop layout_lit(l, ", ");
+            drop layout_push(l, FmtPart.DaySpace2); drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.MonthName); drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.YearExpanded); drop layout_lit(l, ", ");
+            drop layout_push(l, FmtPart.Hour12_2); drop layout_lit(l, ":");
+            drop layout_push(l, FmtPart.Minute2); drop layout_lit(l, ":");
+            drop layout_push(l, FmtPart.Second2); drop layout_lit(l, ".");
+            drop layout_push(l, FmtPart.Nanos6); drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.AmPm); drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.OffsetOrZ);
+        },
+        (15i64) {                       // Thu Sep 03 2026 (26)
+            drop layout_push(l, FmtPart.WeekdayAbbr); drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.MonthAbbr); drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.Day2); drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.Year4); drop layout_lit(l, " (");
+            drop layout_push(l, FmtPart.YearShort2); drop layout_lit(l, ")");
+        },
+        (16i64) {                       // 2026-W36-4T14:05:00,123
+            drop layout_push(l, FmtPart.IsoWeekYear4); drop layout_lit(l, "-W");
+            drop layout_push(l, FmtPart.IsoWeek2); drop layout_lit(l, "-");
+            drop layout_push(l, FmtPart.WeekdayIsoNum); drop layout_lit(l, "T");
+            drop hms(l, ":"); drop layout_lit(l, ","); drop layout_push(l, FmtPart.Nanos3);
+        },
+        (17i64) {                       // +002026-246 14h +0530
+            drop layout_push(l, FmtPart.YearExpanded); drop layout_lit(l, "-");
+            drop layout_push(l, FmtPart.DayOfYear3); drop layout_lit(l, " ");
+            drop layout_push(l, FmtPart.Hour24_2); drop layout_lit(l, "h ");
+            drop layout_push(l, FmtPart.OffsetCompact);
+        },
+        (18i64) {                       // 14:05
+            drop layout_push(l, FmtPart.Hour24_2); drop layout_lit(l, ":");
+            drop layout_push(l, FmtPart.Minute2);
+        },
+        (19i64) { drop ymd(l, FmtPart.YearExpanded, "/"); },
+        (20i64) {                       // every part but `YearExpanded`, which 12 has
+            drop layout_push(l, FmtPart.UnixSecs); drop layout_lit(l, "|");
+            drop layout_push(l, FmtPart.OffsetOrZ); drop layout_push(l, FmtPart.OffsetCompact);
+            drop layout_push(l, FmtPart.OffsetColon); drop layout_push(l, FmtPart.Year4);
+            drop layout_push(l, FmtPart.YearShort2); drop layout_push(l, FmtPart.Month2);
+            drop layout_push(l, FmtPart.MonthName); drop layout_push(l, FmtPart.MonthAbbr);
+            drop layout_push(l, FmtPart.Day2); drop layout_push(l, FmtPart.DaySpace2);
+            drop layout_push(l, FmtPart.Hour24_2); drop layout_push(l, FmtPart.Hour12_2);
+            drop layout_push(l, FmtPart.AmPm); drop layout_push(l, FmtPart.Minute2);
+            drop layout_push(l, FmtPart.Second2); drop layout_push(l, FmtPart.Nanos3);
+            drop layout_push(l, FmtPart.Nanos6); drop layout_push(l, FmtPart.Nanos9);
+            drop layout_push(l, FmtPart.WeekdayName); drop layout_push(l, FmtPart.WeekdayAbbr);
+            drop layout_push(l, FmtPart.WeekdayIsoNum); drop layout_push(l, FmtPart.DayOfYear3);
+            drop layout_push(l, FmtPart.IsoWeekYear4); drop layout_push(l, FmtPart.IsoWeek2);
+        },
+        (21i64) { drop layout_push(l, FmtPart.OffsetOrZ); },
+        (22i64) { drop layout_push(l, FmtPart.Hour24_2); },
+        (*) { }                         // a named format
+    }
+    pass NIL;
+};
+
+func:ymd = NIL(Layout->:l, FmtPart:year, string:mark) never fails {
+    drop layout_push(l, year); drop layout_lit(l, mark);
+    drop layout_push(l, FmtPart.Month2); drop layout_lit(l, mark);
+    drop layout_push(l, FmtPart.Day2);
+    pass NIL;
+};
+
+func:hms = NIL(Layout->:l, string:mark) never fails {
+    drop layout_push(l, FmtPart.Hour24_2); drop layout_lit(l, mark);
+    drop layout_push(l, FmtPart.Minute2); drop layout_lit(l, mark);
+    drop layout_push(l, FmtPart.Second2);
+    pass NIL;
+};
+
+func:put = NIL(int64:f, Value:v, Layout->:l, Bytes->:sink) {
+    pick (f) {
+        (0i64)  { relay to_rfc3339(v.instant, sink); },
+        (1i64)  { relay to_rfc3339_offset(v.instant, v.off, sink); },
+        (2i64)  { relay to_iso_date(v.wall.date, sink); },
+        (3i64)  { drop to_iso_date_expanded(v.wall.date, sink); },
+        (4i64)  { drop to_iso_time(v.wall.time, sink); },
+        (5i64)  { relay to_iso_datetime(v.wall, sink); },
+        (6i64)  { relay to_iso_week_date(v.wall.date, sink); },
+        (7i64)  { relay to_iso_ordinal_date(v.wall.date, sink); },
+        (8i64)  { relay to_rfc5322(v.instant, v.off, sink); },
+        (9i64)  { relay to_http_date(v.instant, sink); },
+        (10i64) { drop to_unix_secs(v.instant, sink); },
+        (*) {
+            // A layout that names no offset is written by the function that is given none.
+            if ((raw shape_of(f)).offset == 0i64) { relay format_with(v.wall, l, sink); }
+            else { relay format_with_offset(v.wall, v.off, l, sink); }
+        }
+    }
+    pass NIL;
+};
+
+func:get = Parsed(int64:f, fixed uint8[]:t, Layout->:l, Timestamp:now, ParseError->:why) {
+    pick (f) {
+        (0i64)  { pass relay parse_rfc3339(t, why); },
+        (1i64)  { pass relay parse_rfc3339(t, why); },
+        (2i64)  { pass relay parse_iso_date(t, why); },
+        (3i64)  { pass relay parse_iso_date_expanded(t, why); },
+        (4i64)  { pass relay parse_iso_time(t, why); },
+        (5i64)  { pass relay parse_iso_datetime(t, why); },
+        (6i64)  { pass relay parse_iso_week_date(t, why); },
+        (7i64)  { pass relay parse_iso_ordinal_date(t, why); },
+        (8i64)  { pass relay parse_rfc5322(t, why); },
+        (9i64)  { pass relay parse_http_date(t, now, why); },
+        (10i64) { pass relay from_unix_secs(t, why); },
+        (*)     { pass relay parse_with(t, l, why); }
+    }
+    #unreachable();
+};
+
+// May this format write this reading? F-3, from the years alone.
+func:may_write = bool(Shape:s, Value:v, CivilDateTime:c) never fails {
+    int64:y = c.date.year => int64;
+    int64:w = raw iso_week_year(c.date);
+    bool:four = (y >= 0i64) && (y <= 9999i64);
+    bool:week = (w >= 0i64) && (w <= 9999i64);
+    if (s.year == 1i64) { pass four; }
+    if (s.year == 2i64) { pass week; }
+    if (s.year == 3i64) { pass four && week; }
+    if (s.year == 4i64) { pass (y >= 1900i64); }
+    pass true;
+};
+
+func:same_date = bool(CivilDate:a, CivilDate:b) never fails {
+    pass (a.year == b.year) && (a.month == b.month) && (a.day == b.day);
+};
+
+func:same_bytes = bool(fixed uint8[]:a, fixed uint8[]:b) never fails {
+    if (a.len != b.len) { pass false; }
+    for (int64:i in 0i64...a.len) { if (a[i] != b[i]) { pass false; } }
+    pass true;
+};
+
+// What the text of `c` holds of its time of day, in the four numbers `Parsed` answers.
+func:same_time = bool(Shape:s, CivilTime:want, CivilTime:got) never fails {
+    int64:h = 0i64; int64:mi = 0i64; int64:se = 0i64; int64:n = 0i64;
+    if (s.clock >= 1i64) { h = want.hour => int64; }
+    if (s.clock >= 2i64) { mi = want.minute => int64; }
+    if (s.clock >= 3i64) {
+        se = want.second => int64;
+        int64:all = want.nanos => int64;
+        n = all - (all % s.cut);
+    }
+    pass ((got.hour => int64) == h) && ((got.minute => int64) == mi)
+         && ((got.second => int64) == se) && ((got.nanos => int64) == n);
+};
+
+// One trip, there and back. 0 when it came back, -1 when it was rightly refused, and
+// an exit code for anything else.
+func:trip = int32(int64:f, Value:v, Layout->:l, Timestamp:now, Bytes->:there, Bytes->:back)
+        never fails {
+    Shape:s = raw shape_of(f);
+    // A named format takes the instant, and there is none to hand it. A layout takes the
+    // reading, so it is asked, and has to refuse.
+    bool:placed = !s.placed || v.placed;
+    if (!placed && (f < NAMED)) { pass -1i32; }
+    CivilDateTime:c = v.wall;
+    int64:off = v.off;
+    if (s.utc) { c = raw timestamp_to_utc(v.instant); off = 0i64; }
+
+    drop bytes_clear(there);
+    Result<NIL>:w = put(f, v, l, there);
+    bool:may = placed && (raw may_write(s, v, c));
+    if (w.is_error) {
+        if (may) { pass 11i32; }
+        if ((raw bytes_len(there)) != 0i64) { pass 12i32; }
+        pass -1i32;
+    }
+    if (!may) { pass 12i32; }
+
+    ParseError:why = ParseError{ at: -1i64, expected: ParseExpect.Value };
+    Result<Parsed>:r = get(f, raw bytes_view(there), l, now, @why);
+    if (r.is_error) { pass 13i32; }
+    Parsed:p = r.value;
+
+    if (p.has_date != s.date) { pass 17i32; }
+    if (s.date) { if (!(raw same_date(p.civil.date, c.date))) { pass 14i32; } }
+    if (p.has_time != (s.clock > 0i64)) { pass 17i32; }
+    if (!(raw same_time(s, c.time, p.civil.time))) { pass 15i32; }
+
+    if (p.has_offset != (s.offset > 0i64)) { pass 17i32; }
+    int64:told = 0i64;
+    if (s.offset > 0i64) { told = off; }
+    if ((p.offset_secs => int64) != told) { pass 16i32; }
+    bool:unknown = (s.offset == 2i64) || ((s.offset == 3i64) && (off == 0i64));
+    if (p.offset_unknown != unknown) { pass 17i32; }
+    if (p.folded_leap || p.folded_hour24) { pass 17i32; }
+    if (p.consumed != (raw bytes_len(there))) { pass 17i32; }
+
+    // AND BACK TO THE SAME BYTES, from what was read alone.
+    Value:again = Value{ wall: p.civil, off: p.offset_secs => int64, placed: false, instant: now };
+    if (s.placed) {
+        Result<Timestamp>:z = civil_to_utc(p.civil);
+        if (z.is_error) { pass 18i32; }
+        // `civil` is a wall reading, so the instant is that many seconds before it: the
+        // step a caller takes from a `Parsed`. One outside the range was no value here.
+        int64:secs = z.value.secs - (p.offset_secs => int64);
+        Result<Timestamp>:t = timestamp_of(secs, z.value.nanos => int64);
+        if (t.is_error) { pass 18i32; }
+        if (secs != v.instant.secs) { pass 16i32; }
+        again.instant = t.value;
+    }
+    drop bytes_clear(back);
+    Result<NIL>:w2 = put(f, again, l, back);
+    if (w2.is_error) { pass 18i32; }
+    if (!(raw same_bytes(raw bytes_view(there), raw bytes_view(back)))) { pass 18i32; }
+    pass 0i32;
+};
+
+func:main = int32(cstring[]:_~argv) {
+    Bytes:there = raw bytes_init(128i64);
+    Bytes:back = raw bytes_init(128i64);
+    Timestamp:now = timestamp_of(1798761600i64, 0i64) ?| #unreachable();
+    int64:count = 0i64;
+    for (int64:f in 0i64...FORMATS) {
+        Layout:l = raw layout_new();
+        drop lay(f, @l);
+        if (!(raw layout_validate(@l))) { exit 10i32; }
+        for (int64:di in 0i64...FMT_DATES.len) {
+            Result<CivilDate>:cd = civil_date(FMT_DATES[di].year, FMT_DATES[di].month, FMT_DATES[di].day);
+            if (cd.is_error) { exit 10i32; }
+            int64:first = (raw date_to_days(cd.value)) * NTIME_SECS_PER_DAY;
+            for (int64:ti in 0i64...FMT_TIMES.len) {
+                Result<CivilTime>:ct = civil_time(FMT_TIMES[ti].hour, FMT_TIMES[ti].minute,
+                                                  FMT_TIMES[ti].second, FMT_TIMES[ti].nanos);
+                if (ct.is_error) { exit 10i32; }
+                int64:sod = (FMT_TIMES[ti].hour * 3600i64) + (FMT_TIMES[ti].minute * 60i64)
+                            + FMT_TIMES[ti].second;
+                for (int64:oi in 0i64...FMT_OFFSETS.len) {
+                    int64:off = FMT_OFFSETS[oi];
+                    int64:secs = (first + sod) - off;
+                    Value:v = Value{ wall: CivilDateTime{ date: cd.value, time: ct.value },
+                                     off: off, placed: false, instant: now };
+                    Result<Timestamp>:t = timestamp_of(secs, FMT_TIMES[ti].nanos);
+                    if (!t.is_error) { v.placed = true; v.instant = t.value; }
+                    if (t.is_error != ((secs < NTIME_SECS_MIN) || (secs > NTIME_SECS_MAX))) { exit 10i32; }
+                    int32:e = raw trip(f, v, @l, now, @there, @back);
+                    if (e > 0i32) { exit e; }
+                    if (e == 0i32) { count = count + 1i64; }
+                }
+            }
+        }
+        drop layout_free(move(l));
+    }
+    int32:said = raw say_swept(count);
+    if (said != 0i32) { exit said; }
+    exit 0i32;
+};
+
+// `swept <count>` and a newline, on stdout, exactly once -- the same helper
+// as `every_day_number.npk`'s, and every copy is checked on every run by the
+// harness reading what it printed.
+func:say_swept = int32(int64:count) never fails {
+    string:digits = int_to_string(count);
+    string:head = string_concat("swept ", digits);
+    string:line = string_concat(head, "\n");
+    Result<cstring>:c = to_cstring(line);
+    if (c.is_error) { pass 20i32; }
+    cstring:s = move(c.value);         // a `cstring` is move-only (TM-208)
+    Result<int64>:w = sys(1i64, 1i64, s.ptr, s.len);
+    if (w.is_error) { pass 21i32; }
+    if (w.value != s.len) { pass 22i32; }
+    pass 0i32;
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)        { exit 87i32; },
+        (ETimeParse)        { exit 86i32; },
+        (HeapBadRequest)    { exit 91i32; },
+        (HeapOom)           { exit 92i32; },
+        (IntOverflow)       { exit 93i32; },
+        (OutOfBounds)       { exit 94i32; },
+        (Unreachable)       { exit 95i32; },
+        (WildLeak)          { exit 96i32; },
+        (DivByZero)         { exit 97i32; },
+        (DivOverflow)       { exit 98i32; },
+        (StackExhausted)    { exit 106i32; },
+        (MachineFault)      { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (LimitViolated)     { exit 109i32; },
+        (*)                 { exit 99i32; }
+    }
+    exit 9i32;
+};

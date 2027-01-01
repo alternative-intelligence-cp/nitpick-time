@@ -4,9 +4,9 @@
 WHAT A GREEN RUN HERE IS, AND IS NOT.
 
   IT IS: the self-check green FIRST (V-15), so the runner has been shown able
-  to fail TWELVE ways before it is believed about anything -- V-14 names
-  thirteen, the ninth since cycle 0.1.4b (TM-187) and the tenth to thirteenth
-  since cycle 0.2.0a (TM-209, TM-210), and case 6 is `PEND` until cycle 0.5;
+  to fail THIRTEEN ways before it is believed about anything -- all that V-14
+  names, the ninth since cycle 0.1.4b (TM-187), the tenth to thirteenth
+  since cycle 0.2.0a (TM-209, TM-210), and the sixth since cycle 0.5 (TM-292);
   this sentence claimed a wrong number for three cycles (TM-142); the manifest
   read
   and schema-checked; the three tools held to the pin's exact patch release;
@@ -44,8 +44,8 @@ WHAT A GREEN RUN HERE IS, AND IS NOT.
   interop -- and since 0.3.0 about `src/host/`'s clocks, and since 0.4.0
   about `src/fmt/`'s layout type, since 0.4.1 about its printer, and since
   0.4.2 about its parsers.
-  The other `src/` directory, `src/zone/`, is still a placeholder, so nothing
-  here converts a time to a zone. (It said, until cycle 0.4.2, that nothing
+  And since 0.5 about `src/zone/`'s tables, which nothing looks a zone up in yet.
+  (It said, until cycle 0.5, that `src/zone/` is a placeholder; until cycle 0.4.2, that nothing
   reads a time out of a text. It said two
   until cycle 0.4.0. It said three until cycle 0.3.0
   gave `host/` its clocks. It said "a timestamp to a date"
@@ -669,10 +669,10 @@ def run_parse(rep, root, bld):
     """Every `.npk` in the tree in front of the real parser, each exactly once.
 
     THE DENOMINATOR IS THE WHOLE TREE AND THAT IS WHY THE STAGE IS WORTH ITS
-    COST. Re-measured at cycle 0.4.4 (`[6/9] parse -- 197 .npk`): of the 197 `.npk`
-    files here [[sweep: npk_total=197]] the library build roots 8
-    [[sweep: lib_reach=8]], the suite roots 137 [[sweep: suite_roots=137]]
-    (189 and 133 until cycles 0.4.3 and 0.4.4 added the round trip's two sweeps and a unit, the standards' unit, and four data modules; 183 and 127 until cycle 0.4.2 added the parsers' three goldens, two units and a probe; 179 and 123 until cycle 0.4.1 added the printer's two goldens and two units; 171, 7 and 115 until cycle 0.4.0 gave `fmt` a body the library reaches and
+    COST. Re-measured at cycle 0.5 (`[6/9] parse -- 201 .npk`): of the 201 `.npk`
+    files here [[sweep: npk_total=201]] the library build roots 10
+    [[sweep: lib_reach=10]], the suite roots 138 [[sweep: suite_roots=138]]
+    (197, 8 and 137 until cycle 0.5 gave `src/zone/` its tables, their rows and the release's name, and added a unit; 189 and 133 until cycles 0.4.3 and 0.4.4 added the round trip's two sweeps and a unit, the standards' unit, and four data modules; 183 and 127 until cycle 0.4.2 added the parsers' three goldens, two units and a probe; 179 and 123 until cycle 0.4.1 added the printer's two goldens and two units; 171, 7 and 115 until cycle 0.4.0 gave `fmt` a body the library reaches and
     added its three units and five probes; 169 until cycle 0.4.0b's step 4b wrote `case1b` and `case5b`; 166 and 114 until cycle 0.4.0b's step 4 added `tests/probe/probe03b_timespec_uncrossed_refused.npk`
     and two crossed defect rows; 165 and 113 until cycle 0.4.0b added `tests/unit/bytes_range_traps.npk`;
     163 and 111 from cycle 0.3.3 until cycle 0.4.0a added two refusal
@@ -696,7 +696,10 @@ def run_parse(rep, root, bld):
     a suite root -- and since cycle 0.1.4 so is the civil cross-oracle's
     corpus, which only its member imports, and since cycle 0.3.3 the double,
     `tests/double/host_double.npk`, which its three tests import (TM-261) --
-    so 43 are put in front of the compiler by NOTHING ELSE (cycle 0.4.4, by this
+    so 42 are put in front of the compiler by NOTHING ELSE (cycle 0.5, by this
+    docstring's own formula: 201 - 10 - 138 - 3 - 1 - 1 - 4 - 2 = 42, the 2 being
+    `src/zone/rows.npk` and `tzdb.npk`, which a unit imports and the library does not
+    yet; 43 at cycle 0.4.4, by this
     docstring's own formula: 197 - 8 - 137 - 3 - 1 - 1 - 4 = 43, the 4 the
     data modules of `tests/fixtures/fmt/`, which is 2
     placeholders + 40 reproductions + the relay specimen; 44 with three
@@ -1017,9 +1020,8 @@ def main(argv):
     rep = Report(verdicts_path)
     t0 = time.time()
     rep.say("ntime harness -- cycle 0.0.3. The self-check runs FIRST (V-15) and")
-    # SEVEN, NOT EIGHT, AND THE NUMBER IS DERIVED (TM-142). V-14 names eight
-    # cases and case 6 is `PEND` until cycle 0.5, so seven faults are planted.
-    # This line said "eight" for three cycles and `0.0/README.md`'s Gate --
+    # THE NUMBER IS DERIVED (TM-142). V-14 named eight cases then, and case 6 was
+    # `PEND` until cycle 0.5, so seven faults were planted. This line said "eight" for three cycles and `0.0/README.md`'s Gate --
     # which says seven -- was the only place that had it right. (Eight of
     # nine since cycle 0.1.4b added case 9, TM-187 -- still derived, still
     # printed from `selfcheck`'s two constants.)

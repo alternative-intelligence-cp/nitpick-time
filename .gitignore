@@ -31,9 +31,9 @@ verdicts*.txt
 # Gitignored scratch. Never commit anything from here.
 .internal
 
-# The RAW IANA tzdata release the generator reads. Large, versioned upstream,
-# and reproducible from the pinned release name — so it is an input, not source.
-# What the generator EMITS is committed; see the block below.
+# The IANA tzdata release as an archive. Large, and versioned upstream. What is
+# committed is its one-file text form, `tools/tzdata/tzdata.zi`, which the generator
+# reads, and what the generator EMITS; see the block below.
 tools/tzdata/*.tar.gz
 tools/tzdata/*.tar.lz
 tools/tzdata/extracted/

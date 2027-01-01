@@ -1,0 +1,184 @@
+// expect-exit: 0
+//
+// The zone tables, as the compiler placed them (cycle 0.5; `ZONE_MODEL.md` Z-7 to Z-12).
+//
+// `check_table_invariants` reads the tables' TEXT. This reads the compiled rows, at run time,
+// on both legs: every slice is walked once more, and a few zones are held to what anybody can
+// look up. What the tables say at every change is cycle 0.6's cross-oracle.
+//
+// EXIT CODES, clear of every arm code (V-1j): 10 to 13 a row's width; 14 a slice outside its
+// table, out of order, or of a type its zone has not; 15 to 17 a name that halving does not
+// find, or finds and is not there; 18 and 19 an alias; 20 to 32 a zone that is not as the
+// release has it; 33 the release's own name.
+mod:zone_tables;
+
+use "../../src/zone/rows.npk".{ZoneTransition, ZoneType, ZoneEntry, PosixRule};
+use "../../src/zone/tzdb.npk".{TRANSITIONS, TYPES, ZONES, POSIX_RULES, NAME_POOL, ABBR_POOL};
+use "../../src/zone/zone.npk".{ntime_tzdb_version};
+
+// Is the name at `k` this one: below it -1, equal 0, above it 1, by the bytes.
+func:name_cmp = int64(int64:k, fixed uint8[]:want) never fails {
+    int64:at = (ZONES[k].name_offset =>! int64);
+    int64:n = (ZONES[k].name_len =>! int64);
+    int64:i = 0i64;
+    while (i < n && i < want.len) decreases n - i {
+        if (NAME_POOL[at + i] < want[i]) { pass -1i64; }
+        if (NAME_POOL[at + i] > want[i]) { pass 1i64; }
+        i = i + 1i64;
+    }
+    if (n < want.len) { pass -1i64; }
+    if (n > want.len) { pass 1i64; }
+    pass 0i64;
+};
+
+// The row of a name by halving, which is right only while the names are in order; -1 if none.
+func:find = int64(string:name) never fails {
+    int64:lo = 0i64;
+    int64:hi = ZONES.len;
+    while (lo < hi) decreases hi - lo {
+        int64:mid = lo + ((hi - lo) / 2i64);
+        int64:c = raw name_cmp(mid, string_bytes(name));
+        if (c == 0i64) { pass mid; }
+        if (c < 0i64) { lo = mid + 1i64; } else { hi = mid; }
+    }
+    pass -1i64;
+};
+
+// Does the abbreviation at `at` read `want`, and end there?
+func:abbr_is = bool(uint16:at, string:want) never fails {
+    fixed uint8[]:w = string_bytes(want);
+    int64:from = (at =>! int64);
+    int64:i = 0i64;
+    while (i < w.len) decreases w.len - i {
+        if (ABBR_POOL[from + i] != w[i]) { pass false; }
+        i = i + 1i64;
+    }
+    pass (ABBR_POOL[from + w.len] == 0u8);
+};
+
+// Every slice of every name: inside its table, in order, and each change of a type the zone
+// has. The answer is how many changes were seen, an alias's among them.
+func:walk = int64() never fails {
+    int64:seen = 0i64;
+    int64:z = 0i64;
+    while (z < ZONES.len) decreases ZONES.len - z {
+        int64:first = (ZONES[z].trans_first =>! int64);
+        int64:n = (ZONES[z].trans_count =>! int64);
+        int64:kinds = (ZONES[z].type_count =>! int64);
+        if (((ZONES[z].type_first =>! int64) + kinds) > TYPES.len) { pass -1i64; }
+        if ((ZONES[z].posix_rule =>! int64) >= POSIX_RULES.len) { pass -2i64; }
+        int64:k = 0i64;
+        while (k < n) decreases n - k {
+            int64:type = (TRANSITIONS[first + k].type_index =>! int64);
+            if (type < 0i64 || type >= kinds) { pass -3i64; }
+            if (k > 0i64) {
+                if (TRANSITIONS[first + k].at_utc <= TRANSITIONS[(first + k) - 1i64].at_utc) {
+                    pass -4i64;
+                }
+            }
+            seen = seen + 1i64;
+            k = k + 1i64;
+        }
+        z = z + 1i64;
+    }
+    pass seen;
+};
+
+func:main = int32(cstring[]:argv) {
+    // The widths `ZONE_MODEL.md` §3's sizes are made of.
+    if (#size_of<ZoneTransition>() != 16i64) { exit 10i32; }
+    if (#size_of<ZoneType>() != 8i64)        { exit 11i32; }
+    if (#size_of<ZoneEntry>() != 28i64)      { exit 12i32; }
+    if (#size_of<PosixRule>() != 32i64)      { exit 13i32; }
+
+    int64:seen = raw walk();
+    if (seen < TRANSITIONS.len) { exit 14i32; }
+
+    // Nine names found by halving, the first and the last among them.
+    int64:london = raw find("Europe/London");
+    int64:york = raw find("America/New_York");
+    int64:eastern = raw find("US/Eastern");
+    int64:utc = raw find("UTC");
+    int64:kolkata = raw find("Asia/Kolkata");
+    int64:nuuk = raw find("America/Nuuk");
+    int64:howe = raw find("Australia/Lord_Howe");
+    int64:first = raw find("Africa/Abidjan");
+    int64:last = raw find("Zulu");
+    if (london < 0i64 || york < 0i64 || eastern < 0i64 || utc < 0i64) { exit 15i32; }
+    if (kolkata < 0i64 || nuuk < 0i64 || howe < 0i64) { exit 15i32; }
+    if (first != 0i64 || last != (ZONES.len - 1i64)) { exit 16i32; }
+    if ((raw find("Europe/Londo")) != -1i64) { exit 17i32; }
+    if ((raw find("Europe/Londonx")) != -1i64) { exit 17i32; }
+    if ((raw find("")) != -1i64) { exit 17i32; }
+
+    // An alias has its zone's rows, and another zone does not.
+    if (ZONES[eastern].trans_first != ZONES[york].trans_first) { exit 18i32; }
+    if (ZONES[eastern].type_first != ZONES[york].type_first) { exit 18i32; }
+    if (ZONES[eastern].posix_rule != ZONES[york].posix_rule) { exit 18i32; }
+    if (ZONES[london].type_first == ZONES[york].type_first) { exit 19i32; }
+
+    // London began 75 seconds behind Greenwich, as itself: LMT, and no daylight time.
+    int64:t = (ZONES[london].type_first =>! int64);
+    if (TYPES[t].offset_secs != -75i32 || TYPES[t].is_dst != 0u8) { exit 20i32; }
+    if (!(raw abbr_is(TYPES[t].abbr_offset, "LMT"))) { exit 21i32; }
+
+    // London: GMT and BST, from March's last Sunday at 01:00 to October's at 02:00.
+    int64:r = (ZONES[london].posix_rule =>! int64);
+    if (r < 0i64) { exit 22i32; }
+    if (POSIX_RULES[r].has_dst != 1u8) { exit 22i32; }
+    if (POSIX_RULES[r].std_offset_secs != 0i32) { exit 23i32; }
+    if (POSIX_RULES[r].dst_offset_secs != 3600i32) { exit 23i32; }
+    if (!(raw abbr_is(POSIX_RULES[r].std_abbr_offset, "GMT"))) { exit 24i32; }
+    if (!(raw abbr_is(POSIX_RULES[r].dst_abbr_offset, "BST"))) { exit 24i32; }
+    if (POSIX_RULES[r].start_month != 3u8 || POSIX_RULES[r].start_week != 5u8) { exit 25i32; }
+    if (POSIX_RULES[r].start_dow != 0u8 || POSIX_RULES[r].start_secs != 3600i32) { exit 25i32; }
+    if (POSIX_RULES[r].end_month != 10u8 || POSIX_RULES[r].end_week != 5u8) { exit 26i32; }
+    if (POSIX_RULES[r].end_dow != 0u8 || POSIX_RULES[r].end_secs != 7200i32) { exit 26i32; }
+
+    // New York: November's first Sunday, and west of Greenwich is below zero.
+    r = (ZONES[york].posix_rule =>! int64);
+    if (r < 0i64) { exit 27i32; }
+    if (POSIX_RULES[r].std_offset_secs != -18000i32) { exit 27i32; }
+    if (POSIX_RULES[r].dst_offset_secs != -14400i32) { exit 27i32; }
+    if (POSIX_RULES[r].end_month != 11u8 || POSIX_RULES[r].end_week != 1u8) { exit 28i32; }
+
+    // Kolkata keeps one time, half an hour off the hour; UTC never changed at all.
+    r = (ZONES[kolkata].posix_rule =>! int64);
+    if (r < 0i64) { exit 29i32; }
+    if (POSIX_RULES[r].has_dst != 0u8 || POSIX_RULES[r].std_offset_secs != 19800i32) { exit 29i32; }
+    if (ZONES[utc].trans_count != 0u16 || ZONES[utc].type_count != 1u16) { exit 30i32; }
+
+    // Lord Howe's summer is half an hour. Nuuk's begins an hour BEFORE a Sunday does.
+    r = (ZONES[howe].posix_rule =>! int64);
+    if (r < 0i64) { exit 31i32; }
+    if ((POSIX_RULES[r].dst_offset_secs - POSIX_RULES[r].std_offset_secs) != 1800i32) { exit 31i32; }
+    r = (ZONES[nuuk].posix_rule =>! int64);
+    if (r < 0i64) { exit 32i32; }
+    if (POSIX_RULES[r].start_secs != -3600i32) { exit 32i32; }
+
+    // The release says its own name: a year and a letter.
+    string:name = ntime_tzdb_version() ?! HeapOom;
+    fixed uint8[]:b = string_bytes(name);
+    if (b.len != 5i64) { exit 33i32; }
+    if (b[0i64] != 50u8 || b[1i64] != 48u8) { exit 33i32; }
+    if (b[4i64] < 97u8 || b[4i64] > 122u8) { exit 33i32; }
+    exit 0i32;
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (HeapBadRequest) { exit 91i32; },
+        (HeapOom)        { exit 92i32; },
+        (IntOverflow)    { exit 93i32; },
+        (DivByZero)      { exit 97i32; },
+        (DivOverflow)    { exit 98i32; },
+        (OutOfBounds)    { exit 94i32; },
+        (Unreachable)    { exit 95i32; },
+        (WildLeak)       { exit 96i32; },
+        (StackExhausted) { exit 106i32; },
+        (MachineFault)   { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (*)              { exit 99i32; }
+    }
+    exit 9i32;
+};

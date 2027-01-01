@@ -53,12 +53,13 @@
 # interop -- and `src/host/` since 0.3.0, the clocks --
 # and `src/fmt/` since 0.4.0, the layout type, and since 0.4.1 the printer,
 # and since 0.4.2 the parsers --
-# re-exported together as 123 public names [[sweep: lib_reexports=123]] (104
+# re-exported together as 124 public names [[sweep: lib_reexports=124]] (123
+# until cycle 0.5 added the zone release's name, 104
 # until cycle 0.4.2 added the parsers' nineteen, 91 until 0.4.1 added the printer's thirteen, 84
 # until cycle 0.4.0 added the layout type's seven, 81
 # until cycle 0.3.2 added the system zone's three),
-# so this IS evidence about behaviour, of the 176 units the runner reports at
-# compiler `374cc0bb` since cycles 0.4.3 and 0.4.4 (the round trip's two sweeps and
+# so this IS evidence about behaviour, of the 177 units the runner reports at
+# compiler `374cc0bb` since cycle 0.5 (the zone tables' unit), of the 176 at cycles 0.4.3 and 0.4.4 (the round trip's two sweeps and
 # a unit, and the standards' examples), of the 172 at cycle 0.4.2 (the parsers' three goldens, two units and a
 # probe added), of the 166 at cycle 0.4.1 (the printer's two goldens and two units), of the 162 it reported there at cycle 0.4.0 (the layout type's three units and five
 # probes added), of the 154 it reported at
@@ -243,11 +244,12 @@
 #
 # AND, SINCE CYCLE 0.0.3, IT IS ALSO EVIDENCE THAT THE RUNNER CAN FAIL. The
 # harness's first step is `harness/selfcheck.py` (`meta/specs/TESTING.md` V-14,
-# V-15): TWELVE of V-14's thirteen faults planted in scratch trees (eight of
+# V-15): ALL THIRTEEN of V-14's faults planted in scratch trees since cycle 0.5
+# (twelve from cycle 0.2.0a, eight of
 # nine from cycle 0.1.4b's case 9, a program whose managed memory disagrees
 # with its header, until cycle 0.2.0a's four -- two target pins, two site
-# counts, TM-209 and TM-210; seven of eight before) -- case 6 is
-# `PEND` until cycle 0.5 and prints as pending rather than passing -- each
+# counts, TM-209 and TM-210; seven of eight before; case 6, a generated table
+# edited by hand, was `PEND` until the generator came) -- each
 # requiring a RED run that names it AND a green control beside it; then one
 # planted violation per tree check -- more than one where a check has two
 # spellings or a branch no plant can express -- each with a clean control

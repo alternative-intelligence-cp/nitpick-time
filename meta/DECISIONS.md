@@ -10077,3 +10077,102 @@ C-9's note in `research/format-standards.md`); the others were not compared.
 *Alternatives declined:* **a file for each document**, as the cycle's plan had it — four structs or
 a fifth file for the one, and a row's own citation says more than a header. **More examples from
 secondary pages** — they would be somebody's examples of a standard.
+
+### TM-289 — the release is 2026f, in its one-file text form, committed, with each zone's own history before 1970
+
+**2027-01-01, cycle 0.5.** Settles which release TM-100 means, and what is read.
+
+**The decision.** *The tables are made from `tools/tzdata/tzdata.zi`, which the release's own
+Makefile makes, in its `rearguard` form, with `backzone` for the zones of `zone.tab`, and with
+Ubuntu's patch that lets a link name a link. The file is committed. `zic` compiles it into a directory of the generator's own. The machine's
+`/usr/share/zoneinfo` is not read.*
+
+**Why a committed text.** The tables are made again on every full run, on machines that have
+other releases installed. TZif files are what the plan names, and the generator still reads them,
+but they are 440 binary files and no review can read their diff. One text of 114 282 bytes can be
+read, and a newer release shows in it as the lines that changed.
+
+**Why `rearguard`.** Z-12's row has daylight time ahead of standard time. In the `main` form
+Ireland's is behind, and the footer would be one the generator refuses. Measured, at every change
+of every zone: no offset and no abbreviation differs between the two, and the daylight flag does
+for seven names.
+
+**Why `backzone`.** Without it, a zone that agrees with another since 1970 loses its own history
+before: Oslo has Berlin's war years. Measured: 110 names differ, all before 1970 alone. It is how
+Ubuntu builds its own, and what the size was measured from at cycle 0.0.5 (TM-135). Against it,
+IANA's word for that data: outside its scope, and often wrong; and that AlmaLinux takes the
+default. To change it is two words in a command, and a minor version.
+
+**Why the patch.** The release's Makefile, asked for both, links fifteen second names past the zone
+that came back: `Iceland` to Abidjan, `Arctic/Longyearbyen` to Berlin. A reader of these documents
+found it. With the patch every name reaches the zone it does in the release's `vanguard` form,
+which was compared.
+
+*Alternatives declined:* **the machine's tables**, as the size spike did: two machines would make
+two libraries. **A reader of the text form in Python, and no `zic`**: a second `zic` to keep right;
+the separate checker wrote one, to check this, and it agreed at 262 756 points. **Ubuntu's own
+text**: another of its patches gives seven old names tables of their own, `EST` among them, that
+the release has as links.
+
+### TM-290 — a zone's transitions are the shortest list that says what the release says
+
+**2027-01-01, cycle 0.5.** `ZONE_MODEL.md` Z-7 and Z-11. Amends TM-135's number.
+
+**The decision.** *The generator asks `zic` for every transition, and keeps those that are needed:
+none that goes to the type already in force, and none at the end that the zone's rule makes by
+itself. From its last transition on, a zone's rule is the whole answer. Where the rule does not
+agree with the last transition left, one more row says the type in force again, at the first
+second the rule gives it too. Then every transition `zic` listed, and the second before each, is
+asked of the short form.*
+
+**What it saves.** 18 673 transitions, where `zic` lists 26 617. The tables
+are 343 129 bytes, 335 KiB, read off the object with `nm -S`. The spike measured 489 310.
+
+**Why not the short form `zic` has.** At 2.39 it is wrong for three zones. America/Ojinaga's ends a
+week before its rule is right, so that week in 2022 is an hour off. Asia/Gaza's and Asia/Hebron's
+end in 2072, and the release lists them to 2086.
+
+**What it costs.** A time of today is past most zones' last transition, so cycle 0.6's lookup
+works out a year's two dates where it might have found a row. The benchmark at 0.8 weighs it. A
+table with every transition is one line of the generator.
+
+*Alternatives declined:* **every transition until 2037**: a second statement of what the rule says,
+in most of the rows, which ends in a year nobody chose. **Shortening by what `zic` says alone**,
+with no proof after: three zones are why.
+
+### TM-291 — one name is public, and the rows have a file of their own
+
+**2027-01-01, cycle 0.5.** Z-4, Z-6, Z-7, and S-17.
+
+**The decision.** *`src/zone/` holds `tzdb.npk` and `version.npk`, which the generator writes, and
+`rows.npk` and `zone.npk`, which it does not. The umbrella re-exports `ntime_tzdb_version` and
+nothing else of them.* The row types can stand in neither the generated file, where a comment on
+a field would be a string in a Python program, nor `zone.npk`, which will import the tables.
+
+The function answers a copy, `TZDB_VERSION.clone()` (TM-191), so it can fail `HeapOom`. The
+umbrella's bill does not move. And no table costs a program anything until the lookup imports them.
+
+*Alternatives declined:* **the version as a `pub fixed string` alone**: O-X10 and TM-191 have the
+hazard, and Z-6 asks for a function.
+
+### TM-292 — a generated file is compared on every run, and a generated table is data to the checks
+
+**2027-01-01, cycle 0.5.** `TESTING.md` §2; V-14's case 6; P-19's list is empty.
+
+**The decision.** *`check_tables_regenerate` runs the three generators on every full run and
+compares the five files byte for byte. `check_table_invariants` reads the zone tables' text, by a
+reader of its own, and holds what a lookup relies on. `check_constants_named` does not read a file
+the first check holds.*
+
+- **What only the first can see**: a wrong number that is in range. Of fifteen edits the separate
+  checker made, seven pass the second check, a transition a minute late among them, and none the
+  first.
+- **What the second is for**: the generator being wrong. It works out for itself what each zone's
+  rule gives at its last transition, and holds two names that share a transition or a type to
+  sharing them all. It cannot tell that an alias is of the wrong zone.
+- **Why the third steps back**: a zone's rule can begin 86 400 seconds after a midnight, and a name
+  can be twenty bytes long. Those are the release's numbers and not copies of a bound. A file is
+  passed over only while its generator is in the tree.
+
+**What neither sees**: an error of `zic`'s. Cycle 0.6's cross-oracle reads the same TZif files, so
+it will not either. What was done about it once is TM-289's second reader.

@@ -103,7 +103,22 @@ object and the binary do not move at all. Quote the object.
 
 ## The real generator (cycle 0.5)
 
-*(Filled by 0.5.2, from `tools/gen_tzdb.py`'s actual output.)*
+2027-01-01, compiler `374cc0bb`, tzdata 2026f, `tests/unit/zone_tables.npk`'s object, `llvm-nm -S`
+(TM-290):
+
+| symbol | bytes | = rows × width |
+|---|---|---|
+| `TRANSITIONS` | 298 768 | 18 673 × 16 |
+| `TYPES` | 15 248 | 1 906 × 8 |
+| `ZONES` | 16 744 | 598 × 28 |
+| `POSIX_RULES` | 3 008 | 94 × 32 |
+| `NAME_POOL` | 8 504 | |
+| `ABBR_POOL` | 857 | |
+| **total** | **343 129** | 335.1 KiB |
+
+146 181 bytes under the spike's 489 310. `zic` lists 26 617 transitions. The table has those that
+a zone's rule does not make by itself, and 92 rows more that say where a rule takes over. The rules are 94 where the spike had a row for each
+zone. The aliases were not in the spike: they are 158 rows and their names.
 
 ## The decision this feeds — ANSWERED
 
@@ -116,4 +131,5 @@ a build-time zone subset — is reached.
 **The margin is 22 690 bytes**, which is 512 000 − 489 310, and at 16 bytes a
 row that is **1 418 transitions** — about 4.4%. tzdata adds transitions every
 release. 0.5's regeneration check re-measures and `COMPAT.md` carries the
-number, so a bump that crosses the line is a red run rather than a discovery.
+number, so a bump that crosses the line is a red run rather than a discovery. *(Since cycle 0.5
+the margin is 168 871 bytes. No run measures it: a bump does, by hand, as above.)*

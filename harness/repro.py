@@ -20,7 +20,7 @@ means 0.5 inherits it instead of inventing it under deadline.
 run. That is this check with a generator invoked between the two builds, so the
 option exists now:
 
-    python3 harness/repro.py --between tools/gen_tzdb.py -- src/zone/tzdb.npk
+    python3 harness/repro.py --between python3 tools/gen_tzdb.py src/zone -- src/zone/tzdb.npk
 
 runs the generator between build A and build B and requires the emitted IR to be
 unchanged. A generator that is deterministic changes nothing; one that is not

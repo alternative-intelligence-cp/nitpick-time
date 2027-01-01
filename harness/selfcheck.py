@@ -58,6 +58,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 
 import arms as arms_mod
 import build as build_mod
@@ -498,9 +499,80 @@ def case_5_does_not_parse(root, man, base):
     return c
 
 
+# A DATABASE OF TWO ZONES AND A LINK, in the form `tools/gen_tzdb.py` reads, and the
+# tables the real generator makes of it (cycle 0.5). `A/One` has daylight time and a rule;
+# `B/Two` moved once and then kept one time; `C/Three` is another name for the first.
+_ZI = """# version 2000a
+# a scratch tree's, by selfcheck.py
+R r 1990 ma - Mar lastSu 1 1 S
+R r 1990 ma - O lastSu 2 0 -
+Z A/One 0:10 - LMT 1900
+1 r ON%sT
+Z B/Two -3:30 - TWO 1950
+-4 - TOO
+L A/One C/Three
+"""
+
+
+def _tools():
+    return os.path.join(os.path.dirname(HARNESS), "tools")
+
+
+def zone_tables():
+    """`[(rel, text)]`: the real generator, the small database and its tables."""
+    sys.path.insert(0, _tools())
+    try:
+        import gen_tzdb
+    finally:
+        sys.path.pop(0)
+    with tempfile.TemporaryDirectory() as d:
+        zi = os.path.join(d, "tzdata.zi")
+        _write(zi, _ZI)
+        made = gen_tzdb.emit(gen_tzdb.build(zi))
+    with open(os.path.join(_tools(), "gen_tzdb.py"), encoding="utf-8") as fh:
+        tool = fh.read()
+    return ([("tools/gen_tzdb.py", tool), ("tools/tzdata/tzdata.zi", _ZI)]
+            + [("src/zone/" + n, made[n]) for n in sorted(made)])
+
+
+def edited(files, rel, old, new):
+    """`files` with one text in one of them replaced, once. Nothing to replace is an
+    error of this file and not a plant."""
+    out = []
+    for r, text in files:
+        if r == rel:
+            if text.count(old) != 1:
+                raise AssertionError("%r is %d time(s) in %s" % (old, text.count(old), rel))
+            text = text.replace(old, new)
+        out.append((r, text))
+    return out
+
+
 def case_6_generator_off_by_one_line(root, man, base):
-    """PENDING until cycle 0.5, and it prints as pending rather than passing."""
-    return None
+    """Live since cycle 0.5, which wrote the generator; `PEND` until then."""
+    c = Case(6, "a generated table with one line edited by hand")
+    good = zone_tables()
+    unit = [("tests/unit/good_exit.npk",
+             "// expect-exit: 7\n" + TRIVIAL % {"mod": "good_exit", "code": "7"})]
+    suite = [("unit", "program", "tests/unit")]
+    ok = make_tree(os.path.join(base, "case6_good"), man, good + unit, suite)
+    st, out, _ = invoke(ok)
+    if st != 0:
+        c.problems.append("the tree with its tables as generated exited %d, so the red "
+                          "below is not the edit's.\n%s" % (st, _indent(out)))
+    # THE EDIT KEEPS EVERY INVARIANT: an offset one second out. Nothing but a fresh run
+    # of the generator can tell.
+    bad = make_tree(os.path.join(base, "case6_bad"), man,
+                    edited(good, "src/zone/tzdb.npk", "offset_secs: 600i32",
+                           "offset_secs: 601i32") + unit, suite)
+    st, out, v = invoke(bad)
+    c.red(st, out)
+    c.passes(v, "tests/unit/good_exit.npk")
+    c.says(out, "FAIL  check_tables_regenerate")
+    c.says(out, "src/zone/tzdb.npk:")
+    c.says(out, "committed:")
+    c.says(out, "offset_secs: 601i32")
+    return c
 
 
 def case_7_sweep_silently_skipped(root, man, base):
@@ -1945,6 +2017,108 @@ PLANTED = [
 ]
 
 
+# THE ZONE TABLES (cycle 0.5): each row breaks one thing a reader of the tables relies on,
+# in the tables of `_ZI`, beside the same tables as generated.
+_TZ = "src/zone/tzdb.npk"
+_ZONED = zone_tables()
+for _old, _new, _needle in (
+        # A SLICE OUT OF ORDER, AND TWO CHANGES IN ONE SECOND.
+        ("at_utc: 638323200i64", "at_utc: -2208989401i64", "`TRANSITIONS[1]`: b'A/One': out of order"),
+        ("at_utc: 638323200i64", "at_utc: -2208989400i64", "`TRANSITIONS[1]`: b'A/One': out of order"),
+        # A TYPE THE ZONE DOES NOT HAVE: the next zone's, and one before its own.
+        ("638323200i64, type_index: 2i32", "638323200i64, type_index: 3i32", "of a type the zone"),
+        ("638323200i64, type_index: 2i32", "638323200i64, type_index: -1i32", "of a type the zone"),
+        # SLICES THAT LEAVE THEIR TABLES.
+        ("trans_first: 2u32, trans_count: 1u16", "trans_first: 2u32, trans_count: 2u16", "`ZONES[1]`: b'B/Two' names rows that are not there"),
+        ("type_first: 3u32, type_count: 2u16", "type_first: 3u32, type_count: 3u16", "`ZONES[1]`: b'B/Two' names rows that are not there"),
+        ("type_first: 3u32, type_count: 2u16", "type_first: 3u32, type_count: 0u16", "`ZONES[1]`: b'B/Two' names rows that are not there"),
+        ("posix_rule: 1i32", "posix_rule: 2i32", "`ZONES[1]`: b'B/Two' names rows that are not there"),
+        ("posix_rule: 1i32", "posix_rule: -2i32", "`ZONES[1]`: b'B/Two' names rows that are not there"),
+        # THE RULE OF ANOTHER ZONE.
+        ("posix_rule: 1i32", "posix_rule: 0i32", "its last change leaves a type its rule does not give"),
+        # A RULE TAKEN UP WHILE IT SAYS THE OTHER THING: the last change, to daylight time,
+        # moved into the winter.
+        ("at_utc: 638323200i64", "at_utc: 628387200i64", "its last change leaves a type its rule does not give"),
+        # AN ALIAS WITH ITS ZONE'S CHANGES AND ANOTHER'S TYPES.
+        ("name_offset: 10u32, name_len: 7u16, trans_first: 0u32, trans_count: 2u16, type_first: 0u32, type_count: 3u16",
+         "name_offset: 10u32, name_len: 7u16, trans_first: 0u32, trans_count: 2u16, type_first: 1u32, type_count: 3u16",
+         "`ZONES[2]`: b'C/Three' shares a row of `TRANSITIONS`"),
+        # AND ONE WHOSE SLICE LIES INSIDE ANOTHER'S.
+        ("name_offset: 10u32, name_len: 7u16, trans_first: 0u32, trans_count: 2u16, type_first: 0u32, type_count: 3u16, posix_rule: 0i32",
+         "name_offset: 10u32, name_len: 7u16, trans_first: 0u32, trans_count: 0u16, type_first: 1u32, type_count: 1u16, posix_rule: -1i32",
+         "`ZONES[2]`: b'C/Three' shares a row of `TYPES`"),
+        ("101u8, 66u8, 47u8", "101u8, 300u8, 47u8", "`NAME_POOL` holds a number that is no byte"),
+        # NAMES OUT OF ORDER, WHICH A BINARY SEARCH CANNOT SEE: `B` made `D`; and a name
+        # that starts where the one before it has not ended.
+        ("101u8, 66u8, 47u8", "101u8, 68u8, 47u8", "`ZONES[2]`: b'C/Three' does not follow b'D/Two'"),
+        ("name_offset: 5u32, name_len: 5u16", "name_offset: 4u32, name_len: 6u16", "`ZONES[1]`: b'eB/Two' does not follow"),
+        ("name_offset: 10u32, name_len: 7u16", "name_offset: 10u32, name_len: 6u16", "`NAME_POOL[16]`: bytes that are no zone's name"),
+        # AN ABBREVIATION THAT STARTS INSIDE ANOTHER, ONE THAT NEVER ENDS, AND ONE THAT IS NONE.
+        ("is_dst: 1u8, abbr_offset: 4u16", "is_dst: 1u8, abbr_offset: 5u16", "`TYPES[2]`"),
+        ("87u8, 79u8,\n    0u8\n", "87u8, 79u8,\n    79u8\n", "the last abbreviation has no end"),
+        ("76u8, 77u8, 84u8, 0u8", "76u8, 32u8, 84u8, 0u8", "is no abbreviation"),
+        # AN OFFSET PAST 18 HOURS, AND A FLAG THAT IS NEITHER.
+        ("offset_secs: 600i32", "offset_secs: 64801i32", "`TYPES[0]`"),
+        ("offset_secs: 600i32, is_dst: 0u8", "offset_secs: 600i32, is_dst: 2u8", "`TYPES[0]`"),
+        # A RULE WHOSE DATES ARE NONE: a week of 6, a month of 0, one month for both ends.
+        ("start_week: 5u8", "start_week: 6u8", "`POSIX_RULES[0]`: a date that is none"),
+        ("start_month: 3u8", "start_month: 0u8", "`POSIX_RULES[0]`: a date that is none"),
+        ("end_month: 10u8", "end_month: 3u8", "`POSIX_RULES[0]`: a date that is none"),
+        ("end_week: 5u8, end_dow: 0u8", "end_week: 5u8, end_dow: 7u8", "`POSIX_RULES[0]`: a date that is none"),
+        # DAYLIGHT TIME BEHIND STANDARD TIME, AND A RULE THAT SAYS IT HAS NONE AND HAS.
+        ("std_offset_secs: 3600i32, dst_offset_secs: 7200i32", "std_offset_secs: 3600i32, dst_offset_secs: 3600i32", "not ahead of standard time"),
+        ("has_dst: 1u8", "has_dst: 0u8", "no daylight time, and its fields do not say so"),
+        # ROWS NO ZONE USES, AND A COUNT THAT IS NOT THE ROWS'.
+        ("trans_first: 2u32, trans_count: 1u16", "trans_first: 2u32, trans_count: 0u16", "`TRANSITIONS[2]`: no zone uses it"),
+        ("ZoneTransition[3]", "ZoneTransition[4]", "declares 4 row(s) and 3 read"),
+        ("pub fixed uint8[17]:NAME_POOL", "pub fixed uint8[17]:NAMES", "`NAME_POOL` is not there")):
+    PLANTED.append((checks_mod.check_table_invariants, edited(_ZONED, _TZ, _old, _new),
+                    _ZONED, _needle))
+PLANTED += [
+    # THE TABLES ARE NOT THERE, AND THE GENERATOR IS.
+    (checks_mod.check_table_invariants, [f for f in _ZONED if f[0] != _TZ], _ZONED,
+     "is in the tree and src/zone/tzdb.npk is not"),
+    # A HAND EDIT OF THE TABLES AND OF THE RELEASE'S NAME; AND THE SOURCE CHANGED WITH THE
+    # TABLES LEFT AS THEY WERE.
+    (checks_mod.check_tables_regenerate,
+     edited(_ZONED, _TZ, "offset_secs: 600i32", "offset_secs: 601i32"), _ZONED,
+     "generated:     ZoneType{ offset_secs: 600i32"),
+    (checks_mod.check_tables_regenerate,
+     edited(_ZONED, "src/zone/version.npk", '"2000a"', '"2000b"'), _ZONED,
+     "src/zone/version.npk:"),
+    (checks_mod.check_tables_regenerate,
+     edited(_ZONED, "tools/tzdata/tzdata.zi", "TWO 1950", "TWO 1951"), _ZONED,
+     "src/zone/tzdb.npk:"),
+    # A LINE ADDED AT THE END, WHICH A COMPARISON OF THE SHORTER'S LINES WOULD PASS.
+    (checks_mod.check_tables_regenerate,
+     edited(_ZONED, "src/zone/version.npk", '"2000a";\n', '"2000a";\n// more\n'), _ZONED,
+     "committed: // more"),
+    # THE TABLES WITHOUT THEIR GENERATOR, AND A GENERATED FILE NO ROW COMPARES.
+    (checks_mod.check_tables_regenerate,
+     [f for f in _ZONED if f[0] != "tools/gen_tzdb.py"], _ZONED,
+     "which writes it, is not in the tree"),
+    (checks_mod.check_tables_regenerate,
+     _ZONED + [("src/zone/more.npk", "// More tables, GENERATED by `tools/gen_more.py`.\nmod:more;\n")],
+     _ZONED + [("src/zone/more.npk", "// More tables, written by hand.\nmod:more;\n")],
+     "no row of `checks.GENERATED` compares it"),
+    # A SOURCE THE GENERATOR REFUSES, SO THERE IS NOTHING TO COMPARE: a zone whose rule is
+    # in the footer's other form, and a daylight time behind its standard time (Z-12).
+    (checks_mod.check_tables_regenerate,
+     edited(_ZONED, "tools/tzdata/tzdata.zi", "R r 1990 ma - Mar lastSu 1 1 S",
+            "R r 1990 ma - Mar 9 1 1 S"), _ZONED, "A/One: footer"),
+    (checks_mod.check_tables_regenerate,
+     edited(_ZONED, "tools/tzdata/tzdata.zi", "lastSu 1 1 S", "lastSu 1 -1 S"), _ZONED,
+     "daylight time is not ahead of standard time"),
+    # A GENERATED TABLE'S NUMBERS ARE DATA, AND ONLY WHILE ITS GENERATOR IS THERE: 20 is a
+    # bound's value and 86 400 an owned number, in a file that says so and has none.
+    (checks_mod.check_constants_named,
+     [f for f in edited(_ZONED, _TZ, "offset_secs: 600i32", "offset_secs: 86400i32")
+      if f[0] != "tools/gen_tzdb.py"],
+     edited(_ZONED, _TZ, "offset_secs: 600i32", "offset_secs: 86400i32"),
+     "spells the magic number 86400 as `86400i32`"),
+]
+
+
 # S-22'S ONE EXEMPTION, RE-DERIVED (TM-204, TM-137) -- which no `PLANTED` row
 # can express, because the exemption applies to this repository's tree and to
 # no scratch tree unless it is handed one. Each plant falsifies one part of the
@@ -2057,7 +2231,7 @@ def part_b_copier_exempt(rep, base):
 #                 twelfth and thirteenth (a code named once where it is
 #                 reported at two sites, and named at three where it is
 #                 reported at two -- the compiler's D-332, TM-210).
-#   PLANTED_CASES what is actually planted: case 6 is PEND until cycle 0.5.
+#   PLANTED_CASES what is actually planted: every one since cycle 0.5 wrote case 6's.
 #   TREE_PLANTS   `PLANTED`'s rows, plus THREE that no row can express:
 #                 `check_layering`'s node half (the fault is a file that is NOT
 #                 there); the whole-tree walk's nested-repository pruning
@@ -2071,7 +2245,7 @@ def part_b_copier_exempt(rep, base):
 #                 same way. Every one has a control beside it, which is why
 #                 the two numbers printed are equal.
 V14_CASES = 13
-PLANTED_CASES = 12
+PLANTED_CASES = 13
 TREE_PLANTS = (len(PLANTED) + 3 + len(VIEW_EXEMPT_PLANTS)
                + len(COPIER_EXEMPT_PLANTS))
 
@@ -2861,7 +3035,7 @@ def run(rep, root, steps):
     os.makedirs(base, exist_ok=True)
     npkc, npkrt = os.environ.get("NPKC"), os.environ.get("NPKRT")
 
-    rep.say("[1/%d] self-check -- %d of V-14's %d cases (case 6 is PEND), then "
+    rep.say("[1/%d] self-check -- %d of V-14's %d cases, then "
             "%d tree-check violations," % (steps, PLANTED_CASES, V14_CASES,
                                            TREE_PLANTS))
     rep.say("      then the S-6 arm generator against NITPICK-REACH-003 on %d "
@@ -2888,18 +3062,6 @@ def run(rep, root, steps):
                 case_4_golden_off_by_one_byte, case_5_does_not_parse,
                 case_6_generator_off_by_one_line, case_7_sweep_silently_skipped]
     for i, fn in enumerate(builders, 1):
-        if i == 6:
-            rep.pend(
-                "self-check case 6 (cycle 0.5)",
-                "a generator whose output differs from the committed table by "
-                "one line. `tools/gen_tzdb.py` does not exist and no table is "
-                "committed, so there is nothing to perturb. THE MECHANISM IS "
-                "ALREADY HERE AND ALREADY RED-TESTED: `repro.py --between` runs "
-                "a generator between two builds and requires the IR unchanged, "
-                "and cycle 0.0.2 §5.3 drove it red against a generator whose "
-                "rows came out of an unsorted `set`, with the sorted twin green "
-                "through the identical code path.")
-            continue
         c = fn(root, man, base)
         ok = _report_case(rep, c) and ok
     ok = _report_case(rep, case_8_failsafe_deleted(root, man, base, npkc)) and ok

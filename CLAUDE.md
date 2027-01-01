@@ -31,7 +31,10 @@ twelve for the named formats, `parse_with` and `parse_with_prefix` for a layout
 0.4.3, the round trip, and 0.4.4, the standards' examples, DONE (2027-01-01): cycle
 0.4's gate is live, two sweeps and a unit (TM-287), and 43 examples of RFC 3339, RFC
 5322, RFC 9110 and ISO 8601 read as their documents say (TM-288), 176 units; no library
-code moved. 0.4.5, the close, is next, and is management's.
+code moved. 0.4.5, the close, is management's. And cycle 0.5, the zone tables, is made on
+`team/time-0.5.0` while that one is read: 0.5.0 to 0.5.3 DONE (2027-01-01), the IANA release
+2026f compiled in, 440 zones and 158 aliases in 343 129 bytes, with `tools/gen_tzdb.py` and the
+last two tree checks (TM-289 … TM-292), 177 units; nothing looks a zone up before cycle 0.6.
 Since 2027-01-01 the cycle's steps are all made on one branch, `team/time-0.4.0`,
 and reviewed at its end; what waits for that review is `meta/roadmap/0.4/README.md`'s
 "For the last gate".)*.
@@ -226,8 +229,8 @@ descriptor an `OwnedFd` closed by its drop on every path — or `NotFound`,
 0.5's and 0.6's, so the lookup is the caller's, `zone_by_name` at 0.6, which
 refuses a rule string and the empty `TZ` as names no table holds; `host`
 imports nothing from `zone` and raises nothing, and still owes **11** arms,
-the umbrella **13** then, re-exporting 123 <!-- [[sweep: lib_reexports=123]] -->
-names since cycle 0.4.2's nineteen for the parsers, 104 since 0.4.1's thirteen for the printer, 91 since 0.4.0's seven for the layout type, 84 until then (TM-256). **Its tests make their own machine** (TM-255, `TESTING.md`
+the umbrella **13** then, re-exporting 124 <!-- [[sweep: lib_reexports=124]] -->
+names since cycle 0.5's one for the zone release, 123 since cycle 0.4.2's nineteen for the parsers, 104 since 0.4.1's thirteen for the printer, 91 since 0.4.0's seven for the layout type, 84 until then (TM-256). **Its tests make their own machine** (TM-255, `TESTING.md`
 V-1m): `tests/unit/system_zone_etc.npk` enters a user and a mount namespace of
 its own and mounts an empty `tmpfs` over `/etc`, by its own syscalls, and asks
 thirty machines in one run — none of the three, a dangling link, a regular
@@ -905,10 +908,10 @@ cycle 0.0 paid most for.**
 
 **What 0.0.3 added, and the first item is the one that matters.**
 `harness/selfcheck.py` runs **first** in every full invocation (`TESTING.md`
-V-15) and plants **twelve** of V-14's thirteen faults (eight of nine from cycle
-0.1.4b's case 9, TM-187, until cycle 0.2.0a's four, TM-209 and TM-210; seven
-of eight before it) — case 6 is `PEND` until 0.5
-and prints as pending — plus at least one violation per tree check, four
+V-15) and plants **all thirteen** of V-14's faults since cycle 0.5, whose generator is
+case 6's subject (twelve from cycle 0.2.0a's four, TM-209 and TM-210; eight of nine from cycle
+0.1.4b's case 9, TM-187; seven
+of eight before it) — plus at least one violation per tree check, four
 arm-bill specimens (three until cycle 0.2.0), and (since 0.0.6) the verdict mechanisms of TM-137 and
 TM-141 and the whole-tree walk's nested-repository pruning (TM-146). Each
 requires a red run that names it and a green control beside it, and the run
@@ -917,8 +920,8 @@ here; "eight faults" was printed on every run for three cycles and only the
 cycle Gate had it right — C3.)*
 Before it, three of the harness's checks had been commissioned by hand and that
 was three checks, not a runner. Then: the `parse`, `check`, `golden` and `sweep`
-stages; `--quick`; and nine live tree checks — **twenty-one today**
-<!-- [[sweep: family_live=21]] -->: plus
+stages; `--quick`; and nine live tree checks — **twenty-three today**
+<!-- [[sweep: family_live=23]] -->: plus
 `check_exemptions_live` (0.0.5, TM-137), `check_denominators` and
 `run_defect_corpus` (0.0.6, TM-141/TM-142), `check_expect_headers`, which
 existed all along and **was never in the count** — the row `TESTING.md` V-14c's
@@ -1217,14 +1220,14 @@ src/       the library, Nitpick only, layered per meta/specs/BUILD.md §6
   span/      Instant, Timestamp, the conversions, the Duration interop;
              Period at cycle 0.7 (it said "Duration interop and Period"
              until cycle 0.3.4, the documents audit's TA-8)
-  zone/      the GENERATED tz tables and the offset lookup
+  zone/      the GENERATED tz tables, since cycle 0.5, and the offset lookup from 0.6
   fmt/       formatting and parsing, and the typed layout
   host/      THE ONLY IMPURE MODULE — five functions, nothing else
 tests/     probe, conformance, unit, golden, rejection, fixtures, and since
            cycle 0.3.3 double -- the test host (HOST.md H-9 ... H-11)
 harness/   the Python build and test runner, until npkg can
 tools/     generators — the civil cross-oracle's corpus since cycle 0.1.4, the
-           tzdb tables at 0.5; everything they emit is committed
+           tzdb tables since 0.5; everything they emit is committed
 examples/  runnable demonstrations: cycle 1.0.3's -- nothing yet, and no
            harness stage (it said "built and run by the harness" until cycle
            0.3.3, the documents audit's TA-7)

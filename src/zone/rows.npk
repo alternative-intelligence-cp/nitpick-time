@@ -1,0 +1,45 @@
+// The row types of the zone tables (`meta/specs/ZONE_MODEL.md` Z-7 and Z-12), written by hand.
+// The tables themselves are `tzdb.npk`, which `tools/gen_tzdb.py` writes.
+//
+// NO ROW OWNS ANYTHING (`SAFETY.md` S-19b): a name is an offset into a pool and never a
+// `string`. No module of `src/` outside `src/zone/` reads a row, and the umbrella names none
+// of these types.
+mod:rows;
+
+// One change of a zone's clocks. From the second `at_utc` on, in Unix seconds, the type
+// `type_index` is in force. `type_index` counts from the zone's own first type. Two changes
+// in a row may name one type: the second is where the zone's rule starts to hold.
+pub struct:ZoneTransition = { int64:at_utc; int32:type_index; };
+
+// One kind of local time: the seconds its clock is AHEAD of UTC, whether it is daylight
+// time, and where its abbreviation starts in `ABBR_POOL`, which ends each with a zero byte.
+pub struct:ZoneType = { int32:offset_secs; uint8:is_dst; uint16:abbr_offset; };
+
+// One name. Its bytes are `name_len` of `NAME_POOL`; its changes `trans_count` rows of
+// `TRANSITIONS` and its types `type_count` rows of `TYPES`, each from its `_first`. The
+// first of its types is in force before its first change (Z-13). `posix_rule` is the row of
+// `POSIX_RULES` in force from its last change on, or always where it has no change (Z-11). It
+// is -1 where the release gives none, and then the last type stays; tzdata 2026f gives one to
+// every zone. A name that is another's alias has that one's rows.
+pub struct:ZoneEntry = {
+    uint32:name_offset; uint16:name_len;
+    uint32:trans_first; uint16:trans_count;
+    uint32:type_first;  uint16:type_count;
+    int32:posix_rule;
+};
+
+// What a zone does every year, from its last change on. Where `has_dst` is 0 the standard
+// offset holds always, and the `dst_` fields repeat it with every date field 0.
+//
+// A date is the `week`-th `dow` of `month`, a week of 5 being the LAST one, and Sunday 0.
+// `start_secs` and `end_secs` are seconds after that day's midnight, on the clock in force
+// BEFORE the change: standard time at the start, daylight time at the end. They can be
+// negative, or past the day's end: America/Nuuk's daylight time starts an hour before a
+// Sunday does, and Asia/Gaza's two hours into the second day after a Thursday.
+pub struct:PosixRule = {
+    int32:std_offset_secs;  int32:dst_offset_secs;
+    uint16:std_abbr_offset; uint16:dst_abbr_offset;
+    uint8:start_month;  uint8:start_week;  uint8:start_dow;  int32:start_secs;
+    uint8:end_month;    uint8:end_week;    uint8:end_dow;    int32:end_secs;
+    uint8:has_dst;
+};

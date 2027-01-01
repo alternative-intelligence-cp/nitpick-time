@@ -33,6 +33,7 @@ settled.
 
 ### 0.6.1 — extrapolation
 - [ ] the `PosixRule` applied past the last explicit transition (Z-11)
+  *(From cycle 0.5, TM-290: **at** the last transition and after it, and it is how most of today's times are answered. A zone's own first second under its rule is its last row's.)*
 - [ ] a test at a date past 2037 in a DST zone, against the cross-oracle — **this is the case that is silently wrong without the rule**
 - [ ] a zone with `posix_rule: -1` extrapolates as its last type, constantly, and the documentation says so
 - [ ] the rule's own week-of-month arithmetic (`Mm.w.d`) tested at `w == 5`, which means "last", not "fifth"
@@ -52,9 +53,9 @@ settled.
 - [ ] the worked cases from `ZONE_MODEL.md` §5 — `Europe/London` 2026-03-29 01:30 and 2026-10-25 01:30 — as named tests
 
 ### 0.6.4 — the sweeps — THE GATE
-- [ ] **the transition sweep**: every transition in the table, the second before and the second after, resolving to the offsets the table says (Z-21)
+- [ ] **the transition sweep**: every transition in the table, the second before and the second after, resolving to the offsets the table says (Z-21) *(and the rule's own changes to 2037 at least, which are no rows since cycle 0.5, TM-290)*
 - [ ] **the per-zone round trip**: for a representative zone set, every hour from 1970 to 2040, `zoned_compatible(civil_of(i, z), z) == i` except where ambiguous (Z-22)
-- [ ] **the cross-oracle**: `tools/gen_zone_oracle.py` emitting rows from Python's `zoneinfo` at the *same pinned release*, and agreement over every row (Z-23)
+- [ ] **the cross-oracle**: `tools/gen_zone_oracle.py` emitting rows from Python's `zoneinfo` at the *same pinned release*, and agreement over every row (Z-23) *(made from `tools/tzdata/tzdata.zi` by `zic -b fat`, as the tables are: the machine's own zone files can be another release, and another choice of history before 1970, TM-289)*
 - [ ] the three are separate: the sweep checks the table against itself, the round trip checks the lookup, and the oracle checks that the **generator** read the database correctly
 
 ## Gate

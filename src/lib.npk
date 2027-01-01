@@ -19,8 +19,9 @@
 // deliberate. Adding a line here is the moment a name becomes public and, by
 // TM-013, a thing a MAJOR version is needed to take away.
 //
-// IT WAS EMPTY UNTIL CYCLE 0.0.4 AND THAT WAS THE POINT; it re-exports 123
-// names now [[sweep: lib_reexports=123]], below -- 104 until cycle 0.4.2 added
+// IT WAS EMPTY UNTIL CYCLE 0.0.4 AND THAT WAS THE POINT; it re-exports 124
+// names now [[sweep: lib_reexports=124]], below -- 123 until cycle 0.5 added `zone`'s
+// release, 104 until cycle 0.4.2 added
 // `fmt`'s parsers, nineteen names, 91 until cycle 0.4.1 added
 // `fmt`'s printer, 84 until cycle 0.4.0 added its layout type's seven, 81 until cycle 0.3.2 added
 // `host`'s system zone, its function and its two types, 76 until cycle 0.3.0
@@ -329,6 +330,13 @@ pub use "./span/span.npk".duration_days;
 pub use "./span/span.npk".duration_weeks;
 pub use "./span/span.npk".timestamp_add;
 pub use "./span/span.npk".timestamp_since;
+
+// ===========================================================================
+// zone -- the release the zone tables were made from (cycle 0.5; `ZONE_MODEL.md` Z-6), as
+// IANA names it, so that a program can say what it believes. The tables are named by no line
+// here: cycle 0.6's lookup is how they are read. It fails `HeapOom` alone, so the bill does
+// not move: 14 here [[sweep: arms_lib=14]]. ONE NAME, a MAJOR version to take away (TM-013).
+pub use "./zone/zone.npk".ntime_tzdb_version;
 
 // ===========================================================================
 // fmt -- the layout type (cycle 0.4.0). A layout is a VALUE the checker sees

@@ -34,7 +34,7 @@ a run without `-B` writes the runner's own bytecode, as Python does.
 | `stages.py` | the marker grammar, and the `program`, refusal, `parse`, `golden` and `sweep` stages — and, since cycle 0.1.4b, the `heap:` and `cap:` markers: the runtime's own `NPK_HEAP_STATS` line held to a file's bounds, and the address-space belt with the floor program as its control (`TESTING.md` V-17) |
 | `checks.py` | the **tree checks** — `TESTING.md` §2's family, each one diffing the library against a document that describes it |
 | `arms.py` | `check_failsafe_arms`: the S-6 arm generator, and `NITPICK-REACH-003` as its oracle |
-| `repro.py` | B-4: two builds of one tree must be the same bytes. Also a command in its own right, with `--between` for `check_tables_regenerate` |
+| `repro.py` | B-4: two builds of one tree must be the same bytes. Also a command in its own right, with `--between` to run a generator between the two (`check_tables_regenerate` compares the files themselves, since cycle 0.5) |
 | `selfcheck.py` | **the only thing here that demonstrates the checks can fail.** V-14's thirteen cases, the tree checks on planted violations, the arm generator against the compiler, the verdict mechanisms, and — since cycle 0.1.5 — the reader against the compiler's lexer (part E), and since cycle 0.2.3a `check_constants_named`'s literal reader against its numeric scan |
 | `run.py` | the driver: stage order, per-unit verdict lines, the summary and its counts |
 
@@ -67,17 +67,21 @@ running unlisted since cycle 0.0.6)*:
   cycle 0.1.4b a program whose managed memory disagrees with its header, five
   ways beside one control (TM-187), and since cycle 0.2.0a a layout pin `opt`
   does not derive, a tree pinned consistently to another target (TM-209), and
-  a code named once for two sites and three times for two (TM-210). Case 6
-  (a generator differing by one line) is **pending until 0.5** and prints as
-  pending rather than passing.
-- **One hundred and forty-one planted violations across the tree checks since
-  cycle 0.4.2** (one hundred and thirty-five from cycle 0.4.1, one hundred and twenty-eight from cycle 0.4.0, one hundred and nineteen from cycle 0.3.3, one hundred and
+  a code named once for two sites and three times for two (TM-210). Case 6,
+  a generated table with one line edited by hand, was pending until cycle 0.5 wrote the
+  generator, and is planted since (TM-292).
+- **One hundred and eighty-two planted violations across the tree checks since
+  cycle 0.5** (one hundred and forty-one from cycle 0.4.2, one hundred and thirty-five from cycle 0.4.1, one hundred and twenty-eight from cycle 0.4.0, one hundred and nineteen from cycle 0.3.3, one hundred and
   sixteen from cycle 0.3.2, one hundred and
   twelve from cycle 0.3.1, one hundred and six after its first step,
   ninety-five from
   cycle 0.3.0, ninety-two from cycle 0.2.4a, eighty-two from cycle 0.2.3a,
   forty-four from cycle 0.1.5's second half, forty after its first half,
-  twenty-three before it; 0.4.2's six are `check_no_format_string`'s again — a parser's
+  twenty-three before it; 0.5's are `check_table_invariants`', one for each thing a reader
+  of the zone tables relies on, `check_tables_regenerate`'s, a hand edit, a line added at the end, a changed source,
+  tables without their generator, a generated file nothing compares, and a source the
+  generator refuses, and
+  `check_constants_named`'s one, a generated table with no generator (TM-292); 0.4.2's six are `check_no_format_string`'s again — a parser's
   text read by a function that takes a `Bytes`, that answers a layout, that is handed
   two texts, that builds, that sits outside `fmt`, or whose text may be written
   (TM-286); 0.4.1's seven are `check_emitters_allocate_nothing`'s — a
@@ -203,9 +207,9 @@ against the summary line rather than left to review.
   its `Timestamp` since 0.2.1, the conversions between a `Timestamp` and its
   civil reading since 0.2.2, and the `Duration` interop since 0.2.3 — and
   about `src/host/`'s clocks since 0.3.0, and `src/fmt/`'s layout type since
-  0.4.0, its printer since 0.4.1 and its parsers since 0.4.2; the other `src/` directory,
-  `src/zone/`, is
-  still a placeholder, so nothing here converts a time to a zone. *(It said that
+  0.4.0, its printer since 0.4.1 and its parsers since 0.4.2, and about `src/zone/`'s
+  tables since 0.5, in which nothing looks a zone up yet. *(It said that `src/zone/` is a
+  placeholder until cycle 0.5, that
   nothing reads a time out of a text until cycle 0.4.2, two placeholders until cycle 0.4.0, three until cycle 0.3.0,
   "a timestamp to a date" too until cycle 0.2.2, and four placeholders until
   cycle 0.2.0. This read "there is none yet; `src/` is
@@ -234,11 +238,11 @@ against the summary line rather than left to review.
   at the call, which `probe10d` asserts, and `bytes_view`'s answer is
   read-only — cycle 0.4.0a, TM-263 … TM-265 — so a green run says that much;
   a gate of this harness's own still says nothing of it.)*
-- **Not that the tree checks have anything to check.** Twenty-one
-  <!-- [[sweep: family_live=21]] --> are live and several report `0` over a
+- **Not that the tree checks have anything to check.** Twenty-three
+  <!-- [[sweep: family_live=23]] --> are live and several report `0` over a
   small denominator, which is the right answer and is why the denominator is
-  always printed (V-1b). Two <!-- [[sweep: family_pending=2]] --> print as
-  `PEND` with the cycle that turns them on. *(Fourteen were live from cycle
+  always printed (V-1b). None <!-- [[sweep: family_pending=0]] --> prints as
+  `PEND` since cycle 0.5; one that did would name the cycle that turns it on. *(Fourteen were live from cycle
   0.1.0 to 0.1.0b — `check_civil_literal` — and this said thirteen; thirteen
   was true again after 0.1.0c retired that check, TM-158; cycle 0.1.1's
   `check_literal_divisors`, TM-163, made fourteen; and cycle 0.2.3a's
@@ -666,6 +670,13 @@ cycle 0.4.2's. Parse over 197 files, `139 + 56 + 2`, four of them the data modul
 `tests/fixtures/fmt/`, each exempt by name from declaring an expectation. Library +
 repro + suite at **137** (**68 probe**, **52 unit**, **10 sweep**, **6 golden**, and the
 conformance member). `176 = 39 + 137`. A full invocation about 210 s.
+
+**At cycle 0.5, the same pin, 177 units**: the zone tables' unit, `zone_tables`, and
+the self-check's case 6, pending until then (TM-292), and no check is pending. The library's
+IR is **900 689 B**: `ntime_tzdb_version` and what it reaches. The tables are in no program
+until the lookup imports them. Parse over 201 files, `143 + 56 + 2`. Library + repro + suite at
+**138** (**68 probe**, **53 unit**, **10 sweep**, **6 golden**, and the conformance member).
+`177 = 39 + 138`, case 6 having been counted while it was pending. A full invocation about 215 s, 7 of them the three generators.
 
 The floor under all of it is still TM-117's: every root re-emits the prelude,
 so a `npkc` invocation on anything that compiles costs a fixed amount and the

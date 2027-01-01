@@ -25,7 +25,7 @@ names are added to `src/lib.npk`, and the day it does not, the surface changed
 incompatibly — a MAJOR version by TM-013, and better as a red run than as a
 discovery. *(It said the umbrella "re-exports nothing" until cycle 0.3.3 — the
 documents audit's TA-3: true when it was written, at cycle 0.0.1; the umbrella
-re-exports 123 names <!-- [[sweep: lib_reexports=123]] --> since cycle 0.4.2,
+re-exports 124 names <!-- [[sweep: lib_reexports=124]] --> since cycle 0.5,
 and the file's `failsafe` names their 14 arms <!-- [[sweep: arms_lib=14]] -->.)*
 
 **Measured at 0.0.1, pin `0dfddac`:** its emitted `.ll` is **845 282 bytes and

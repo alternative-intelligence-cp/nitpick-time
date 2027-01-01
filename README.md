@@ -67,6 +67,8 @@ answer on every machine.
 > refusing what its format has no spelling for. Since cycle 0.4.2 it reads the
 > same formats back, and by a layout: a text that is not in the format is
 > refused, and the caller is told at which byte and what was expected there.
+> Since cycle 0.4.3 every full run writes and reads back each date of a generated
+> list by every format, and since cycle 0.4.4 reads the standards' own examples.
 > Zones are still a placeholder, replaced by the cycle
 > [`meta/roadmap/ROADMAP.md`](meta/roadmap/ROADMAP.md) names. The specification
 > set is in [`meta/specs/`](meta/specs/) and the plan in
@@ -202,7 +204,7 @@ row is a later cycle" until cycle 0.3.3 — the documents audit's TA-2.)*
 | **spans** | the prelude's `Duration` for exact nanosecond spans, and `Period` for calendar spans, with the conversion rules stated |
 | **zones** | the compiled-in IANA database, offset lookup, DST transitions, and explicit answers for ambiguous and nonexistent local times |
 | **formatting** | RFC 3339, ISO 8601 (date, time, week date, ordinal date), RFC 5322, HTTP-date — as named functions, plus a **typed** layout for custom formats. There is no format-specifier language |
-| **parsing** | the same formats in reverse, and a typed layout in reverse: strict, with one lenient function that lists what it lets pass, and a failure that says at which byte and what was expected. The round trip is a fixed point *(its gate is the next step)* |
+| **parsing** | the same formats in reverse, and a typed layout in reverse: strict, with one lenient function that lists what it lets pass, and a failure that says at which byte and what was expected. The round trip is a fixed point: what is written reads back as what it was, checked over 1.1 million trips and 200 000 random layouts on every full run |
 | **host** | the one impure module: the realtime and boot clocks through `clock_gettime` and the monotonic one through the floor's `mono_now()` (`meta/specs/HOST.md` H-5), each clock's resolution through `clock_getres`, and the system-zone discovery a program has to ask for — and, in `tests/`, its double *(this row said "`clock_gettime` for the three clocks" until cycle 0.3.3 — the documents audit's TA-2)* |
 
 ---

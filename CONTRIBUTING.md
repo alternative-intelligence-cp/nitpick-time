@@ -9,7 +9,7 @@ the clocks, the purity boundary's instruments, the system zone, the adoption
 of compiler `7e91730` and the double — as cycle 0.2, instants and timestamps,
 is (2026-10-02), and cycle 0.1, the civil calendar (2026-09-26); cycle 0.4,
 formatting and parsing, is in progress, its three adoptions of newer
-compilers, the layout type, the printer and the parsers done.
+compilers, the layout type, the printer, the parsers and the round trip done.
 `src/core/` and `src/cal/` are real, `src/span/` holds `Instant` since cycle
 0.2.0, `Timestamp` since 0.2.1, the conversions between a `Timestamp` and its
 civil reading since 0.2.2, and the `Duration` interop since 0.2.3, and

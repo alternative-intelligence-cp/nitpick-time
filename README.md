@@ -25,7 +25,7 @@ answer on every machine.
 > the purity boundary's instruments, the system zone, the adoption of
 > compiler `7e91730` and the double. Cycles 0.4 to 0.7, formatting and parsing,
 > the zone tables, zoned time and calendar arithmetic, are built, each with its
-> gate, and wait for their close.** The compiler is `374cc0bb` since 2026-12-31.
+> gate, and wait for their close, and so do cycle 0.8's hardening and cycle 1.0's guide and examples.** The compiler is `374cc0bb` since 2026-12-31.
 > Before cycle 0.3, cycle 0.2, instants and timestamps, CLOSED on 2026-10-02
 > ([`meta/roadmap/done/0.2/`](meta/roadmap/done/0.2/README.md)), and cycle
 > 0.1, the civil calendar, on 2026-09-26 ([`meta/roadmap/done/0.1/`](meta/roadmap/done/0.1/README.md))
@@ -202,6 +202,9 @@ and not the bill.)*
 
 ## Using it
 
+**[The guide](docs/README.md) starts here**: a first program, which type to keep a time in, each format, the
+zones, and every function. [`examples/`](examples/README.md) has the programs it shows.
+
 There is no package to install yet: a program names this repository's `src/lib.npk` by its path
 from the program's own file. This one stands two directories below this repository's root, as
 `readme_program.npk`, the name its first line gives. It reads a time, and says what London's clocks
@@ -312,13 +315,13 @@ src/          # THE LIBRARY — Nitpick source only
   fmt/        #   formatting and parsing, and the typed layout
   host/       #   the only module that asks the machine anything
 tests/        # probe, conformance, unit, golden, rejection, fixtures, double
-examples/     # runnable demonstrations: cycle 1.0.3's -- nothing yet, and no harness stage
+examples/     # small programs to run and copy from, each one a member of the suite
 harness/      # the Python build and test runner, until `npkg` can build a library
 tools/        # generators — the civil cross-oracle's corpus since cycle 0.1.4, the tzdb
               # tables since cycle 0.5; everything they emit is committed
 meta/specs/   # the design authority
 meta/roadmap/ # the plan, in numbered cycles
-docs/         # user-facing documentation, written at 1.0
+docs/         # the guide, and every public name
 ```
 
 ## Specification

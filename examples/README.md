@@ -1,13 +1,42 @@
-# `examples/`
+# Examples
 
-Runnable demonstrations — cycle 1.0.3's, one per format and one of the
-DST-edge resolution modes ([`../meta/roadmap/1.0/README.md`](../meta/roadmap/1.0/README.md)) —
-each built **and run** by the harness once it has a stage for this directory,
-so a broken example is a red run. Nothing is here yet, and the harness has no
-such stage. The dogfood consumers — a `date`-equivalent CLI and a small
-scheduler — are cycle 0.7's and live in `nitpick-posix`, not here (TM-103).
+Small programs to read, run and copy from. Each is compiled and run by the library's tests, and what it
+prints is the `.txt` beside it. The [guide](../docs/README.md) explains them.
 
-*(Until cycle 0.3.3 this read "built and run by the harness" as a fact, which
-no stage made one — the documents audit's TA-7 — and "the dogfood consumers
-from cycle 0.7 live here too", which TM-103 settled the other way on
-2026-09-03 — the early ecosystem audit's E2-6, this repository's part.)*
+[Getting started](../docs/getting-started.md) says how to build one. `list.npk`, for instance, from the top
+of this repository:
+
+```sh
+npkc examples/list.npk -o build/list.ll
+```
+
+and then `llc` and `ld.lld` as there.
+
+| Program | What it shows |
+|---|---|
+| [`first.npk`](first.npk) | read a date, and print the date a month later |
+| [`arguments.npk`](arguments.npk) | dates from the command line, with a bad one reported |
+| **Dates** | |
+| [`calendar.npk`](calendar.npk) | the weekday, the week, the day of the year, the days between |
+| [`between.npk`](between.npk) | how long from one date to another |
+| [`months.npk`](months.npk) | adding months, and a list of monthly dates |
+| [`period_text.npk`](period_text.npk) | a span as text, such as `P1M` |
+| [`rounding.npk`](rounding.npk) | cutting and rounding |
+| [`list.npk`](list.npk) | a list of dates, sorted |
+| **Formats** | |
+| [`rfc3339.npk`](rfc3339.npk) | RFC 3339, for logs and JSON |
+| [`iso8601.npk`](iso8601.npk) | ISO 8601: a date, a time, both, a week date, a day of the year |
+| [`rfc5322.npk`](rfc5322.npk) | email |
+| [`http_date.npk`](http_date.npk) | HTTP |
+| [`unix_seconds.npk`](unix_seconds.npk) | seconds since 1970 |
+| [`layout.npk`](layout.npk) | a format of your own |
+| [`parse_errors.npk`](parse_errors.npk) | what a text that cannot be read says about itself |
+| **Zones** | |
+| [`zones.npk`](zones.npk) | one moment in three places |
+| [`clock_changes.npk`](clock_changes.npk) | a reading that came never, or twice |
+| [`tomorrow.npk`](tomorrow.npk) | the same time tomorrow, and 24 hours from now |
+| **The machine's clock**, with no `.txt`, since each run prints something else | |
+| [`live/now.npk`](live/now.npk) | what time it is |
+| [`live/stopwatch.npk`](live/stopwatch.npk) | how long something took |
+| [`live/timeout.npk`](live/timeout.npk) | trying until a time limit |
+| [`live/here.npk`](live/here.npk) | which zone this machine is in |

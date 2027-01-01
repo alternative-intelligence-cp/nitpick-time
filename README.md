@@ -74,8 +74,11 @@ answer on every machine.
 > offset at any moment, a moment's wall reading there, and a wall reading's moment, by four
 > functions whose names say what to do where the clocks showed that reading twice or never.
 > Every change the release lists agrees with Python's `zoneinfo` on every full run. A program
-> that imports `ntime` carries the tables, about 340 KB, whether or not it names a zone. What
-> is left before 1.0 is in [`meta/roadmap/ROADMAP.md`](meta/roadmap/ROADMAP.md). The specification
+> that imports `ntime` carries the tables, about 340 KB, whether or not it names a zone.
+> Since cycle 0.7 it does calendar arithmetic: a span of years, months, days and a time, added to
+> a date, a reading, or a reading in a zone, where a day is the same time tomorrow; how far it
+> is from one date to another; a reading cut or rounded to a unit; and a span written and read as
+> ISO 8601 has it. What is left before 1.0 is in [`meta/roadmap/ROADMAP.md`](meta/roadmap/ROADMAP.md). The specification
 > set is in [`meta/specs/`](meta/specs/) and the plan in
 > [`meta/roadmap/`](meta/roadmap/), written the way the compiler's are — specs
 > first, then a cycle map, then execution-grade subcycles, then code — against
@@ -103,7 +106,7 @@ answer on every machine.
 > `2e1cb4a`, which three later moves had left behind; and until cycle 0.4.0,
 > that the layout type was next and formats a placeholder; and until cycle 0.4.1,
 > that nothing formatted with a layout; and until cycle 0.4.2, that nothing
-> read a date back; until cycle 0.5, that zones were a placeholder; and until cycle 0.6, that nothing looked one up.)*
+> read a date back; until cycle 0.5, that zones were a placeholder; until cycle 0.6, that nothing looked one up; and until cycle 0.7, that there was no `Period`.)*
 
 ---
 
@@ -198,15 +201,15 @@ and not the bill.)*
 
 The **calendar** row exists since cycle 0.1, **instants** and the `Duration`
 half of **spans** since cycle 0.2, **host** since cycle 0.3, **formatting**
-since cycle 0.4.1, **parsing** since 0.4.2 and **zones** since 0.6; `Period` is a
-later cycle of [`meta/roadmap/ROADMAP.md`](meta/roadmap/ROADMAP.md). *(It said "every other
+since cycle 0.4.1, **parsing** since 0.4.2, **zones** since 0.6 and `Period`, the rest of
+**spans**, since 0.7. What is left is in [`meta/roadmap/ROADMAP.md`](meta/roadmap/ROADMAP.md). *(It said "every other
 row is a later cycle" until cycle 0.3.3 — the documents audit's TA-2.)*
 
 | Layer | Contents |
 |---|---|
 | **calendar** | `CivilDate`, `CivilTime`, `CivilDateTime`, `Weekday`, `Month`, leap years, ISO week dates, ordinal dates — proleptic Gregorian, exact, and exhaustively tested over the whole supported range |
 | **instants** | `Instant` (monotonic, no epoch) and `Timestamp` (absolute UTC, seconds and nanoseconds) |
-| **spans** | the prelude's `Duration` for exact nanosecond spans, and `Period` for calendar spans, with the conversion rules stated |
+| **spans** | the prelude's `Duration` for exact nanosecond spans, and `Period` for calendar spans: what adding one does is stated by example, on a date, a reading, and a reading in a zone; whole days, months or years between two dates; and cutting and rounding to a unit, a day at most |
 | **zones** | the compiled-in IANA database, offset lookup, DST transitions, and explicit answers for ambiguous and nonexistent local times |
 | **formatting** | RFC 3339, ISO 8601 (date, time, week date, ordinal date), RFC 5322, HTTP-date — as named functions, plus a **typed** layout for custom formats. There is no format-specifier language |
 | **parsing** | the same formats in reverse, and a typed layout in reverse: strict, with one lenient function that lists what it lets pass, and a failure that says at which byte and what was expected. The round trip is a fixed point: what is written reads back as what it was, checked over 1.1 million trips and 200 000 random layouts on every full run |
@@ -220,7 +223,7 @@ row is a later cycle" until cycle 0.3.3 — the documents audit's TA-2.)*
 src/          # THE LIBRARY — Nitpick source only
   core/       #   growable storage, byte building, the named limits
   cal/        #   the civil calendar and its algorithms
-  span/       #   Instant, Timestamp, the conversions, the Duration interop; Period at 0.7
+  span/       #   Instant, Timestamp, the conversions, the Duration interop, Period and rounding
   zone/       #   the GENERATED time-zone tables and the offset lookup
   fmt/        #   formatting and parsing, and the typed layout
   host/       #   the only module that asks the machine anything

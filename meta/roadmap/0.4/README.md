@@ -181,6 +181,12 @@ waits for a read.)*
     time and never names the offset.** What it writes may be read back as another wall
     reading of the same instant (F-6). Refusing such a layout is possible, and would also
     refuse one that is only ever printed.
+15. **The round trip's gate has no transition of a zone in it**, which `TESTING.md` V-5 asks
+    for: there is no zone before cycle 0.6, and it is left to that one (TM-287).
+16. **Where ISO 8601's examples come from** (TM-288): the Indian Standard that is its text, and
+    a NIST reprint of the 1988 edition, since ISO's own is sold.
+17. **0.4.3 and 0.4.4 are one commit**, and the last separate check of 0.4.2's wording was
+    before its last five sentences were changed.
 
 **Texts that wait for a read before the merge:** every commit of the branch to
 `meta/specs/` and to the root `README.md` after `220cba7`. Each step's record lists its own.

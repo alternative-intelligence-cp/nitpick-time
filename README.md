@@ -25,7 +25,7 @@ answer on every machine.
 > the purity boundary's instruments, the system zone, the adoption of
 > compiler `7e91730` and the double — and cycle 0.4, formatting and parsing,
 > is in progress: three adoptions of newer compilers are done, the last of
-> compiler `374cc0bb`, and so is the layout type, both on 2026-12-31**, as cycle
+> compiler `374cc0bb`, and so are the layout type and the printer**, as cycle
 > 0.2, instants and timestamps, CLOSED on 2026-10-02
 > ([`meta/roadmap/done/0.2/`](meta/roadmap/done/0.2/README.md)), and cycle
 > 0.1, the civil calendar, on 2026-09-26 ([`meta/roadmap/done/0.1/`](meta/roadmap/done/0.1/README.md))
@@ -59,8 +59,12 @@ answer on every machine.
 > clock-dependent function written against the seam the double plugs into
 > runs against the machine in a program and against readings a test sets.
 > Since cycle 0.4.0 `src/fmt/` holds the layout type: a date's written form as
-> a value built part by part in code, never read from a pattern string.
-> **Nothing formats or parses with one yet**: those are the next steps of this
+> a value built part by part in code, never read from a pattern string. Since
+> cycle 0.4.1 it writes dates and times: by a layout, or in RFC 3339, the ISO
+> 8601 date, time, week-date and ordinal-date forms, an email's date, an
+> HTTP date and Unix seconds, each into a buffer the caller hands it, and each
+> refusing what its format has no spelling for. **Nothing reads one back yet**:
+> the parsers are the next step of this
 > cycle. Zones are still a placeholder, replaced by the cycle
 > [`meta/roadmap/ROADMAP.md`](meta/roadmap/ROADMAP.md) names. The specification
 > set is in [`meta/specs/`](meta/specs/) and the plan in
@@ -88,7 +92,8 @@ answer on every machine.
 > cycle 0.3 was in progress, its first five subcycles done; and until cycle
 > 0.4.0a, that cycle 0.4 was next; and until 2026-12-31, that the pin was
 > `2e1cb4a`, which three later moves had left behind; and until cycle 0.4.0,
-> that the layout type was next and formats a placeholder.)*
+> that the layout type was next and formats a placeholder; and until cycle 0.4.1,
+> that nothing formatted with a layout.)*
 
 ---
 
@@ -182,9 +187,9 @@ and not the bill.)*
 ## What it will provide
 
 The **calendar** row exists since cycle 0.1, **instants** and the `Duration`
-half of **spans** since cycle 0.2, and **host** since cycle 0.3; `Period`,
-**zones**, **formatting** and **parsing** are later cycles of
-[`meta/roadmap/ROADMAP.md`](meta/roadmap/ROADMAP.md). *(It said "every other
+half of **spans** since cycle 0.2, **host** since cycle 0.3, and **formatting**
+since cycle 0.4.1; **parsing** is the next step, and `Period` and **zones** are
+later cycles of [`meta/roadmap/ROADMAP.md`](meta/roadmap/ROADMAP.md). *(It said "every other
 row is a later cycle" until cycle 0.3.3 — the documents audit's TA-2.)*
 
 | Layer | Contents |

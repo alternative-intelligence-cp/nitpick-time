@@ -15,7 +15,7 @@ done.
 civil reading since 0.2.2, and the `Duration` interop since 0.2.3, and
 `src/host/` the clocks since 0.3.0 and the system zone since 0.3.2, and
 `tests/double/` its double since 0.3.3, and `src/fmt/` the layout type since
-0.4.0, which nothing formats or parses with yet; the other `src/` directory,
+0.4.0 and the printer since 0.4.1, which nothing reads back yet; the other `src/` directory,
 `src/zone/`, holds one
 placeholder until the cycle `meta/roadmap/ROADMAP.md` names replaces it.
 `harness/run.py` is the runner, and it proves first, on every full run, that it

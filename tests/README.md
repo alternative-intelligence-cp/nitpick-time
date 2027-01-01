@@ -5,7 +5,7 @@
 | `probe/` | `program` | the language probes — cycle 0.0's first, and each later one added by the subcycle whose question it answers; **never deleted** |
 | `conformance/` | `compile`, `kind = "positive"` | the public API compiles in a program that only imports it — and that program links, RUNS and exits with the expected code (`../meta/specs/BUILD.md` B-4b, TM-114) |
 | `unit/` | `program` | behaviour, judged by exit code |
-| `unit/sweep/` | `sweep` | the exhaustive sweeps: the calendar's, since cycle 0.2.2 the `Timestamp` ↔ civil round trip, since cycle 0.4.3 the formats', and since cycle 0.6 the zones' |
+| `unit/sweep/` | `sweep` | the exhaustive sweeps: the calendar's, since cycle 0.2.2 the `Timestamp` ↔ civil round trip, since cycle 0.4.3 the formats', since cycle 0.6 the zones', and since cycle 0.7 the spans' |
 | `golden/` | `golden` | output, byte for byte: since cycle 0.3.3 the double's transcript, a fixed sequence's (TM-262), and from cycle 0.4 the formats |
 | `rejection/` | `check` | programs the compiler must refuse, with exactly the expected codes |
 | `double/` | *(none — imported)* | the test host, since cycle 0.3.3: `HostReadings`, `HOST.md` H-1's five readings as the seam a clock-dependent function takes, the machine's `host` behind it and `FakeHost` beside it (`../meta/specs/HOST.md` H-9 … H-11, TM-261) — imported by its three tests, and named in `harness/run.py`'s `EXPECT_EXEMPT` at `none` |

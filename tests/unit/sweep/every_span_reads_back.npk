@@ -1,0 +1,140 @@
+// expect-exit: 0
+// sweep-count: 250625
+//
+// A SPAN WRITTEN AND READ BACK IS THE SPAN (cycle 0.7; `FORMAT_MODEL.md` §7's round trip, for
+// `period_to_iso` and `period_parse_iso`). Every mix of fifteen values of each part -- nothing,
+// one, the number that is a whole one of the part above and its neighbours, and both ends of
+// the part -- and 200 000 spans from anywhere. And what is written is ISO 8601's shape, asked of
+// its bytes: it begins with `P`, or with `-P` where no part is above zero and one is below; it
+// has no other minus then, and one for each part below zero otherwise.
+//
+// THE COUNT IS THE EVIDENCE (V-16): N is the spans.
+//
+// EXIT CODES, clear of every arm code (V-1j): 9 nothing was asked; 20 a text was refused; 21 it
+// is another span; 22 it begins otherwise; 23 it has another number of minuses; 24 it is longer
+// than a text may be; 50, 51 and 52 the `swept` line could not be built, could not be written,
+// or was written short.
+mod:every_span_reads_back;
+
+use "../../../src/lib.npk".*;
+
+fixed int32:LEAST = -2147483647i32 - 1i32;
+
+func:held = int32(Period:p, Bytes->:sink) never fails {
+    drop bytes_clear(sink);
+    drop period_to_iso(p, sink);
+    fixed uint8[]:t = raw bytes_view(sink);
+    if (t.len > NTIME_PARSE_MAX) { pass 24i32; }
+    ParseError:why = ParseError{ at: 0i64, expected: ParseExpect.Value };
+    Result<Period>:r = period_parse_iso(t, @why);
+    if (r.is_error) { pass 20i32; }
+    if (!(r.value.eq(p) ?| false)) { pass 21i32; }
+    int64:below = 0i64;
+    if (p.years < 0i32) { below = below + 1i64; }
+    if (p.months < 0i32) { below = below + 1i64; }
+    if (p.days < 0i32) { below = below + 1i64; }
+    // The time's minus is at each of its parts that is not zero.
+    if (p.ns / 3600000000000i64 < 0i64) { below = below + 1i64; }
+    if ((p.ns / 60000000000i64) % 60i64 < 0i64) { below = below + 1i64; }
+    if (p.ns % 60000000000i64 < 0i64) { below = below + 1i64; }
+    bool:above = p.years > 0i32 || p.months > 0i32 || p.days > 0i32 || p.ns > 0i64;
+    bool:one = below > 0i64 && !above;
+    int64:minuses = 0i64;
+    for (int64:i in 0i64...t.len) { if (t[i] == 45u8) { minuses = minuses + 1i64; } }
+    if (one) {
+        if (t[0] != 45u8 || t[1] != 80u8) { pass 22i32; }
+        if (minuses != 1i64) { pass 23i32; }
+        pass 0i32;
+    }
+    if (t[0] != 80u8) { pass 22i32; }
+    if (minuses != below) { pass 23i32; }
+    pass 0i32;
+};
+
+// Thirty bits of a congruential generator, the high fifteen of two steps: its low bits go round
+// in short circles.
+func:draw = int64(int64->:x) never fails {
+    <-x = ((<-x * 1103515245i64) + 12345i64) % 2147483648i64;
+    int64:high = <-x / 65536i64;
+    <-x = ((<-x * 1103515245i64) + 12345i64) % 2147483648i64;
+    pass (high * 32768i64) + (<-x / 65536i64);
+};
+
+func:main = int32(cstring[]:argv) {
+    int64:count = 0i64;
+    Bytes:sink = raw bytes_init(128i64);
+    int32[15]:small = [0i32, 1i32, -1i32, 6i32, 7i32, -7i32, 11i32, 12i32, -12i32, 13i32, 30i32,
+                       366i32, 2147483647i32, LEAST, -2147483647i32];
+    int64[15]:time = [0i64, 1i64, -1i64, 999999999i64, -1000000000i64, 1000i64, 59999999999i64,
+                      60000000000i64, -61000000000i64, 3600000000000i64, -3600000000001i64,
+                      86400000000000i64, -90061001001001i64, NTIME_DURATION_NS_MAX,
+                      NTIME_DURATION_NS_MIN];
+    for (int64:y in 0i64...15i64) {
+        for (int64:m in 0i64...15i64) {
+            for (int64:d in 0i64...15i64) {
+                for (int64:n in 0i64...15i64) {
+                    int32:bad = raw held(Period{ years: small[y], months: small[m],
+                                                 days: small[d], ns: time[n] }, @sink);
+                    if (bad != 0i32) { exit bad; }
+                    count = count + 1i64;
+                }
+            }
+        }
+    }
+    int64:x = 7i64;
+    for (int64:i in 0i64...200000i64) {
+        int64:a = (raw draw(@x) * 4i64) + (raw draw(@x) % 4i64);
+        int64:b = (raw draw(@x) * 4i64) + (raw draw(@x) % 4i64);
+        int64:c = (raw draw(@x) * 4i64) + (raw draw(@x) % 4i64);
+        int64:ns = (raw draw(@x) * 8589934592i64) + (raw draw(@x) * 8i64) + (raw draw(@x) % 8i64);
+        if (raw draw(@x) % 2i64 == 0i64) { ns = 0i64 - ns; }
+        Period:p = Period{ years: (a - 2147483648i64) =>! int32, months: (b - 2147483648i64) =>! int32,
+                           days: (c - 2147483648i64) =>! int32, ns: ns };
+        // One in four has no years or months, and one in four only a time.
+        if (i % 4i64 == 1i64) { p.years = 0i32; p.months = 0i32; }
+        if (i % 4i64 == 2i64) { p.days = 0i32; p.months = 0i32; p.years = 0i32; }
+        int32:bad = raw held(p, @sink);
+        if (bad != 0i32) { exit bad; }
+        count = count + 1i64;
+    }
+    if (count == 0i64) { exit 9i32; }
+    int32:said = raw say_swept(count);
+    if (said != 0i32) { exit said; }
+    exit 0i32;
+};
+
+// `swept <count>` and a newline, on stdout, exactly once: `every_day_number.npk`'s helper.
+func:say_swept = int32(int64:count) never fails {
+    string:digits = int_to_string(count);
+    string:head = string_concat("swept ", digits);
+    string:line = string_concat(head, "\n");
+    Result<cstring>:c = to_cstring(line);
+    if (c.is_error) { pass 50i32; }
+    cstring:s = move(c.value);         // a `cstring` is move-only (TM-208)
+    Result<int64>:w = sys(1i64, 1i64, s.ptr, s.len);
+    if (w.is_error) { pass 51i32; }
+    if (w.value != s.len) { pass 52i32; }
+    pass 0i32;
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)     { exit 87i32; },
+        (ETimeZone)      { exit 85i32; },
+        (ETimeParse)     { exit 86i32; },
+        (HeapBadRequest) { exit 91i32; },
+        (HeapOom)        { exit 92i32; },
+        (IntOverflow)    { exit 93i32; },
+        (DivByZero)      { exit 97i32; },
+        (DivOverflow)    { exit 98i32; },
+        (OutOfBounds)    { exit 94i32; },
+        (Unreachable)    { exit 95i32; },
+        (WildLeak)       { exit 96i32; },
+        (LimitViolated)  { exit 109i32; },
+        (StackExhausted) { exit 106i32; },
+        (MachineFault)   { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (*)              { exit 99i32; }
+    }
+    exit 9i32;
+};

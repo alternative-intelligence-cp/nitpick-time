@@ -1,0 +1,37 @@
+// expect-error: NITPICK-TYPE-007
+//
+// THERE IS NO NEAREST MONTH (N-19, TM-301). Months are not all one length, so nothing says where
+// one turns, and the units a reading is rounded to are `TimeUnit`'s, which stop at a day. A
+// month is a `DateUnit`, which `date_until` counts in. `tests/unit/rounding.npk` is the control.
+mod:probe26c_round_to_month_refused;
+
+use "../../src/lib.npk".*;
+
+func:main = int32(cstring[]:_~argv) {
+    CivilDate:d = civil_date(2026i64, 9i64, 3i64) ?! ETimeValue;
+    CivilTime:t = civil_time(12i64, 0i64, 0i64, 0i64) ?! ETimeValue;
+    CivilDateTime:c = civil_round_to(CivilDateTime{ date: d, time: t }, DateUnit.Months) ?! ETimeValue;
+    exit (c.date.day => int32);
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)        { exit 87i32; },
+        (ETimeParse)        { exit 86i32; },
+        (ETimeZone)         { exit 85i32; },
+        (HeapBadRequest)    { exit 91i32; },
+        (HeapOom)           { exit 92i32; },
+        (IntOverflow)       { exit 93i32; },
+        (OutOfBounds)       { exit 94i32; },
+        (Unreachable)       { exit 95i32; },
+        (WildLeak)          { exit 96i32; },
+        (DivByZero)         { exit 97i32; },
+        (DivOverflow)       { exit 98i32; },
+        (StackExhausted)    { exit 106i32; },
+        (MachineFault)      { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (LimitViolated)     { exit 109i32; },
+        (*)                 { exit 99i32; }
+    }
+    exit 9i32;
+};

@@ -72,8 +72,8 @@ lld-flags     = ["-static"]
 # disagrees with the files under its path is worse than an empty one, because
 # it fails for a reason that is not the library's. `tests/probe/` holds 30
 # positive probes [[sweep: probe_exit=30]] (29 until cycle 0.3.2, 28 until
-# cycle 0.2.4b) and 40 that
-# MUST NOT COMPILE [[sweep: probe_error=40]] (38 until cycle 0.6 added `probe25` and `probe25b`, 37 until cycle 0.4.2 added `probe24`, 32 until cycle 0.4.0's layout type
+# cycle 0.2.4b) and 43 that
+# MUST NOT COMPILE [[sweep: probe_error=43]] (40 until cycle 0.7 added `probe26`, `probe26b` and `probe26c`, 38 until cycle 0.6 added `probe25` and `probe25b`, 37 until cycle 0.4.2 added `probe24`, 32 until cycle 0.4.0's layout type
 # added five, 31 until cycle 0.4.0b's step 4 added
 # `probe03b`, 29 until cycle 0.4.0a, 23 until
 # cycle 0.2.1, 21 until 0.2.0), and the
@@ -89,8 +89,8 @@ lld-flags     = ["-static"]
 # and again through `opt -O2`, the same exit required both times (B-3).
 #
 # NOT `recursive`, and the omission is the point: a plain glob is
-# `tests/probe/*.npk`, which is exactly the 70 probe programs
-# [[sweep: probe_dir=70]] (68 until cycle 0.6 added `probe25` and `probe25b`, 67 until cycle 0.4.2 added `probe24`, 62 until cycle 0.4.0 added `probe23` and `probe23b` to
+# `tests/probe/*.npk`, which is exactly the 73 probe programs
+# [[sweep: probe_dir=73]] (70 until cycle 0.7 added `probe26`, `probe26b` and `probe26c`, 68 until cycle 0.6 added `probe25` and `probe25b`, 67 until cycle 0.4.2 added `probe24`, 62 until cycle 0.4.0 added `probe23` and `probe23b` to
 # `probe23e`, 61 until cycle 0.4.0b's step 4 added `probe03b`, 59 until cycle 0.4.0a, 58 until cycle 0.3.2, 57
 # until cycle 0.2.4b) and
 # EXCLUDES the two
@@ -142,7 +142,8 @@ path  = "tests/probe"
 #   `parse`   HAS NO ENTRY BY DESIGN, not by omission (TM-123). It is a
 #             WHOLE-TREE stage: `BUILD.md` §3's Directory column for it reads
 #             "every `.npk` in the tree", and that is where its value is — of
-#             the 210 files here [[sweep: npk_total=210]] (201 until cycle 0.6
+#             the 221 files here [[sweep: npk_total=221]] (210 until cycle 0.7
+#             added three units, five sweeps and three probes; 201 until cycle 0.6
 #             added three units, three sweeps, two probes and a corpus; 197 until cycle 0.5
 #             added three files of `src/zone/` and a unit; 189 until cycles 0.4.3
 #             and 0.4.4 added the round trip's three tests, the standards' one and
@@ -155,7 +156,7 @@ path  = "tests/probe"
 #             0.4.0a's two probes, 159 until cycle
 #             0.3.3's double and its three tests, 152, 151 and 150
 #             until cycle 0.3.2's three steps, 149 until 0.3.0, 147 until 0.2.4b), 42 are put in front of the compiler
-#             by nothing else (cycle 0.6: 210 - 12 - 146 - 3 - 1 - 1 - 4 - 1 = 42; cycle 0.5: 201 - 10 - 138 - 3 - 1 - 1 - 4 - 2 = 42; cycle 0.4.4: 197 - 8 - 137 - 3 - 1 - 1 - 4 = 43; cycle 0.4.2: 189 - 8 - 133 - 3 - 1 - 1 = 43; cycle 0.4.1: 183 - 8 - 127 - 3 - 1 - 1 = 43; cycle 0.4.0: 179 - 8 - 123 - 3 - 1 - 1 = 43, one
+#             by nothing else (cycle 0.7: 221 - 12 - 157 - 3 - 1 - 1 - 4 - 1 = 42; cycle 0.6: 210 - 12 - 146 - 3 - 1 - 1 - 4 - 1 = 42; cycle 0.5: 201 - 10 - 138 - 3 - 1 - 1 - 4 - 2 = 42; cycle 0.4.4: 197 - 8 - 137 - 3 - 1 - 1 - 4 = 43; cycle 0.4.2: 189 - 8 - 133 - 3 - 1 - 1 = 43; cycle 0.4.1: 183 - 8 - 127 - 3 - 1 - 1 = 43; cycle 0.4.0: 179 - 8 - 123 - 3 - 1 - 1 = 43, one
 #             fewer since the library build reaches `src/fmt/fmt.npk`; cycle 0.4.0b, step 6b, 2026-12-17, from step 7's parse
 #             stage by `harness/run.py`'s formula: 171 - 7 - 115 - 3 - 1 - 1 = 44; 40 until
 #             cycle 0.4.0b's steps 4 and 4b wrote four crossed defect rows; 41 until cycle 0.3.0, when the library build

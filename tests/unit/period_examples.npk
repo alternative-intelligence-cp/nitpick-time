@@ -1,0 +1,292 @@
+// expect-exit: 0
+//
+// WHAT ADDING A SPAN DOES, EXAMPLE BY EXAMPLE (cycle 0.7; `SPAN_MODEL.md` §2 and §3). Every row
+// of that section's tables is one line here, its surprises too: N-10's and N-12's are asserted
+// as they are, so that a change that "fixes" one is a red run.
+//
+// EXIT CODES, clear of every arm code (V-1j): 10 to 14 N-9's table; 15 to 17 N-10's two sums;
+// 18 and 19 N-12's pair; 20 and 21 the order of the steps; 22 to 24 N-11's days; 25 to 29 the
+// calendar's ends; 30 a date handed a time; 31 to 38 a reading's time and what it carries;
+// 40 to 44 `period_neg` and its refusals; 45 to 49 `period_normalise`; 50 to 54 N-13's table;
+// 55 to 59 N-14's choice; 60 and 61 a span with no days, which asks none; 62 a reading's fraction;
+// 63 to 66 a zone's reading past the calendar's end; 67 and 68 N-15's two.
+mod:period_examples;
+
+use "../../src/lib.npk".*;
+
+fixed int32:LEAST = -2147483647i32 - 1i32;
+
+func:day = CivilDate(int64:y, int64:m, int64:d) never fails {
+    pass civil_date(y, m, d) ?| #unreachable();
+};
+
+func:span = Period(int32:y, int32:m, int32:d, int64:ns) never fails {
+    pass Period{ years: y, months: m, days: d, ns: ns };
+};
+
+func:lands = bool(CivilDate:from, Period:p, CivilDate:to) never fails {
+    Result<CivilDate>:r = date_add(from, p);
+    if (r.is_error) { pass false; }
+    pass (r.value.eq(to) ?| false);
+};
+
+func:refused = bool(CivilDate:from, Period:p) never fails {
+    Result<CivilDate>:r = date_add(from, p);
+    if (!r.is_error) { pass false; }
+    pass (r.err == ETimeValue);
+};
+
+func:clock = CivilDateTime(CivilDate:d, int64:h, int64:mi, int64:s, int64:n) never fails {
+    pass CivilDateTime{ date: d, time: civil_time(h, mi, s, n) ?| #unreachable() };
+};
+
+func:reads = bool(CivilDateTime:from, Period:p, CivilDateTime:to) never fails {
+    Result<CivilDateTime>:r = civil_add(from, p);
+    if (r.is_error) { pass false; }
+    CivilDateTime:c = r.value;
+    pass ((c.date.eq(to.date) ?| false) && (c.time.eq(to.time) ?| false));
+};
+
+func:stops = bool(CivilDateTime:from, Period:p) never fails {
+    Result<CivilDateTime>:r = civil_add(from, p);
+    if (!r.is_error) { pass false; }
+    pass (r.err == ETimeValue);
+};
+
+func:no_opposite = bool(Period:p) never fails {
+    Result<Period>:r = period_neg(p);
+    if (!r.is_error) { pass false; }
+    pass (r.err == ETimeValue);
+};
+
+func:normal = bool(Period:p, Period:to) never fails {
+    Result<Period>:r = period_normalise(p);
+    if (r.is_error) { pass false; }
+    pass (r.value.eq(to) ?| false);
+};
+
+// Does the answer read this, so many seconds after where it started?
+func:ends = bool(Result<ZonedDateTime>:r, ZonedDateTime:from, CivilDateTime:to, int64:secs)
+        never fails {
+    if (r.is_error) { pass false; }
+    ZonedDateTime:z = r.value;
+    if (!(z.civil.date.eq(to.date) ?| false) || !(z.civil.time.eq(to.time) ?| false)) { pass false; }
+    if (z.timestamp.nanos != (to.time.nanos)) { pass false; }
+    pass (z.timestamp.secs - from.timestamp.secs == secs);
+};
+
+func:leaves = bool(Result<ZonedDateTime>:r) never fails {
+    if (!r.is_error) { pass false; }
+    pass (r.err == ETimeValue);
+};
+
+func:main = int32(cstring[]:argv) {
+    Period:month = raw span(0i32, 1i32, 0i32, 0i64);
+    Period:month_back = raw span(0i32, -1i32, 0i32, 0i64);
+    Period:a_day = raw span(0i32, 0i32, 1i32, 0i64);
+
+    // N-9: the day is the month's last where the month has no such day.
+    if (!(raw lands(raw day(2026, 1, 31), month, raw day(2026, 2, 28)))) { exit 10i32; }
+    if (!(raw lands(raw day(2024, 1, 31), month, raw day(2024, 2, 29)))) { exit 11i32; }
+    if (!(raw lands(raw day(2026, 1, 31), raw span(0i32, 2i32, 0i32, 0i64),
+                    raw day(2026, 3, 31)))) { exit 12i32; }
+    if (!(raw lands(raw day(2024, 2, 29), raw span(1i32, 0i32, 0i32, 0i64),
+                    raw day(2025, 2, 28)))) { exit 13i32; }
+    if (!(raw lands(raw day(2026, 3, 31), month_back, raw day(2026, 2, 28)))) { exit 14i32; }
+
+    // N-10: a month and a month is not two months, and both are right.
+    CivilDate:once = date_add(raw day(2026, 1, 31), month) ?| #unreachable();
+    CivilDate:twice = date_add(once, month) ?| #unreachable();
+    if (!(raw lands(once, month, raw day(2026, 3, 28)))) { exit 15i32; }
+    if (raw lands(raw day(2026, 1, 31), raw span(0i32, 2i32, 0i32, 0i64), twice)) { exit 16i32; }
+    // And a year and a month goes by way of 28 February, where thirteen months does not.
+    if (!(raw lands(raw day(2024, 2, 29), raw span(1i32, 1i32, 0i32, 0i64),
+                    raw day(2025, 3, 28)))) { exit 17i32; }
+    if (!(raw lands(raw day(2024, 2, 29), raw span(0i32, 13i32, 0i32, 0i64),
+                    raw day(2025, 3, 29)))) { exit 17i32; }
+
+    // N-12: taking a month away again does not come back.
+    if (!(raw lands(once, month_back, raw day(2026, 1, 28)))) { exit 18i32; }
+    if (!(raw lands(raw day(2026, 1, 28), month, raw day(2026, 2, 28)))) { exit 19i32; }
+
+    // N-8: the months, then the days. The other way about, 1 March less a day and a month on
+    // would be 28 March, and 31 January with a day and a month on would be 1 March too.
+    if (!(raw lands(raw day(2026, 3, 1), raw span(0i32, 1i32, -1i32, 0i64),
+                    raw day(2026, 3, 31)))) { exit 20i32; }
+    if (!(raw lands(raw day(2026, 1, 31), raw span(0i32, 1i32, 1i32, 0i64),
+                    raw day(2026, 3, 1)))) { exit 21i32; }
+
+    // N-11: days are counted.
+    if (!(raw lands(raw day(2026, 2, 28), a_day, raw day(2026, 3, 1)))) { exit 22i32; }
+    if (!(raw lands(raw day(2024, 2, 28), a_day, raw day(2024, 2, 29)))) { exit 23i32; }
+    if (!(raw lands(raw day(-9999, 1, 1), raw span(0i32, 0i32, 7304483i32, 0i64),
+                    raw day(9999, 12, 31)))) { exit 24i32; }
+
+    // The calendar's ends, by each step; and a step past one is refused though the next step
+    // would come back (N-8: each is a date before the next starts).
+    if (!(raw refused(raw day(9999, 12, 31), a_day))) { exit 25i32; }
+    if (!(raw refused(raw day(9999, 12, 1), month))) { exit 26i32; }
+    if (!(raw refused(raw day(-9999, 1, 31), month_back))) { exit 27i32; }
+    if (!(raw refused(raw day(9999, 6, 1), raw span(1i32, -12i32, 0i32, 0i64)))) { exit 28i32; }
+    if (!(raw refused(raw day(0, 1, 1), raw span(2147483647i32, 0i32, 0i32, 0i64)))) { exit 29i32; }
+
+    // A date has no time to add one to.
+    if (!(raw refused(raw day(2026, 1, 1), raw span(0i32, 0i32, 1i32, 86400000000000i64)))) {
+        exit 30i32;
+    }
+
+    // A reading: the time moves last, and what it carries is days.
+    CivilDateTime:late = raw clock(raw day(2026, 1, 31), 23, 59, 59, 999999999);
+    if (!(raw reads(late, raw span(0i32, 1i32, 0i32, 1i64),
+                    raw clock(raw day(2026, 3, 1), 0, 0, 0, 0)))) { exit 31i32; }
+    CivilDateTime:first = raw clock(raw day(2026, 3, 1), 0, 0, 0, 0);
+    if (!(raw reads(first, raw span(0i32, 0i32, 0i32, -1i64),
+                    raw clock(raw day(2026, 2, 28), 23, 59, 59, 999999999)))) { exit 32i32; }
+    if (!(raw reads(first, raw span(0i32, 0i32, 0i32, 172800000000001i64),
+                    raw clock(raw day(2026, 3, 3), 0, 0, 0, 1)))) { exit 33i32; }
+    if (!(raw reads(late, raw span(0i32, 0i32, 0i32, -172799999999999i64),
+                    raw clock(raw day(2026, 1, 30), 0, 0, 0, 0)))) { exit 34i32; }
+    // The longest time there is, each way, from a day's last nanosecond and its first.
+    if (!(raw reads(raw clock(raw day(1970, 1, 1), 23, 59, 59, 999999999),
+                    raw span(0i32, 0i32, 0i32, NTIME_DURATION_NS_MAX),
+                    raw clock(raw day(2262, 4, 12), 23, 47, 16, 854775806)))) { exit 35i32; }
+    if (!(raw reads(raw clock(raw day(1970, 1, 1), 0, 0, 0, 0),
+                    raw span(0i32, 0i32, 0i32, NTIME_DURATION_NS_MIN),
+                    raw clock(raw day(1677, 9, 21), 0, 12, 43, 145224192)))) { exit 36i32; }
+    if (!(raw stops(raw clock(raw day(9999, 12, 31), 23, 59, 59, 999999999),
+                    raw span(0i32, 0i32, 0i32, 1i64)))) { exit 37i32; }
+    if (!(raw stops(raw clock(raw day(-9999, 1, 1), 0, 0, 0, 0),
+                    raw span(0i32, 0i32, 0i32, -1i64)))) { exit 38i32; }
+
+    // The other way, and the four parts that have none.
+    Result<Period>:n = period_neg(raw span(1i32, -2i32, 3i32, -4i64));
+    if (n.is_error) { exit 40i32; }
+    if (!(n.value.eq(raw span(-1i32, 2i32, -3i32, 4i64)) ?| false)) { exit 40i32; }
+    if (!(raw no_opposite(raw span(LEAST, 0i32, 0i32, 0i64)))) { exit 41i32; }
+    if (!(raw no_opposite(raw span(0i32, LEAST, 0i32, 0i64)))) { exit 42i32; }
+    if (!(raw no_opposite(raw span(0i32, 0i32, LEAST, 0i64)))) { exit 43i32; }
+    if (!(raw no_opposite(raw span(0i32, 0i32, 0i32, NTIME_DURATION_NS_MIN)))) { exit 44i32; }
+
+    // N-5: months and years are carried, one way or the other, and the days and time are not.
+    if (!(raw normal(raw span(1i32, 14i32, 40i32, 90000000000000i64),
+                     raw span(2i32, 2i32, 40i32, 90000000000000i64)))) { exit 45i32; }
+    if (!(raw normal(raw span(1i32, -1i32, 0i32, 0i64),
+                     raw span(0i32, 11i32, 0i32, 0i64)))) { exit 46i32; }
+    if (!(raw normal(raw span(-1i32, -14i32, 0i32, 0i64),
+                     raw span(-2i32, -2i32, 0i32, 0i64)))) { exit 47i32; }
+    if (!(raw normal(raw span(2147483647i32, 11i32, 0i32, 0i64),
+                     raw span(2147483647i32, 11i32, 0i32, 0i64)))) { exit 48i32; }
+    if (!(raw normal(raw span(LEAST, 0i32, 0i32, 0i64), raw span(LEAST, 0i32, 0i32, 0i64)))) {
+        exit 48i32;
+    }
+    Result<Period>:far = period_normalise(raw span(2147483647i32, 12i32, 0i32, 0i64));
+    if (!far.is_error) { exit 49i32; }
+    if (far.err != ETimeValue) { exit 49i32; }
+    Result<Period>:low = period_normalise(raw span(LEAST, -12i32, 0i32, 0i64));
+    if (!low.is_error) { exit 49i32; }
+    if (low.err != ETimeValue) { exit 49i32; }
+
+    // N-13: a day is what the clocks say, and 24 hours is 24 hours.
+    ZoneId:london = zone_by_name("Europe/London") ?! ETimeZone;
+    ZoneFault:why = ZoneFault.Unknown;
+    Period:full = raw span(0i32, 0i32, 0i32, 86400000000000i64);
+    ZonedDateTime:march = zoned_compatible(raw clock(raw day(2026, 3, 28), 12, 0, 0, 0), london)
+        ?! ETimeZone;
+    if (!(raw ends(zoned_add(march, a_day, ZoneChoice.Strict, @why), march,
+                   raw clock(raw day(2026, 3, 29), 12, 0, 0, 0), 82800i64))) { exit 50i32; }
+    if (!(raw ends(zoned_add(march, full, ZoneChoice.Strict, @why), march,
+                   raw clock(raw day(2026, 3, 29), 13, 0, 0, 0), 86400i64))) { exit 51i32; }
+    ZonedDateTime:october = zoned_compatible(raw clock(raw day(2026, 10, 24), 12, 0, 0, 0), london)
+        ?! ETimeZone;
+    if (!(raw ends(zoned_add(october, a_day, ZoneChoice.Strict, @why), october,
+                   raw clock(raw day(2026, 10, 25), 12, 0, 0, 0), 90000i64))) { exit 52i32; }
+    // Both at once: the day by the clocks, and then the hours by the moment.
+    if (!(raw ends(zoned_add(march, raw span(0i32, 0i32, 1i32, 3600000000000i64),
+                             ZoneChoice.Strict, @why), march,
+                   raw clock(raw day(2026, 3, 29), 13, 0, 0, 0), 86400i64))) { exit 53i32; }
+    // A month and a year go by the clocks too.
+    if (!(raw ends(zoned_add(march, raw span(-1i32, 7i32, 0i32, 0i64), ZoneChoice.Strict, @why),
+                   march, raw clock(raw day(2025, 10, 28), 12, 0, 0, 0), -13046400i64))) {
+        exit 54i32;
+    }
+
+    // N-14: half past one on 29 March never was, and on 25 October was twice.
+    ZonedDateTime:before = zoned_compatible(raw clock(raw day(2026, 3, 28), 1, 30, 0, 7), london)
+        ?! ETimeZone;
+    Result<ZonedDateTime>:none = zoned_add(before, a_day, ZoneChoice.Strict, @why);
+    if (!none.is_error) { exit 55i32; }
+    if (none.err != ETimeZone || why != ZoneFault.Nonexistent) { exit 55i32; }
+    if (!(raw ends(zoned_add(before, a_day, ZoneChoice.Earlier, @why), before,
+                   raw clock(raw day(2026, 3, 29), 0, 30, 0, 7), 82800i64))) { exit 56i32; }
+    if (!(raw ends(zoned_add(before, a_day, ZoneChoice.Compatible, @why), before,
+                   raw clock(raw day(2026, 3, 29), 2, 30, 0, 7), 86400i64))) { exit 57i32; }
+    ZonedDateTime:eve = zoned_compatible(raw clock(raw day(2026, 10, 24), 1, 30, 0, 7), london)
+        ?! ETimeZone;
+    Result<ZonedDateTime>:two = zoned_add(eve, a_day, ZoneChoice.Strict, @why);
+    if (!two.is_error) { exit 58i32; }
+    if (two.err != ETimeZone || why != ZoneFault.Ambiguous) { exit 58i32; }
+    CivilDateTime:half_one = raw clock(raw day(2026, 10, 25), 1, 30, 0, 7);
+    if (!(raw ends(zoned_add(eve, a_day, ZoneChoice.Earlier, @why), eve, half_one, 86400i64))) {
+        exit 59i32;
+    }
+    if (!(raw ends(zoned_add(eve, a_day, ZoneChoice.Compatible, @why), eve, half_one, 86400i64))) {
+        exit 59i32;
+    }
+    ZonedDateTime:second = zoned_add(eve, a_day, ZoneChoice.Later, @why) ?! ETimeZone;
+    if (second.timestamp.secs - eve.timestamp.secs != 90000i64) { exit 59i32; }
+
+    // From the second half past one, nothing: the moment is known, so nothing asks which of the
+    // two it was.
+    Period:nothing = raw span(0i32, 0i32, 0i32, 0i64);
+    if (!(raw ends(zoned_add(second, nothing, ZoneChoice.Earlier, @why), second, half_one, 0i64))) {
+        exit 60i32;
+    }
+    if (!(raw ends(zoned_add(second, nothing, ZoneChoice.Strict, @why), second, half_one, 0i64))) {
+        exit 61i32;
+    }
+    // A fraction of a second below the reading's own.
+    if (!(raw ends(zoned_add(second, raw span(0i32, 0i32, 0i32, -8i64), ZoneChoice.Strict, @why),
+                   second, raw clock(raw day(2026, 10, 25), 1, 29, 59, 999999999), -1i64))) {
+        exit 62i32;
+    }
+
+    // Past the calendar, by the days and by the time, which is no fault of the zone's.
+    why = ZoneFault.Unknown;
+    ZonedDateTime:last = zoned_strict(raw clock(raw day(9999, 12, 31), 12, 0, 0, 0), london, @why)
+        ?! ETimeZone;
+    if (!(raw leaves(zoned_add(last, a_day, ZoneChoice.Strict, @why)))) { exit 63i32; }
+    if (!(raw leaves(zoned_add(last, full, ZoneChoice.Strict, @why)))) { exit 64i32; }
+    if (!(raw leaves(zoned_add(last, month, ZoneChoice.Compatible, @why)))) { exit 65i32; }
+    if (why != ZoneFault.Unknown) { exit 66i32; }
+
+    // N-15: a fourth year would end on the 29th, and twelve months are never said.
+    Period:old_one = raw period_between(raw day(2024, 2, 29), raw day(2028, 2, 28));
+    if (!(old_one.eq(raw span(3i32, 11i32, 31i32, 0i64)) ?| false)) { exit 67i32; }
+    Period:months = raw date_until(raw day(2024, 2, 29), raw day(2025, 3, 29), DateUnit.Months);
+    if (!(months.eq(raw span(0i32, 13i32, 0i32, 0i64)) ?| false)) { exit 68i32; }
+    Period:parts = raw period_between(raw day(2024, 2, 29), raw day(2025, 3, 29));
+    if (!(parts.eq(raw span(1i32, 1i32, 1i32, 0i64)) ?| false)) { exit 68i32; }
+    exit 0i32;
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)     { exit 87i32; },
+        (ETimeZone)      { exit 85i32; },
+        (ETimeParse)     { exit 86i32; },
+        (HeapBadRequest) { exit 91i32; },
+        (HeapOom)        { exit 92i32; },
+        (IntOverflow)    { exit 93i32; },
+        (DivByZero)      { exit 97i32; },
+        (DivOverflow)    { exit 98i32; },
+        (OutOfBounds)    { exit 94i32; },
+        (Unreachable)    { exit 95i32; },
+        (WildLeak)       { exit 96i32; },
+        (LimitViolated)  { exit 109i32; },
+        (StackExhausted) { exit 106i32; },
+        (MachineFault)   { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (*)              { exit 99i32; }
+    }
+    exit 9i32;
+};

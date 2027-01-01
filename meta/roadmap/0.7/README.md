@@ -37,40 +37,43 @@ file's head says; dated at cycle 0.3.3, beside E2-6.)*
 ## Checklist
 
 ### 0.7.0 — `Period`
-- [ ] `Period { years, months, days, ns }` with mixed signs legal (N-6)
-- [ ] **not normalised across unit boundaries** (N-5); `period_normalise` exists and nothing calls it implicitly
-- [ ] the `ns` part normalised, because it is exact and has nothing to disagree with
-- [ ] `period_to_iso` / `period_parse_iso` for `P1Y2M3DT4H5M6S`
-- [ ] **`Period + Timestamp` and `Period + Instant` do not exist** (TM-012) — rejection tests assert the programs do not compile
+- [x] `Period { years, months, days, ns }` with mixed signs legal (N-6) — *open fields, TM-299*
+- [x] **not normalised across unit boundaries** (N-5); `period_normalise` exists and nothing calls it implicitly — *months to years alone*
+- [x] the `ns` part normalised, because it is exact and has nothing to disagree with — *it is one number, so there is nothing to do*
+- [x] `period_to_iso` / `period_parse_iso` for `P1Y2M3DT4H5M6S` — *TM-304*
+- [x] **`Period + Timestamp` and `Period + Instant` do not exist** (TM-012) — rejection tests assert the programs do not compile — *`probe26` and `probe26b`*
 
 ### 0.7.1 — addition
 *(From cycle 0.3's close — `meta/roadmap/done/0.3/0.3.1.md` §7: `period_add`'s
 nanosecond step is `SPAN_MODEL.md` §5's fourth marked `int128` site, and both
 wide checks read it the day it is written — `check_int128_sites` its
 spelling and `check_wide_types` its emission (TM-246, TM-251).)*
-- [ ] the order: years, months, days, nanoseconds, each clamped before the next (N-8)
-- [ ] the year and month steps clamp the day to the last of the target month (N-9); the day step is exact and never clamps (N-11)
-- [ ] **every row of `SPAN_MODEL.md` §3's worked-example tables is a test**, by name
-- [ ] N-10's non-associativity and N-12's non-invertibility as **explicit tests that assert the surprising answer** — so that a later "fix" is a red run
-- [ ] the arithmetic's range checks return `ETimeValue`/`Overflow` before D-210's trap (S-12)
+- [x] the order: years, months, days, nanoseconds, each clamped before the next (N-8) — *`stepped`*
+- [x] the year and month steps clamp the day to the last of the target month (N-9); the day step is exact and never clamps (N-11) — *`every_month_step`*
+- [x] **every row of `SPAN_MODEL.md` §3's worked-example tables is a test**, by name — *`period_examples.npk`, each with its exit code*
+- [x] N-10's non-associativity and N-12's non-invertibility as **explicit tests that assert the surprising answer** — so that a later "fix" is a red run — *exits 15 to 19*
+- [x] the arithmetic's range checks return `ETimeValue`/`Overflow` before D-210's trap (S-12) — *and the nanosecond step needs none, TM-299*
 
 ### 0.7.2 — zoned addition
-- [ ] calendar steps move the **wall clock**; the nanosecond step moves the **instant** (N-13, TM-022)
-- [ ] the three rows of N-13's table as named tests, over a real zone and real transition dates
-- [ ] a wall step landing in a gap or an ambiguity takes the resolution mode as a **parameter** (N-14); there is no default
-- [ ] the `ZonedDateTime` invariant (M-14) re-checked after every addition
+- [x] calendar steps move the **wall clock**; the nanosecond step moves the **instant** (N-13, TM-022) — *`zoned_add`, TM-302*
+- [x] the three rows of N-13's table as named tests, over a real zone and real transition dates — *exits 50 to 52, and `every_zone_step` at every change*
+- [x] a wall step landing in a gap or an ambiguity takes the resolution mode as a **parameter** (N-14); there is no default — *`ZoneChoice`*
+- [x] the `ZonedDateTime` invariant (M-14) re-checked after every addition — *`zone_at` builds every answer, and the sweep reads it back*
 
 ### 0.7.3 — `until` and rounding
-- [ ] `date_until(a, b, unit)` yielding whole units and a remainder, defined so `a + result == b` **exactly** (N-15) — and a property test over a generated pair corpus asserting it
-- [ ] `timestamp_until(a, b, unit)` in whole days, months or years — `TIME_MODEL.md` M-19's calendar-scale answer, `date_until`'s question asked of two readings in UTC *(moved here from cycle 0.2.3, TM-237: whole months and years are `Period` addition's clamped steps, and `Period` is 0.7.0's)*
-- [ ] `period_between` as the largest-unit-first decomposition, documented as **not** round-tripping through `period_normalise` (N-15)
-- [ ] `truncate_to` and `round_to` over nanosecond … day (N-16)
-- [ ] `RoundMode` with `HalfUp` as the plain `round_to`'s (N-17), and each mode tested at a tie
-- [ ] truncating a `ZonedDateTime` to a day truncates the **wall** day (N-18)
-- [ ] **units above `day` refused for rounding** (N-19), with a rejection test
+- [x] `date_until(a, b, unit)` yielding whole units and a remainder, defined so `a + result == b` **exactly** (N-15) — and a property test over a generated pair corpus asserting it — *TM-300, `every_distance`*
+- [x] `timestamp_until(a, b, unit)` in whole days, months or years — `TIME_MODEL.md` M-19's calendar-scale answer, `date_until`'s question asked of two readings in UTC *(moved here from cycle 0.2.3, TM-237: whole months and years are `Period` addition's clamped steps, and `Period` is 0.7.0's)*
+- [x] `period_between` as the largest-unit-first decomposition, documented as **not** round-tripping through `period_normalise` (N-15) — *at most eleven months, TM-300; so normalising never changes it, and what it need not match is `date_until`'s months*
+- [x] `truncate_to` and `round_to` over nanosecond … day (N-16) — *`rounding.npk`*
+- [x] `RoundMode` with `HalfUp` as the plain `round_to`'s (N-17), and each mode tested at a tie — *TM-301*
+- [x] truncating a `ZonedDateTime` to a day truncates the **wall** day (N-18) — *TM-303, `every_zone_rounding`*
+- [x] **units above `day` refused for rounding** (N-19), with a rejection test — *`probe26c`: it does not compile*
 
 ### 0.7.4 — the consumers
-- [ ] Q-4 decided and recorded
+*(2027-01-01: not started. Both programs belong in `nitpick-posix` (TM-103), which nobody has asked
+this workstream to write in. It is the last gate's to say who writes them and when.)*
+
+- [x] Q-4 decided and recorded — *TM-103, TM-104*
 - [ ] a `date`-equivalent CLI: parse and format in every supported format, convert between zones, arithmetic on the command line
 - [ ] a small scheduler: "the next N occurrences of this rule in this zone", which is the program that meets every DST edge in anger
 - [ ] **written without changing the library**, so every friction is recorded rather than smoothed over as it appears
@@ -96,3 +99,20 @@ findings list.
 - **Write the consumers as a consumer.** The value of 0.7.4 is the *record* of
   what was awkward, and a friction smoothed over in the moment is a friction
   the next user meets too.
+
+## For the last gate
+
+Choices made on the way that a reviewer may want to confirm or change, kept as cycle 0.4's are.
+
+1. **0.7.4's two programs are not written.** They belong in another repository, and its item says
+   the library must not change while they are written, so they wait for a word on both.
+2. **The names**: `date_add`, `civil_add` and `zoned_add`, where the specification had `period_add`
+   (TM-299); `DateUnit`, `TimeUnit` and `ZoneChoice`, which it had no names for.
+3. **The nanosecond step has no wide integer**, where §5's table had marked one (TM-299).
+4. **Half way goes to the later** and not away from zero, and so `Trunc` and `Floor` are one (TM-301).
+5. **Rounding in a zone asks for no choice** where the clocks read a unit twice or never (TM-303).
+6. **`period_between` stops at eleven months**, and leaves up to 31 days (TM-300).
+7. **A span that goes both ways is written with a minus at each part that goes back** (TM-304). Some
+   readers of ISO 8601 know only the one in front.
+8. **Twenty-five new public names.**
+9. **The steps 0.7.0 to 0.7.3 are one commit**, as 0.5's and 0.6's were.

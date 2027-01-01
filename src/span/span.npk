@@ -195,12 +195,16 @@
 // since cycle 0.2.4b, and `check_int128_sites` holds both to that. The
 // difference is nominal -- the scale's, not the SI time that
 // elapsed between the readings, which leap seconds make different (M-12). The
-// calendar-scale answer, `timestamp_until`, is cycle 0.7.3's, beside
-// `date_until` (TM-237).
+// calendar-scale answer, `timestamp_until`, is beside `date_until` since
+// cycle 0.7 (TM-237, TM-300).
+//
+// AND A CALENDAR SPAN, `Period`, since cycle 0.7, with what adding one to a date or a reading
+// does, how far it is from one date to another, and a reading cut or rounded to a unit, under
+// their own heading below. What needs a zone is `zone`'s.
 //
 // WHAT IT MAY IMPORT: `cal` and `core` (`BUILD.md` B-17). It imports `cal` for
 // `ETimeValue` and, since cycle 0.2.2, for the three civil types and the three
-// functions the conversions are made of; and `core`'s `limits` for the three
+// functions the conversions are made of, and since 0.7 two more; and `core`'s `limits` for the three
 // bounds `timestamp_of` checks, since 0.2.2 the seconds in a day, and since
 // 0.2.3 `Duration`'s two ends -- each number by name, because
 // `src/core/limits.npk` holds the one copy of it and `check_constants_named`
@@ -222,6 +226,8 @@ use "../cal/cal.npk".CivilDateTime;
 use "../cal/cal.npk".days_to_date;
 use "../cal/cal.npk".date_to_days;
 use "../cal/cal.npk".civil_time;
+use "../cal/cal.npk".civil_date;
+use "../cal/cal.npk".days_in_month;
 use "../core/limits.npk".NTIME_SECS_MIN;
 use "../core/limits.npk".NTIME_SECS_MAX;
 use "../core/limits.npk".NTIME_NANOS_PER_SEC;
@@ -378,4 +384,287 @@ pub func:timestamp_since = Duration(Timestamp:later, Timestamp:earlier) {
     // `prove(ns >= (NTIME_DURATION_NS_MIN => int128)
     //        && ns <= (NTIME_DURATION_NS_MAX => int128));` -- P-5
     pass raw duration_ns(ns =>! int64);
+};
+
+// ===========================================================================
+// A calendar span, and what adding one does (cycle 0.7; `SPAN_MODEL.md` §2 to §5)
+// ===========================================================================
+
+// A `Period` IS NOT AN AMOUNT OF TIME. A month is 28 to 31 days and a day in a zone as few as
+// none and as many as 48 hours, so it can be added to a calendar reading and to nothing else
+// (N-4, N-7): no function takes one with a `Timestamp` or an `Instant`, and none makes one
+// into a `Duration`.
+//
+// Any part can be negative and the signs can be mixed: a month on and a day back is how to say
+// the day before this date next month (N-6). Nothing rewrites one part as another unasked
+// (N-5), and every value of each part is one, so the fields are open.
+#[derive(Eq, Clone, Debug, Copy)]
+pub struct:Period = { int32:years; int32:months; int32:days; int64:ns; };
+
+fixed int64:INT32_LEAST = -2147483648i64;
+fixed int64:INT32_MOST = 2147483647i64;
+fixed int64:NANOS_PER_DAY = 86400000000000i64;
+
+func:narrow32 = int32(int64:v) {
+    if (v < INT32_LEAST || v > INT32_MOST) { fail ETimeValue; }    // ValueFault.Overflow
+    pass v =>! int32;
+};
+
+// Every part of a span the other way, which is how one is taken away (N-12). TAKING IT AWAY IS
+// NOT UNDOING IT: 31 January and a month is 28 February, and that less a month is 28 January.
+// Fails `ETimeValue` for a part that is the least of its type, which has no opposite.
+pub func:period_neg = Period(Period:p) {
+    if (p.ns == NTIME_DURATION_NS_MIN) { fail ETimeValue; }        // ValueFault.Overflow
+    int32:y = relay narrow32(0i64 - (p.years => int64));
+    int32:m = relay narrow32(0i64 - (p.months => int64));
+    int32:d = relay narrow32(0i64 - (p.days => int64));
+    pass Period{ years: y, months: m, days: d, ns: 0i64 - p.ns };
+};
+
+// Twelve months carried as a year: 14 months is a year and 2, and a year less a month is 11.
+// NOTHING ELSE IS CARRIED, since nothing else is always the same: a month is no number of
+// days, and a day no number of hours.
+//
+// THE TWO ARE NOT ALWAYS THE SAME TO ADD. From 29 February 2024 a year and a month is 28 March,
+// by way of 28 February, and thirteen months is 29 March. Fails `ETimeValue` where the years
+// do not fit.
+pub func:period_normalise = Period(Period:p) {
+    int64:all = ((p.years => int64) * 12i64) + (p.months => int64);
+    int32:y = relay narrow32(all / 12i64);
+    pass Period{ years: y, months: (all % 12i64) =>! int32, days: p.days, ns: p.ns };
+};
+
+// The day of a month, or the month's last where the month has no such day (N-9).
+func:last_of = CivilDate(int64:y, int64:m, int64:d) {
+    int64:most = relay days_in_month(y, m);
+    int64:day = d;
+    if (day > most) { day = most; }
+    pass (relay civil_date(y, m, day));                            // ValueFault.YearRange
+};
+
+// A date so many months on, or back.
+func:months_on = CivilDate(CivilDate:cd, int64:n) {
+    int64:at = ((cd.year => int64) * 12i64) + ((cd.month => int64) - 1i64) + n;
+    int64:y = at / 12i64;
+    int64:m = at % 12i64;
+    if (m < 0i64) { y = y - 1i64; m = m + 12i64; }                 // `/` truncates: floor it
+    pass (relay last_of(y, m + 1i64, cd.day => int64));
+};
+
+// The calendar's three steps, each one's answer a date of the calendar before the next starts
+// (N-8): the years, the months, then the days, which are counted and never adjusted (N-11).
+func:stepped = CivilDate(CivilDate:cd, Period:p) {
+    CivilDate:a = relay months_on(cd, (p.years => int64) * 12i64);
+    CivilDate:b = relay months_on(a, p.months => int64);
+    pass (relay days_to_date(raw date_to_days(b) + (p.days => int64)));
+};
+
+// The date a span from another. Fails `ETimeValue` where the years' step, the months' or the
+// days' leaves the calendar's years, even one that a later step would bring back, and for a
+// span with a time in it, which a date has no place for.
+pub func:date_add = CivilDate(CivilDate:cd, Period:p) {
+    if (p.ns != 0i64) { fail ETimeValue; }                         // ValueFault.NanoRange
+    pass (relay stepped(cd, p));
+};
+
+// How far into its day a time is, in nanoseconds.
+func:nanos_of_day = int64(CivilTime:t) never fails {
+    int64:sod = ((t.hour => int64) * 3600i64) + ((t.minute => int64) * 60i64)
+                + (t.second => int64);
+    pass (sod * NTIME_NANOS_PER_SEC) + (t.nanos => int64);
+};
+
+// The time so far into a day, which is less than one.
+func:time_at = CivilTime(int64:nod) never fails {
+    int64:sod = nod / NTIME_NANOS_PER_SEC;
+    pass civil_time(sod / 3600i64, (sod / 60i64) % 60i64, sod % 60i64,
+                    nod % NTIME_NANOS_PER_SEC) ?| #unreachable();
+};
+
+// The reading a span from another, on a calendar where every day has 24 hours: for a reading
+// with a zone it is `zoned_add` that knows better. The time moves last, and what it carries is
+// counted in days. Fails as `date_add` does, but for the time.
+//
+// The span's nanoseconds are split into days and the rest BEFORE anything is added to them, so
+// no sum here comes near an `int64`'s ends.
+pub func:civil_add = CivilDateTime(CivilDateTime:c, Period:p) {
+    int64:carry = p.ns / NANOS_PER_DAY;
+    int64:nod = raw nanos_of_day(c.time) + (p.ns % NANOS_PER_DAY);
+    if (nod < 0i64) { nod = nod + NANOS_PER_DAY; carry = carry - 1i64; }
+    if (nod >= NANOS_PER_DAY) { nod = nod - NANOS_PER_DAY; carry = carry + 1i64; }
+    CivilDate:d = relay stepped(c.date, p);
+    CivilDate:e = relay days_to_date(raw date_to_days(d) + carry);
+    pass CivilDateTime{ date: e, time: raw time_at(nod) };
+};
+
+// ===========================================================================
+// How far from one to another (N-15)
+// ===========================================================================
+
+// What the distance is counted in.
+#[derive(Eq, Clone, Debug, Copy)]
+pub enum:DateUnit = { Days; Months; Years; };
+
+// WHOLE STEPS OF `per` MONTHS FROM ONE DATE TO ANOTHER, counted in months: as many as can be
+// added to the first before the second is passed. `order` is how the two times of day compare,
+// for a reading that has one: above 0 where the first's is the later, which makes the last day
+// not yet whole.
+//
+// What is tried is at most one step too many, and then only where adding it lands in the
+// second's own month, so nothing here leaves the calendar.
+func:whole_steps = int64(CivilDate:a, CivilDate:b, int64:per, int64:order) never fails {
+    int64:n = (((b.year => int64) - (a.year => int64)) * 12i64)
+              + ((b.month => int64) - (a.month => int64));
+    n = (n / per) * per;
+    CivilDate:at = months_on(a, n) ?| #unreachable();
+    int64:past = raw date_to_days(at) - raw date_to_days(b);
+    if (past == 0i64) { past = order; }
+    if (n > 0i64 && past > 0i64) { n = n - per; }
+    if (n < 0i64 && past < 0i64) { n = n + per; }
+    pass n;
+};
+
+func:per_of = int64(DateUnit:by) never fails {
+    pick (by) {
+        (DateUnit.Years)  { pass 12i64; },
+        (DateUnit.Months) { pass 1i64; },
+        (DateUnit.Days)   { pass 0i64; }
+    }
+};
+
+// So many whole units, as the part of a span they are.
+func:whole_of = Period(int64:months, DateUnit:by, int64:days, int64:ns) never fails {
+    int64:y = 0i64;
+    int64:m = months;
+    if (by == DateUnit.Years) { y = months / 12i64; m = 0i64; }
+    pass Period{ years:  narrow32(y) ?| #unreachable(), months: narrow32(m) ?| #unreachable(),
+                 days: narrow32(days) ?| #unreachable(), ns: ns };
+};
+
+// WHAT TO ADD TO THE FIRST DATE TO GET THE SECOND: whole units, and the days that are left.
+// `date_add(a, raw date_until(a, b, by))` is `b`, always. Where the second is the earlier,
+// no part is above zero.
+pub func:date_until = Period(CivilDate:a, CivilDate:b, DateUnit:by) never fails {
+    int64:n = 0i64;
+    int64:per = raw per_of(by);
+    if (per > 0i64) { n = raw whole_steps(a, b, per, 0i64); }
+    CivilDate:at = months_on(a, n) ?| #unreachable();
+    pass raw whole_of(n, by, raw date_to_days(b) - raw date_to_days(at), 0i64);
+};
+
+// The same of two points in time, by their readings in UTC: whole units, then whole days, and
+// the time that is left.
+pub func:timestamp_until = Period(Timestamp:a, Timestamp:b, DateUnit:by) never fails {
+    CivilDateTime:from = raw timestamp_to_utc(a);
+    CivilDateTime:to = raw timestamp_to_utc(b);
+    int64:left = raw nanos_of_day(to.time) - raw nanos_of_day(from.time);
+    int64:n = 0i64;
+    int64:per = raw per_of(by);
+    if (per > 0i64) { n = raw whole_steps(from.date, to.date, per, 0i64 - left); }
+    CivilDate:at = months_on(from.date, n) ?| #unreachable();
+    int64:days = raw date_to_days(to.date) - raw date_to_days(at);
+    if (days > 0i64 && left < 0i64) { days = days - 1i64; left = left + NANOS_PER_DAY; }
+    if (days < 0i64 && left > 0i64) { days = days + 1i64; left = left - NANOS_PER_DAY; }
+    pass raw whole_of(n, by, days, left);
+};
+
+// HOW OLD, IN YEARS, MONTHS AND DAYS: the most years that fit, then the most months, then days.
+// `date_add(a, raw period_between(a, b))` is `b`, always. It is not what `date_until` counts in
+// months, carried into years: 29 February 2024 to 29 March 2025 is 13 months, and a year, a
+// month and a day (N-10).
+//
+// From 29 February 2024 to 28 February 2028 is 3 years, 11 months and 31 days: the fourth year
+// ends on the 29th. The third ends on 28 February 2027, and twelve months fit after that, which
+// would be a year by another name, so eleven is the most.
+pub func:period_between = Period(CivilDate:a, CivilDate:b) never fails {
+    int64:y = raw whole_steps(a, b, 12i64, 0i64);
+    CivilDate:at = months_on(a, y) ?| #unreachable();
+    int64:m = raw whole_steps(at, b, 1i64, 0i64);
+    if (m > 11i64) { m = 11i64; }
+    CivilDate:then_at = months_on(at, m) ?| #unreachable();
+    Period:p = raw whole_of(y, DateUnit.Years, raw date_to_days(b) - raw date_to_days(then_at),
+                            0i64);
+    pass Period{ years: p.years, months: narrow32(m) ?| #unreachable(), days: p.days, ns: 0i64 };
+};
+
+// ===========================================================================
+// Cutting and rounding (N-16 to N-19)
+// ===========================================================================
+
+// What a reading can be cut or rounded to. NOTHING LONGER THAN A DAY: months and years are not
+// all one length, so there is no nearest one, and asking for it does not compile (N-19).
+#[derive(Eq, Clone, Debug, Copy)]
+pub enum:TimeUnit = { Nanosecond; Microsecond; Millisecond; Second; Minute; Hour; Day; };
+
+// Which of two whole units a reading between them goes to. `HalfUp` and `HalfEven` go to the
+// nearer and differ where it is exactly half way: to the later, and to the one whose count in
+// its day is even. `Floor` and `Trunc` go to the earlier, `Ceil` to the later.
+//
+// A READING HAS NO SIGN. What `Trunc` and `HalfUp` do below zero is never asked: every count
+// here is from the start of the reading's own day, so half a second before 1970 rounds as half
+// a second before any other year does.
+#[derive(Eq, Clone, Debug, Copy)]
+pub enum:RoundMode = { HalfUp; HalfEven; Floor; Ceil; Trunc; };
+
+// A unit in nanoseconds.
+pub func:time_unit_nanos = int64(TimeUnit:by) never fails {
+    pick (by) {
+        (TimeUnit.Nanosecond)  { pass 1i64; },
+        (TimeUnit.Microsecond) { pass 1000i64; },
+        (TimeUnit.Millisecond) { pass 1000000i64; },
+        (TimeUnit.Second)      { pass NTIME_NANOS_PER_SEC; },
+        (TimeUnit.Minute)      { pass 60i64 * NTIME_NANOS_PER_SEC; },
+        (TimeUnit.Hour)        { pass 3600i64 * NTIME_NANOS_PER_SEC; },
+        (TimeUnit.Day)         { pass NANOS_PER_DAY; }
+    }
+};
+
+// Does a reading `into` past a whole unit, with `left` to go to the next, go to the next? `odd`
+// says the one behind it is an odd one. `into` is 0 for a reading that is whole, which stays.
+pub func:rounds_up = bool(RoundMode:mode, int64:into, int64:left, bool:odd) never fails {
+    if (into == 0i64) { pass false; }
+    pick (mode) {
+        (RoundMode.HalfUp)   { pass (into >= left); },
+        (RoundMode.HalfEven) { pass (into > left || (into == left && odd)); },
+        (RoundMode.Ceil)     { pass true; },
+        (RoundMode.Floor)    { pass false; },
+        (RoundMode.Trunc)    { pass false; }
+    }
+};
+
+// A reading rounded to a whole unit of its day, in the mode asked for. Fails `ETimeValue` where
+// the next unit is the first of the year after the calendar's last.
+pub func:civil_round_by = CivilDateTime(CivilDateTime:c, TimeUnit:by, RoundMode:mode) {
+    int64:per = raw time_unit_nanos(by);
+    int64:nod = raw nanos_of_day(c.time);
+    int64:into = nod % per;
+    int64:to = nod - into;
+    if (raw rounds_up(mode, into, per - into, ((nod / per) % 2i64) == 1i64)) { to = to + per; }
+    if (to < NANOS_PER_DAY) { pass CivilDateTime{ date: c.date, time: raw time_at(to) }; }
+    CivilDate:next = relay days_to_date(raw date_to_days(c.date) + 1i64);
+    pass CivilDateTime{ date: next, time: raw time_at(0i64) };
+};
+
+// To the nearest, and half way to the later (N-17).
+pub func:civil_round_to = CivilDateTime(CivilDateTime:c, TimeUnit:by) {
+    pass (relay civil_round_by(c, by, RoundMode.HalfUp));
+};
+
+// To the whole unit it is in, which is never after it.
+pub func:civil_truncate_to = CivilDateTime(CivilDateTime:c, TimeUnit:by) never fails {
+    pass civil_round_by(c, by, RoundMode.Trunc) ?| #unreachable();
+};
+
+// A point in time rounded by its reading in UTC. Fails as `civil_round_by` does.
+pub func:timestamp_round_by = Timestamp(Timestamp:t, TimeUnit:by, RoundMode:mode) {
+    CivilDateTime:c = relay civil_round_by(raw timestamp_to_utc(t), by, mode);
+    pass (relay civil_to_utc(c));
+};
+
+pub func:timestamp_round_to = Timestamp(Timestamp:t, TimeUnit:by) {
+    pass (relay timestamp_round_by(t, by, RoundMode.HalfUp));
+};
+
+pub func:timestamp_truncate_to = Timestamp(Timestamp:t, TimeUnit:by) never fails {
+    pass timestamp_round_by(t, by, RoundMode.Trunc) ?| #unreachable();
 };

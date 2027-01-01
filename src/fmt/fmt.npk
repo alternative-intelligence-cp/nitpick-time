@@ -1,6 +1,6 @@
 // Formatting and parsing -- cycle 0.4.0: the layout type (`FORMAT_MODEL.md`
-// §3, F-4 and F-7) -- cycle 0.4.1: the printer (§2, §3 and §5) -- and cycle 0.4.2:
-// the parser (§6).
+// §3, F-4 and F-7) -- cycle 0.4.1: the printer (§2, §3 and §5) -- cycle 0.4.2:
+// the parser (§6) -- and cycle 0.7: a span's text (§2).
 //
 // WHAT IS HERE: `FmtPart`, the thirty parts of a layout; `Layout`, a value
 // holding them and its own text pool; `layout_new`, `layout_push`,
@@ -8,8 +8,8 @@
 // `format_with_offset` and `format_zoned`, which write a layout; the eleven named formats,
 // `to_rfc3339` ... `to_unix_secs`; `ETimeParse`, `ParseError`, `ParseExpect` and
 // `Parsed`; the twelve parsers of a named format, `parse_rfc3339` ...
-// `from_unix_secs`; `parse_with` and `parse_with_prefix`, which read by a layout; and
-// `parse_error_text`.
+// `from_unix_secs`; `parse_with` and `parse_with_prefix`, which read by a layout;
+// `parse_error_text`; and `period_to_iso` and `period_parse_iso`.
 //
 // WHAT IT MAY IMPORT: `zone`, `span`, `cal` and `core` (`BUILD.md` B-17), and since
 // cycle 0.6 it imports all four.
@@ -46,6 +46,7 @@ mod:fmt;
 use "../span/span.npk".Timestamp;
 use "../span/span.npk".timestamp_of;
 use "../span/span.npk".timestamp_to_utc;
+use "../span/span.npk".Period;
 use "../cal/cal.npk".ETimeValue;
 use "../cal/cal.npk".CivilDate;
 use "../cal/cal.npk".CivilTime;
@@ -758,6 +759,55 @@ pub func:to_http_date = NIL(Timestamp:t, Bytes->:sink) {
 // is written as the second it lies in.
 pub func:to_unix_secs = NIL(Timestamp:t, Bytes->:sink) never fails {
     drop bytes_put_int(sink, t.secs);
+    pass NIL;
+};
+
+// One part of a span and the letter that says which, and nothing for a part that is zero.
+// `each` writes a part's own minus: where a span is not all one way.
+func:put_part_of_span = NIL(Bytes->:sink, int64:v, uint8:letter, bool:each) never fails {
+    if (v == 0i64) { pass NIL; }
+    int64:size = v;
+    if (v < 0i64) {
+        size = 0i64 - v;
+        if (each) { drop bytes_push(sink, 45u8); }
+    }
+    drop bytes_put_int(sink, size);
+    drop bytes_push(sink, letter);
+    pass NIL;
+};
+
+// ISO 8601's duration, `P1Y2M3DT4H5M6.500S`: each part that is not zero, and `PT0S` for a span
+// that is nothing. The time is written in hours, minutes and seconds, and hours go past 24,
+// since a day is not a number of them. The fraction is F-12's.
+//
+// A SPAN ALL THE ONE WAY BACK IS WRITTEN WITH ONE MINUS, `-P1M2D`, and one that goes both ways
+// with a minus at each part that goes back, `P1M-2D`. ISO 8601 gives a duration no sign; its
+// part 2 gives it both of these.
+pub func:period_to_iso = NIL(Period:p, Bytes->:sink) never fails {
+    bool:back = p.years < 0i32 || p.months < 0i32 || p.days < 0i32 || p.ns < 0i64;
+    bool:on_too = p.years > 0i32 || p.months > 0i32 || p.days > 0i32 || p.ns > 0i64;
+    bool:each = back && on_too;
+    if (back && !each) { drop bytes_push(sink, 45u8); }                       // '-'
+    drop bytes_push(sink, 80u8);                                              // 'P'
+    drop put_part_of_span(sink, p.years => int64, 89u8, each);                // 'Y'
+    drop put_part_of_span(sink, p.months => int64, 77u8, each);               // 'M'
+    drop put_part_of_span(sink, p.days => int64, 68u8, each);                 // 'D'
+    if (p.ns == 0i64) {
+        if (!back && !on_too) { drop bytes_extend_str(sink, "T0S"); }
+        pass NIL;
+    }
+    drop bytes_push(sink, 84u8);                                              // 'T'
+    int64:secs = p.ns / NTIME_NANOS_PER_SEC;
+    int64:nanos = p.ns % NTIME_NANOS_PER_SEC;
+    drop put_part_of_span(sink, secs / 3600i64, 72u8, each);                  // 'H'
+    drop put_part_of_span(sink, (secs / 60i64) % 60i64, 77u8, each);          // 'M'
+    secs = secs % 60i64;
+    if (secs == 0i64 && nanos == 0i64) { pass NIL; }
+    if (each && p.ns < 0i64) { drop bytes_push(sink, 45u8); }
+    if (p.ns < 0i64) { secs = 0i64 - secs; nanos = 0i64 - nanos; }
+    drop bytes_put_int(sink, secs);
+    drop put_fraction(sink, nanos);
+    drop bytes_push(sink, 83u8);                                              // 'S'
     pass NIL;
 };
 
@@ -2001,6 +2051,151 @@ pub func:parse_with_prefix = Parsed(fixed uint8[]:src, Layout->:l, ParseError->:
     Parsed:p = relay read_layout(src[0i64...(raw front_of(src))], l, why);
     relay need_room(src, p.consumed, why);
     pass p;
+};
+
+// ---------------------------------------------------------------------------
+// Spans (ISO 8601 §5.5.2; `SPAN_MODEL.md` §2)
+// ---------------------------------------------------------------------------
+
+// The most a number in a span's text can be, whatever the numbers beside it. It is three
+// million years of seconds, and the sum of an hour's, a minute's and a second's stays inside
+// an `int64`.
+fixed int64:SPAN_NUMBER_MOST = 99999999999999i64;
+
+// One digit or more at `at`. Zeros in front are read.
+func:read_count = Number(fixed uint8[]:src, int64:at, ParseError->:why) {
+    if (!(raw digit_at(src, at))) { drop note(why, at, ParseExpect.Digit); fail ETimeParse; }
+    int64:v = 0i64;
+    int64:k = at;
+    while (raw digit_at(src, k)) decreases src.len - k {
+        v = (v * 10i64) + ((src[k] - 48u8) => int64);
+        if (v > SPAN_NUMBER_MOST) { drop note(why, at, ParseExpect.Value); fail ETimeParse; }
+        k = k + 1i64;
+    }
+    pass Number{ value: v, stop: k };
+};
+
+// A fraction of a second at `at`, after its point: what it is in nanoseconds. A digit past the
+// ninth must be 0, as in a time (TM-284).
+func:read_fraction = Number(fixed uint8[]:src, int64:at, ParseError->:why) {
+    int64:k = at;
+    if (!(raw digit_at(src, k))) { drop note(why, k, ParseExpect.Digit); fail ETimeParse; }
+    int64:n = 0i64;
+    int64:scale = NTIME_NANOS_PER_SEC;
+    while (raw digit_at(src, k)) decreases src.len - k {
+        int64:digit = (src[k] - 48u8) => int64;
+        if (scale > 1i64) {
+            scale = scale / 10i64;
+            n = n + (digit * scale);
+        } else if (digit != 0i64) {
+            drop note(why, k, ParseExpect.Value);
+            fail ETimeParse;
+        }
+        k = k + 1i64;
+    }
+    pass Number{ value: n, stop: k };
+};
+
+// WHICH PART A LETTER SAYS, in the order they are written: 1 to 4 for years, months, weeks and
+// days, 5 to 7 after the `T` for hours, minutes and seconds, and 0 for none of them there.
+func:span_place = int64(fixed uint8[]:src, int64:at, bool:time) never fails {
+    if (time) {
+        if (raw byte_is(src, at, 72u8)) { pass 5i64; }             // 'H'
+        if (raw byte_is(src, at, 77u8)) { pass 6i64; }             // 'M'
+        if (raw byte_is(src, at, 83u8)) { pass 7i64; }             // 'S'
+        pass 0i64;
+    }
+    if (raw byte_is(src, at, 89u8)) { pass 1i64; }                 // 'Y'
+    if (raw byte_is(src, at, 77u8)) { pass 2i64; }                 // 'M'
+    if (raw byte_is(src, at, 87u8)) { pass 3i64; }                 // 'W'
+    if (raw byte_is(src, at, 68u8)) { pass 4i64; }                 // 'D'
+    pass 0i64;
+};
+
+// A part as an `int32`, or the text says more than a span holds.
+func:span_int32 = int32(int64:v, int64:at, ParseError->:why) {
+    if (v < -2147483648i64 || v > 2147483647i64) {
+        drop note(why, at, ParseExpect.Value);
+        fail ETimeParse;
+    }
+    pass v =>! int32;
+};
+
+// Seconds and the rest as nanoseconds, where an `int64` holds them. The two are brought to one
+// sign first, so what is refused is what does not fit and not a step on the way to what does.
+func:span_nanos = int64(int64:whole, int64:part, int64:at, ParseError->:why) {
+    int64:secs = whole;
+    int64:nanos = part;
+    if (secs > 0i64 && nanos < 0i64) { secs = secs - 1i64; nanos = nanos + NTIME_NANOS_PER_SEC; }
+    if (secs < 0i64 && nanos > 0i64) { secs = secs + 1i64; nanos = nanos - NTIME_NANOS_PER_SEC; }
+    bool:fits = secs >= -9223372036i64 && secs <= 9223372036i64;
+    if (secs == 9223372036i64 && nanos > 854775807i64) { fits = false; }
+    if (secs == -9223372036i64 && nanos < -854775808i64) { fits = false; }
+    if (!fits) { drop note(why, at, ParseExpect.Value); fail ETimeParse; }
+    pass (secs * NTIME_NANOS_PER_SEC) + nanos;
+};
+
+// WHAT `period_to_iso` WRITES, and more of ISO 8601: weeks, `P2W`, which are seven days each,
+// alone or among the rest as its part 2 has them; zeros in front of a number; and a comma for
+// the point. One part or more, in order, each at most once; a fraction of a second
+// and of nothing else, since a fraction of a month is no number of anything. A span has one
+// minus in front of it, or a minus at each part that goes back, and not both, which its part 2
+// reads and a person misreads.
+//
+// `P1M` is a month and `PT1M` a minute, and no number is made another's: `PT36H` is 36 hours.
+pub func:period_parse_iso = Period(fixed uint8[]:src, ParseError->:why) {
+    relay need_short(src, why);
+    int64:k = 0i64;
+    bool:all_back = raw byte_is(src, k, 45u8);
+    if (all_back) { k = k + 1i64; }
+    int64:front = k;
+    relay need_byte(src, k, 80u8, ParseExpect.Literal, why);                  // 'P'
+    k = k + 1i64;
+    int32:years = 0i32;
+    int32:months = 0i32;
+    int64:all_days = 0i64;                                                    // the weeks' too
+    int64:days_at = 0i64;
+    int64:secs = 0i64;
+    int64:nanos = 0i64;
+    int64:reached = 0i64;
+    bool:time = false;
+    bool:more = true;
+    while (more) decreases (src.len + 1i64) - k {
+        if (!time && (raw byte_is(src, k, 84u8))) { time = true; k = k + 1i64; }      // 'T'
+        int64:start = k;
+        bool:back = all_back;
+        if (!all_back && (raw byte_is(src, k, 45u8))) { back = true; k = k + 1i64; }
+        Number:n = relay read_count(src, k, why);
+        k = n.stop;
+        bool:point = time && ((raw byte_is(src, k, 46u8)) || (raw byte_is(src, k, 44u8)));
+        int64:bit = 0i64;
+        if (point) {
+            Number:f = relay read_fraction(src, k + 1i64, why);
+            bit = f.value;
+            k = f.stop;
+        }
+        int64:place = raw span_place(src, k, time);
+        if (place <= reached || (point && place != 7i64)) {
+            drop note(why, k, ParseExpect.Literal);
+            fail ETimeParse;
+        }
+        k = k + 1i64;
+        reached = place;
+        int64:v = n.value;
+        if (back) { v = 0i64 - v; bit = 0i64 - bit; }
+        nanos = nanos + bit;
+        if (place == 1i64) { years = relay span_int32(v, start, why); }
+        if (place == 2i64) { months = relay span_int32(v, start, why); }
+        if (place == 3i64) { all_days = v * 7i64; days_at = start; }
+        if (place == 4i64) { all_days = all_days + v; days_at = start; }
+        if (place == 5i64) { secs = v * 3600i64; }
+        if (place == 6i64) { secs = secs + (v * 60i64); }
+        if (place == 7i64) { secs = secs + v; }
+        more = k < src.len;
+    }
+    // The weeks and the days are one part, and so is the time: each is asked for whole.
+    pass Period{ years: years, months: months, days: relay span_int32(all_days, days_at, why),
+                 ns: relay span_nanos(secs, nanos, front, why) };
 };
 
 // ---------------------------------------------------------------------------

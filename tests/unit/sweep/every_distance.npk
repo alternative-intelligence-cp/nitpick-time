@@ -1,0 +1,205 @@
+// expect-exit: 0
+// sweep-count: 5479160
+//
+// HOW FAR FROM ONE TO ANOTHER, AND BACK (cycle 0.7; `SPAN_MODEL.md` N-15, `TIME_MODEL.md` M-19):
+// what `date_until`, `timestamp_until` and `period_between` say, added to the first, is the
+// second. And that it is the answer a reader wants, which many others would satisfy: as many
+// whole units as fit and not one more, what is left less than one, and every part the one way.
+//
+// EVERY PAIR of a day from 3 May 2023 to 30 June 2025, 29 February among them, and a day at most
+// 800 from it; then 60 000 pairs from anywhere in the calendar; and as many pairs of
+// moments, to the nanosecond.
+//
+// THE COUNT IS THE EVIDENCE (V-16): N is the distances asked.
+//
+// EXIT CODES, clear of every arm code (V-1j): 9 nothing was asked; 20 a distance cannot be
+// added; 21 it does not come to the second; 22 its parts go both ways; 23 one more unit fits;
+// 24 another unit is in it; 25 a part of `period_between` is a whole one of the part before;
+// 26 what is left of a moment's is a day or more; 27 the same dates are any distance; 50, 51 and
+// 52 the `swept` line could not be built, could not be written, or was written short.
+mod:every_distance;
+
+use "../../../src/lib.npk".*;
+
+// Is no part against the way from the first to the second? `way` is above 0 for on.
+func:one_way = bool(Period:p, int64:way) never fails {
+    if (way > 0i64) {
+        pass (p.years >= 0i32 && p.months >= 0i32 && p.days >= 0i32 && p.ns >= 0i64);
+    }
+    pass (p.years <= 0i32 && p.months <= 0i32 && p.days <= 0i32 && p.ns <= 0i64);
+};
+
+// Would one more of the unit pass the second? A step off the calendar does.
+func:one_more_passes = bool(CivilDate:a, int64:to, Period:p, DateUnit:by, int64:way) never fails {
+    int32:step = 1i32;
+    if (way < 0i64) { step = -1i32; }
+    Period:q = Period{ years: p.years, months: p.months, days: 0i32, ns: 0i64 };
+    if (by == DateUnit.Years) { q.years = q.years + step; }
+    if (by == DateUnit.Months) { q.months = q.months + step; }
+    Result<CivilDate>:r = date_add(a, q);
+    if (r.is_error) { pass true; }
+    int64:past = raw date_to_days(r.value) - to;
+    if (way < 0i64) { pass (past < 0i64); }
+    pass (past > 0i64);
+};
+
+func:comes_to = int32(CivilDate:a, CivilDate:b, Period:p, int64:way) never fails {
+    Result<CivilDate>:r = date_add(a, p);
+    if (r.is_error) { pass 20i32; }
+    if (!(r.value.eq(b) ?| false)) { pass 21i32; }
+    if (!(raw one_way(p, way))) { pass 22i32; }
+    pass 0i32;
+};
+
+func:dates = int32(CivilDate:a, CivilDate:b) never fails {
+    int64:to = raw date_to_days(b);
+    int64:way = to - raw date_to_days(a);
+    Period:d = raw date_until(a, b, DateUnit.Days);
+    int32:bad = raw comes_to(a, b, d, way);
+    if (bad != 0i32) { pass bad; }
+    if (d.years != 0i32 || d.months != 0i32) { pass 24i32; }
+    Period:m = raw date_until(a, b, DateUnit.Months);
+    bad = raw comes_to(a, b, m, way);
+    if (bad != 0i32) { pass bad; }
+    if (m.years != 0i32) { pass 24i32; }
+    Period:y = raw date_until(a, b, DateUnit.Years);
+    bad = raw comes_to(a, b, y, way);
+    if (bad != 0i32) { pass bad; }
+    if (y.months != 0i32) { pass 24i32; }
+    Period:all = raw period_between(a, b);
+    bad = raw comes_to(a, b, all, way);
+    if (bad != 0i32) { pass bad; }
+    if (all.years != y.years || all.months > 11i32 || all.months < -11i32) { pass 25i32; }
+    if (way == 0i64) {
+        if (m.months != 0i32 || y.years != 0i32 || d.days != 0i32) { pass 27i32; }
+        pass 0i32;
+    }
+    if (!(raw one_more_passes(a, to, m, DateUnit.Months, way))) { pass 23i32; }
+    if (!(raw one_more_passes(a, to, y, DateUnit.Years, way))) { pass 23i32; }
+    // In `period_between` another month would be a twelfth, or would pass.
+    if (all.months != 11i32) {
+        if (!(raw one_more_passes(a, to, all, DateUnit.Months, way))) { pass 23i32; }
+    }
+    pass 0i32;
+};
+
+func:moments = int32(Timestamp:a, Timestamp:b, DateUnit:by) never fails {
+    Period:p = raw timestamp_until(a, b, by);
+    CivilDateTime:from = raw timestamp_to_utc(a);
+    Result<CivilDateTime>:r = civil_add(from, p);
+    if (r.is_error) { pass 20i32; }
+    Result<Timestamp>:back = civil_to_utc(r.value);
+    if (back.is_error) { pass 20i32; }
+    if (!(back.value.eq(b) ?| false)) { pass 21i32; }
+    int64:way = b.secs - a.secs;
+    if (way == 0i64) { way = (b.nanos => int64) - (a.nanos => int64); }
+    if (way == 0i64) { way = 1i64; }
+    if (!(raw one_way(p, way))) { pass 22i32; }
+    if (p.ns >= 86400000000000i64 || p.ns <= -86400000000000i64) { pass 26i32; }
+    if (by == DateUnit.Days) { pass 0i32; }
+    // One more, by the whole reading.
+    int32:step = 1i32;
+    if (way < 0i64) { step = -1i32; }
+    Period:q = Period{ years: p.years, months: p.months, days: 0i32, ns: 0i64 };
+    if (by == DateUnit.Years) { q.years = q.years + step; } else { q.months = q.months + step; }
+    Result<CivilDateTime>:more = civil_add(from, q);
+    if (more.is_error) { pass 0i32; }
+    Result<Timestamp>:at = civil_to_utc(more.value);
+    if (at.is_error) { pass 20i32; }
+    Ordering:o = at.value.cmp(b) ?| Ordering.Equal;
+    if (way > 0i64) { if (o != Ordering.Greater) { pass 23i32; } }
+    else { if (o != Ordering.Less) { pass 23i32; } }
+    pass 0i32;
+};
+
+// Thirty bits of a congruential generator, the high fifteen of two steps: its low bits go round
+// in short circles.
+func:draw = int64(int64->:x) never fails {
+    <-x = ((<-x * 1103515245i64) + 12345i64) % 2147483648i64;
+    int64:high = <-x / 65536i64;
+    <-x = ((<-x * 1103515245i64) + 12345i64) % 2147483648i64;
+    pass (high * 32768i64) + (<-x / 65536i64);
+};
+
+func:main = int32(cstring[]:argv) {
+    int64:count = 0i64;
+    for (int64:i in 0i64...790i64) {
+        CivilDate:a = days_to_date(19480i64 + i) ?| #unreachable();      // from 3 May 2023
+        for (int64:k in -800i64..800i64) {
+            CivilDate:b = days_to_date(19480i64 + i + k) ?| #unreachable();
+            int32:bad = raw dates(a, b);
+            if (bad != 0i32) { exit bad; }
+            count = count + 4i64;
+        }
+    }
+    int64:x = 1i64;
+    for (int64:i in 0i64...60000i64) {
+        CivilDate:a = days_to_date(NTIME_DAY_MIN + (raw draw(@x) % 7304484i64)) ?| #unreachable();
+        CivilDate:b = days_to_date(NTIME_DAY_MIN + (raw draw(@x) % 7304484i64)) ?| #unreachable();
+        int32:bad = raw dates(a, b);
+        if (bad != 0i32) { exit bad; }
+        int64:s = NTIME_SECS_MIN + (((raw draw(@x) * 1024i64) + (raw draw(@x) % 1024i64)) % 631107417600i64);
+        int64:n = raw draw(@x) % 1000000000i64;
+        int64:s2 = NTIME_SECS_MIN + (((raw draw(@x) * 1024i64) + (raw draw(@x) % 1024i64)) % 631107417600i64);
+        // One in three near by, where the time of day settles it.
+        if (i % 3i64 == 0i64) { s2 = s + ((raw draw(@x) % 90000000i64) - 45000000i64); }
+        if (s2 < NTIME_SECS_MIN) { s2 = NTIME_SECS_MIN; }
+        if (s2 > NTIME_SECS_MAX) { s2 = NTIME_SECS_MAX; }
+        // And one in six at a whole number of days, a nanosecond either side of it or none.
+        int64:n2 = raw draw(@x) % 1000000000i64;
+        if (i % 6i64 == 1i64) {
+            s2 = s + (((s2 - s) / 86400i64) * 86400i64);
+            n2 = n + (raw draw(@x) % 3i64) - 1i64;
+            if (n2 < 0i64 || n2 > 999999999i64) { n2 = n; }
+        }
+        Timestamp:ta = timestamp_of(s, n) ?| #unreachable();
+        Timestamp:tb = timestamp_of(s2, n2) ?| #unreachable();
+        bad = raw moments(ta, tb, DateUnit.Days);
+        if (bad != 0i32) { exit bad; }
+        bad = raw moments(ta, tb, DateUnit.Months);
+        if (bad != 0i32) { exit bad; }
+        bad = raw moments(ta, tb, DateUnit.Years);
+        if (bad != 0i32) { exit bad; }
+        count = count + 7i64;
+    }
+    if (count == 0i64) { exit 9i32; }
+    int32:said = raw say_swept(count);
+    if (said != 0i32) { exit said; }
+    exit 0i32;
+};
+
+// `swept <count>` and a newline, on stdout, exactly once: `every_day_number.npk`'s helper.
+func:say_swept = int32(int64:count) never fails {
+    string:digits = int_to_string(count);
+    string:head = string_concat("swept ", digits);
+    string:line = string_concat(head, "\n");
+    Result<cstring>:c = to_cstring(line);
+    if (c.is_error) { pass 50i32; }
+    cstring:s = move(c.value);         // a `cstring` is move-only (TM-208)
+    Result<int64>:w = sys(1i64, 1i64, s.ptr, s.len);
+    if (w.is_error) { pass 51i32; }
+    if (w.value != s.len) { pass 52i32; }
+    pass 0i32;
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)     { exit 87i32; },
+        (ETimeZone)      { exit 85i32; },
+        (ETimeParse)     { exit 86i32; },
+        (HeapBadRequest) { exit 91i32; },
+        (HeapOom)        { exit 92i32; },
+        (IntOverflow)    { exit 93i32; },
+        (DivByZero)      { exit 97i32; },
+        (DivOverflow)    { exit 98i32; },
+        (OutOfBounds)    { exit 94i32; },
+        (Unreachable)    { exit 95i32; },
+        (WildLeak)       { exit 96i32; },
+        (LimitViolated)  { exit 109i32; },
+        (StackExhausted) { exit 106i32; },
+        (MachineFault)   { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (*)              { exit 99i32; }
+    }
+    exit 9i32;
+};

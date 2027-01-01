@@ -1,0 +1,137 @@
+// expect-exit: 0
+// sweep-count: 1639344
+//
+// A DATE SO MANY YEARS, MONTHS AND DAYS ON, AGAINST A CALENDAR WALKED BY HAND (cycle 0.7;
+// `SPAN_MODEL.md` N-8 to N-12). From each day of eleven years -- 2022 to 2026, 1900 and 2100,
+// which have no 29 February, 2000, which has one, year 0, 1582 and 1583 -- every step of -61 to
+// 61 months, as months, and where they are whole years as years too; each with no days, one
+// back, and forty on.
+//
+// What is wanted is found by walking a month at a time, with a table of lengths and a leap
+// year's rule written again here, and nothing of the library's but a date's day number, which
+// `every_day_number` holds.
+//
+// THE COUNT IS THE EVIDENCE (V-16): N is the additions asked of `date_add`, and
+// `civil_add` is asked each of them too.
+//
+// EXIT CODES, clear of every arm code (V-1j): 9 nothing was asked; 10 a date here is not one;
+// 20 an addition was refused; 21 it is wrong; 22 the same step by `civil_add` is another date,
+// or its time moved; 50, 51 and 52 the `swept` line could not be built, could not be written,
+// or was written short.
+mod:every_month_step;
+
+use "../../../src/lib.npk".*;
+
+func:length = int64(int64:y, int64:m) never fails {
+    int64[12]:days = [31i64, 28i64, 31i64, 30i64, 31i64, 30i64, 31i64, 31i64, 30i64, 31i64, 30i64, 31i64];
+    if (m != 2i64) { pass days[m - 1i64]; }
+    if (y % 400i64 == 0i64) { pass 29i64; }
+    if (y % 100i64 == 0i64) { pass 28i64; }
+    if (y % 4i64 == 0i64) { pass 29i64; }
+    pass 28i64;
+};
+
+func:number_of = int64(int64:y, int64:m, int64:d) never fails {
+    int64:most = raw length(y, m);
+    int64:day = d;
+    if (day > most) { day = most; }
+    CivilDate:cd = civil_date(y, m, day) ?| #unreachable();
+    pass raw date_to_days(cd);
+};
+
+// Ask one step, with each of the three numbers of days.
+func:asked = int32(CivilDate:from, int32:years, int32:months, int64:want) never fails {
+    CivilTime:t = civil_time(23i64, 59i64, 59i64, 999999999i64) ?| #unreachable();
+    int32[3]:days = [0i32, -1i32, 40i32];
+    for (int64:i in 0i64...3i64) {
+        Period:p = Period{ years: years, months: months, days: days[i], ns: 0i64 };
+        Result<CivilDate>:r = date_add(from, p);
+        if (r.is_error) { pass 20i32; }
+        if (raw date_to_days(r.value) != want + (days[i] => int64)) { pass 21i32; }
+        Result<CivilDateTime>:c = civil_add(CivilDateTime{ date: from, time: t }, p);
+        if (c.is_error) { pass 22i32; }
+        CivilDateTime:got = c.value;
+        if (raw date_to_days(got.date) != want + (days[i] => int64)) { pass 22i32; }
+        if (!(got.time.eq(t) ?| false)) { pass 22i32; }
+    }
+    pass 0i32;
+};
+
+func:main = int32(cstring[]:argv) {
+    int64:count = 0i64;
+    int64[11]:years = [2022i64, 2023i64, 2024i64, 2025i64, 2026i64, 1900i64, 2100i64, 2000i64,
+                       0i64, 1582i64, 1583i64];
+    for (int64:k in 0i64...11i64) {
+        for (int64:m in 1i64..12i64) {
+            int64:len = raw length(years[k], m);
+            for (int64:d in 1i64..len) {
+                Result<CivilDate>:r = civil_date(years[k], m, d);
+                if (r.is_error) { exit 10i32; }
+                int64:y_on = years[k];
+                int64:m_on = m;
+                int64:y_back = years[k];
+                int64:m_back = m;
+                for (int64:n in 0i64..61i64) {
+                    int64:on_day = raw number_of(y_on, m_on, d);
+                    int64:back_day = raw number_of(y_back, m_back, d);
+                    int32:bad = raw asked(r.value, 0i32, n =>! int32, on_day);
+                    if (bad != 0i32) { exit bad; }
+                    bad = raw asked(r.value, 0i32, (0i64 - n) =>! int32, back_day);
+                    if (bad != 0i32) { exit bad; }
+                    count = count + 6i64;
+                    if (n % 12i64 == 0i64) {
+                        bad = raw asked(r.value, (n / 12i64) =>! int32, 0i32, on_day);
+                        if (bad != 0i32) { exit bad; }
+                        bad = raw asked(r.value, (0i64 - (n / 12i64)) =>! int32, 0i32, back_day);
+                        if (bad != 0i32) { exit bad; }
+                        count = count + 6i64;
+                    }
+                    m_on = m_on + 1i64;
+                    if (m_on == 13i64) { m_on = 1i64; y_on = y_on + 1i64; }
+                    m_back = m_back - 1i64;
+                    if (m_back == 0i64) { m_back = 12i64; y_back = y_back - 1i64; }
+                }
+            }
+        }
+    }
+    if (count == 0i64) { exit 9i32; }
+    int32:said = raw say_swept(count);
+    if (said != 0i32) { exit said; }
+    exit 0i32;
+};
+
+// `swept <count>` and a newline, on stdout, exactly once: `every_day_number.npk`'s helper.
+func:say_swept = int32(int64:count) never fails {
+    string:digits = int_to_string(count);
+    string:head = string_concat("swept ", digits);
+    string:line = string_concat(head, "\n");
+    Result<cstring>:c = to_cstring(line);
+    if (c.is_error) { pass 50i32; }
+    cstring:s = move(c.value);         // a `cstring` is move-only (TM-208)
+    Result<int64>:w = sys(1i64, 1i64, s.ptr, s.len);
+    if (w.is_error) { pass 51i32; }
+    if (w.value != s.len) { pass 52i32; }
+    pass 0i32;
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)     { exit 87i32; },
+        (ETimeZone)      { exit 85i32; },
+        (ETimeParse)     { exit 86i32; },
+        (HeapBadRequest) { exit 91i32; },
+        (HeapOom)        { exit 92i32; },
+        (IntOverflow)    { exit 93i32; },
+        (DivByZero)      { exit 97i32; },
+        (DivOverflow)    { exit 98i32; },
+        (OutOfBounds)    { exit 94i32; },
+        (Unreachable)    { exit 95i32; },
+        (WildLeak)       { exit 96i32; },
+        (LimitViolated)  { exit 109i32; },
+        (StackExhausted) { exit 106i32; },
+        (MachineFault)   { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (*)              { exit 99i32; }
+    }
+    exit 9i32;
+};

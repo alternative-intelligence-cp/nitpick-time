@@ -7,7 +7,7 @@
 `format_zoned` with the function above it in `src/fmt/fmt.npk`. The changes are not chosen:
 each is one token, comments and texts left alone. A number becomes one more; `<` and `<=`,
 `>` and `>=`, `==` and `!=`, `&&` and `||`, `+` and `-`, and `true` and `false` become each
-other; a `!(` loses its `!`; and a statement `drop f(...);` on a line of its own is taken out.
+other; a `!(` loses its `!`; and a `relay f(...);` or `drop note(...);` on a line of its own is taken out.
 
 A mutant is CAUGHT when one of the six tests exits other than 0, at -O0, and NO MUTANT when
 `npkc` refuses it. What survives is printed, for somebody to read: `0.6.0.md` says of each

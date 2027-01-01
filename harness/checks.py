@@ -3010,7 +3010,7 @@ FORMAT_STRING_EXEMPT = {
 PARSER_FILE = "src/fmt/fmt.npk"
 PARSER_TEXT = ("fixed uint8[]", "src")
 PARSER_ANSWERS = ("NIL", "bool", "int64", "uint8", "Number", "Offset", "Clock",
-                  "CivilDate", "Parsed")
+                  "CivilDate", "Parsed", "Period")
 _BUILDS = re.compile(r"(?<![A-Za-z0-9_])(?:layout_(?!validate)\w+|bytes_(?!view)\w+"
                      r"|vec_(?!at)\w+)(?:%s)*\(" % _W)
 
@@ -3185,8 +3185,8 @@ def check_no_format_string(tree, exempt=None, **_):
 # written at all; the table is the authority now, in a column of its own --
 # `int128`, **yes** or no -- and this check reads that column. A site is a
 # FUNCTION, the first backticked name in the row's Site cell, because a lexical
-# check can place an `int128` inside a function and no closer: `period_add`'s
-# rows are three steps of one function, and one of them is the site.
+# check can place an `int128` inside a function and no closer: a
+# function's steps can be three rows, and one of them the site.
 #
 # BOTH DIRECTIONS (V-1c, TM-137). An `int128` in `src/` outside every marked
 # function is a finding -- a wide type used where nobody reasoned about it,
@@ -3194,7 +3194,8 @@ def check_no_format_string(tree, exempt=None, **_):
 # declares and that spells no `int128`, a mark that outlived its reason. A
 # marked function `src/` does not declare yet is reported by name on every
 # run, not failed: §5 is written ahead of the code it governs, and a row for
-# cycle 0.7's `period_add` is how the check is live before its subject is.
+# cycle 0.7's nanosecond step was how the check was live before its subject. (It is written
+# since, with nothing wide in it, and its row's mark is off: TM-299.)
 INT128_DOC = "meta/specs/SPAN_MODEL.md"
 # EVERY INTEGER WIDER THAN `int64`, NOT `int128` ALONE (cycle 0.2.4a, the cycle
 # audit's D1). N-20's reason -- a wide type used casually is a wide type nobody

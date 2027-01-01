@@ -1,0 +1,38 @@
+// expect-error: NITPICK-TYPE-007
+//
+// A CALENDAR SPAN IS NOT ADDED TO A POINT IN TIME (M-16, N-7, TM-012). A month from a second of
+// the epoch has no meaning until something says whose calendar, and a `Timestamp` does not:
+// `timestamp_add` takes a `Duration`. `tests/unit/period_examples.npk` is the control, which
+// adds spans to a date, a reading and a reading in a zone.
+mod:probe26_period_with_timestamp_refused;
+
+use "../../src/lib.npk".*;
+
+func:main = int32(cstring[]:_~argv) {
+    Timestamp:at = timestamp_of(0i64, 0i64) ?! ETimeValue;
+    Period:month = Period{ years: 0i32, months: 1i32, days: 0i32, ns: 0i64 };
+    Timestamp:later = timestamp_add(at, month) ?! ETimeValue;
+    exit (later.secs % 2i64) =>! int32;
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)        { exit 87i32; },
+        (ETimeParse)        { exit 86i32; },
+        (ETimeZone)         { exit 85i32; },
+        (HeapBadRequest)    { exit 91i32; },
+        (HeapOom)           { exit 92i32; },
+        (IntOverflow)       { exit 93i32; },
+        (OutOfBounds)       { exit 94i32; },
+        (Unreachable)       { exit 95i32; },
+        (WildLeak)          { exit 96i32; },
+        (DivByZero)         { exit 97i32; },
+        (DivOverflow)       { exit 98i32; },
+        (StackExhausted)    { exit 106i32; },
+        (MachineFault)      { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (LimitViolated)     { exit 109i32; },
+        (*)                 { exit 99i32; }
+    }
+    exit 9i32;
+};

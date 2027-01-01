@@ -10284,3 +10284,114 @@ and back. `every_zone_change` asks it what Python's `zoneinfo` says, of every na
 - **Each of them is written and read back in RFC 3339** where the offset has no seconds, which is what V-5 asked of cycle 0.4 and
   TM-287 left to this one.
 - **What none of them sees** is a fault of `zic`'s (TM-289).
+
+### TM-299 — a `Period`'s fields are open, and three functions add one, each named for what it adds to
+
+**2027-01-01, cycle 0.7.** `SPAN_MODEL.md` N-4 to N-9; renames what §5 and `VERIFICATION.md` called
+`period_add`; amends TM-229's marks.
+
+**The decision.** *`Period`'s four fields are plain: every value of each is a span, so there is
+nothing for a constructor to refuse. `date_add`, `civil_add` and `zoned_add` add one to a
+`CivilDate`, a `CivilDateTime` and a `ZonedDateTime`.* One name cannot serve three types here, and
+`timestamp_add` already says first what it adds to.
+
+- **Each step's answer is a date of the calendar before the next starts**, so a year past 9999
+  followed by twelve months back is refused, and not worked out to a date a later step would reach.
+- **`date_add` refuses a span with a time in it.** A date has nowhere to put it, and dropping it
+  would answer another question.
+- **The nanosecond step has no wide integer in it.** The span's nanoseconds are divided into days
+  and a remainder before anything is added, as `timestamp_add` does, so no sum comes near an
+  `int64`'s ends and nothing is narrowed. TM-229 marked that row; the mark is taken off.
+- **`period_neg` and `period_normalise` can fail**: the least `int32` has no opposite, and the
+  most years have no room for one more.
+
+### TM-300 — what "whole units between" means where a month is clamped
+
+**2027-01-01, cycle 0.7.** N-15, M-19.
+
+**The decision.** *`date_until` answers as many whole units as can be added to the first date
+without passing the second, and then days. `timestamp_until` is the same of two readings in UTC,
+and then the time. Both never fail, no part goes the other way from the rest, and adding the answer
+to the first is the second, exactly.*
+
+- **`period_between` is years, then months, then days, and has at most eleven months.** From 29
+  February 2024 to 28 February 2028 three years end on 28 February 2027, and twelve months more
+  fit, which is a year by another name. It answers 3 years, 11 months and 31 days.
+- **There is no `civil_until`**: `timestamp_until` of two `civil_to_utc`s is it. One can be added.
+
+### TM-301 — a month is counted in and not rounded to, and the compiler says so
+
+**2027-01-01, cycle 0.7.** N-16, N-17, N-19.
+
+**The decision.** *Two enums: `DateUnit`, days, months and years, is what a distance is counted in,
+and `TimeUnit`, a nanosecond to a day, is what a reading is rounded to. Rounding to a month does not
+compile.* `probe26c` holds it. A refusal when the program runs would have been a fourth thing to
+handle for a mistake nobody makes on purpose.
+
+- **`HalfUp` goes to the later.** N-17 said half away from zero. A reading has no sign: taken from
+  1970, half a second before it would round back and half a second after it on. Every count is from
+  the start of the reading's own day.
+- **`Trunc` is `Floor`, for the same reason**, and both are kept, because N-17 lists both and a
+  reader looks for either.
+
+### TM-302 — adding to a reading in a zone asks for a choice, and only where there is one
+
+**2027-01-01, cycle 0.7.** N-13, N-14.
+
+**The decision.** *`zoned_add(z, p, how, why)` takes one of `ZoneChoice`'s four, `Strict`, `Earlier`,
+`Later` and `Compatible`, with no default. The years, months and days move the wall reading, which
+is made a moment as `how` says; the nanoseconds are then added to the moment.* `zoned_by` is the
+four functions of Z-16 behind one argument, for a program that passes the choice along.
+
+- **A span with no years, months or days never asks.** The moment is known. Asking again would take
+  the second half past one to the first, and a program that adds nothing would go back an hour.
+
+### TM-303 — a reading in a zone is rounded to a moment when its clocks read a whole unit
+
+**2027-01-01, cycle 0.7.** N-16, N-18.
+
+**The decision.** *What is behind a reading is the last moment, not after it, when its zone's clocks
+read the whole unit the reading is in, or went forward past it. What is ahead is the first moment
+after it when they read any whole unit, or went forward past one. Rounding goes to the nearer of
+the two in time.*
+
+- **A day is the day on the wall**, 23 hours or 25, and turns half way through what it has. One
+  with no midnight starts when its clocks passed it: Toronto's 31 March 1919 at 00:30.
+- **Ahead is any whole unit, because the next one by the reading can be further than one read
+  again.** At ten to two on the night clocks go back to one, one o'clock again is ten minutes off,
+  and two o'clock seventy.
+- **It asks nobody for a choice.** Of two moments with one reading it has the one nearest, and
+  where there is none it has the change.
+- **Near the calendar's ends only what is chosen has to be in it.**
+
+### TM-304 — how a span is written, and what else is read
+
+**2027-01-01, cycle 0.7.** F-2, F-3, F-14.
+
+**The decision.** *`period_to_iso` writes each part that is not zero, and `PT0S` for none. A span
+whose parts all go back has one minus, before the `P`; one that goes both ways has a minus at each
+part that goes back. It never fails. `period_parse_iso` reads what that writes, and weeks, zeros in
+front and a comma.*
+
+- **The minus is ISO 8601-2's.** ISO 8601 itself gives a duration no sign. One minus in front is
+  also XML Schema's, so a span that goes one way is read by both.
+- **Weeks are read and never written**: a `Period` has no weeks, and `P2W` is fourteen days. ISO
+  8601 has them alone; beside other parts they are its part 2's.
+- **A fraction is read at the seconds alone.** ISO 8601 lets the last part have one, and a tenth of
+  a month is no number of anything. Half an hour could be added.
+- **A minus in front and one inside is refused.** ISO 8601-2 gives it a meaning, the one in front
+  turning every part round, and a person reading it has to do that sum.
+- **`period_parse_iso` answers a `Period`**, so `check_no_format_string` has that among a parser's
+  answers (TM-286).
+
+### TM-305 — cycle 0.7's gate is every worked example and five sweeps
+
+**2027-01-01, cycle 0.7.** V-3, V-7.
+
+**The decision.** *Every row of `SPAN_MODEL.md` §3's tables is a line of
+`tests/unit/period_examples.npk`, its surprises too. `every_month_step` walks a calendar of its own
+a month at a time; `every_distance` holds N-15's three promises; `every_span_reads_back` is the
+text's round trip; and `every_zone_step` and `every_zone_rounding` ask the zoned half of every
+change in the zone cross-oracle's corpus.* The last two want what the corpus says, which is
+Python's, and use nothing of the library's tables. What they do not see is a fault of `zic`'s
+(TM-289).

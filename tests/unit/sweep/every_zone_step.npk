@@ -1,0 +1,192 @@
+// expect-exit: 0
+// sweep-count: 2258635
+//
+// DAYS, MONTHS AND HOURS ADDED IN A ZONE, LANDING ROUND EVERY CHANGE THE RELEASE LISTS (cycle
+// 0.7; `SPAN_MODEL.md` N-13, N-14). The corpus is the zone cross-oracle's, what Python's
+// `zoneinfo` says, and nothing of the library's tables is in what is wanted here.
+//
+// Of each zone once, and each change that moves the clocks: a reading a second before the ones
+// it doubles or skips, the first and the last of those, and the one after; reached from a day,
+// three days and a month before it, and a day after it, by each of the four choices; and then
+// with an hour and a half more. What is wanted is worked out from the offsets near by: every
+// moment that reads so, or where none does, the two on each side of the gap.
+//
+// THE COUNT IS THE EVIDENCE (V-16): N is the additions asked.
+//
+// EXIT CODES, clear of every arm code (V-1j): 9 nothing was asked; 10 a name was not found; 11
+// a start could not be made; 12 no moment was found here to want; 20 `Strict` answered where it
+// should not, or the other way; 21 by another error or with another fault; 22 it is wrong; 23
+// and 24 `Earlier` refused, or is wrong; 25 and 26 `Later`; 27 and 28 `Compatible`; 29 the
+// answer is not its zone's reading; 30 the hour and a half was refused, or is wrong; 50, 51 and
+// 52 the `swept` line could not be built, could not be written, or was written short.
+mod:every_zone_step;
+
+use "../../../src/lib.npk".*;
+use "../../fixtures/zone/zone_oracle.npk".*;
+
+func:offset_of = int64(int64:row) never fails {
+    int64:n = (ORACLE_ROW[row] => int64);
+    if (n >= 1000i64) { n = n - 1000i64; }
+    pass (ORACLE_SAYS[n].offset_secs => int64);
+};
+
+func:lands = bool(Result<ZonedDateTime>:r, int64:secs) never fails {
+    if (r.is_error) { pass false; }
+    pass (r.value.timestamp.secs == secs && r.value.timestamp.nanos == 3u32);
+};
+
+// The reading `wall`, reached by `p` from `from`. `low` and `high` are the moments wanted.
+func:held = int32(ZonedDateTime:from, Period:p, int64:wall, int64:low, int64:high, bool:gap)
+        never fails {
+    ZoneFault:why = ZoneFault.Unknown;
+    Result<ZonedDateTime>:s = zoned_add(from, p, ZoneChoice.Strict, @why);
+    if (low == high) {
+        if (s.is_error || why != ZoneFault.Unknown) { pass 20i32; }
+        if (!(raw lands(s, low))) { pass 22i32; }
+    } else {
+        if (!s.is_error) { pass 20i32; }
+        if (s.err != ETimeZone) { pass 21i32; }
+        if (gap) { if (why != ZoneFault.Nonexistent) { pass 21i32; } }
+        else { if (why != ZoneFault.Ambiguous) { pass 21i32; } }
+    }
+    why = ZoneFault.Unknown;
+    Result<ZonedDateTime>:e = zoned_add(from, p, ZoneChoice.Earlier, @why);
+    if (e.is_error) { pass 23i32; }
+    if (!(raw lands(e, low))) { pass 24i32; }
+    Result<ZonedDateTime>:l = zoned_add(from, p, ZoneChoice.Later, @why);
+    if (l.is_error) { pass 25i32; }
+    if (!(raw lands(l, high))) { pass 26i32; }
+    Result<ZonedDateTime>:c = zoned_add(from, p, ZoneChoice.Compatible, @why);
+    if (c.is_error) { pass 27i32; }
+    int64:most = low;
+    if (gap) { most = high; }
+    if (!(raw lands(c, most))) { pass 28i32; }
+    if (why != ZoneFault.Unknown) { pass 21i32; }
+    if (!gap) {
+        Timestamp:w = civil_to_utc(c.value.civil) ?| #unreachable();
+        if (w.secs != wall) { pass 29i32; }
+    }
+    Period:more = p;
+    more.ns = 5400000000000i64;
+    Result<ZonedDateTime>:on_too = zoned_add(from, more, ZoneChoice.Later, @why);
+    if (!(raw lands(on_too, high + 5400i64))) { pass 30i32; }
+    pass 0i32;
+};
+
+// A start that leads to `wall`, `days` before it, asked each way.
+func:from_days = int32(ZoneId:z, int64:wall, int64:days, int64:low, int64:high, bool:gap,
+               int64->:count) never fails {
+    Timestamp:w = timestamp_of(wall - days * 86400i64, 3i64) ?| #unreachable();
+    Result<ZonedDateTime>:r = zoned_later(raw timestamp_to_utc(w), z);
+    if (r.is_error) { pass 11i32; }
+    // A start in a gap of its own reads otherwise, and leads somewhere else.
+    Timestamp:got = civil_to_utc(r.value.civil) ?| #unreachable();
+    if (got.secs != w.secs) { pass 0i32; }
+    <-count = <-count + 5i64;
+    pass raw held(r.value, Period{ years: 0i32, months: 0i32, days: days =>! int32, ns: 0i64 },
+                  wall, low, high, gap);
+};
+
+func:from_month = int32(ZoneId:z, int64:wall, int64:low, int64:high, bool:gap,
+                        int64->:count) never fails {
+    Timestamp:w = timestamp_of(wall, 3i64) ?| #unreachable();
+    CivilDateTime:c = raw timestamp_to_utc(w);
+    if (c.date.day > 28u8) { pass 0i32; }                // the month before may not have it
+    Period:back = Period{ years: 0i32, months: -1i32, days: 0i32, ns: 0i64 };
+    CivilDateTime:before = civil_add(c, back) ?| #unreachable();
+    Result<ZonedDateTime>:r = zoned_later(before, z);
+    if (r.is_error) { pass 11i32; }
+    if (!(r.value.civil.time.eq(c.time) ?| false)) { pass 0i32; }
+    <-count = <-count + 5i64;
+    pass raw held(r.value, Period{ years: 0i32, months: 1i32, days: 0i32, ns: 0i64 },
+                  wall, low, high, gap);
+};
+
+func:main = int32(cstring[]:argv) {
+    int64:count = 0i64;
+    for (int64:k in 0i64...ORACLE_ZONES.len) {
+        int64:first = (ORACLE_ZONES[k].first => int64);
+        // An alias has its zone's rows, which were asked when they were first met.
+        bool:again = false;
+        for (int64:j in 0i64...k) { if (ORACLE_ZONES[j].first == ORACLE_ZONES[k].first) { again = true; } }
+        if (!again) {
+            string:name = raw oracle_name(k);
+            Result<ZoneId>:r = zone_by_name(name);
+            if (r.is_error) { exit 10i32; }
+            ZoneId:z = r.value;
+            int64:stop = first + (ORACLE_ZONES[k].count => int64);
+            for (int64:i in (first + 1i64)...stop) {
+                int64:was = raw offset_of(i - 1i64);
+                int64:now = raw offset_of(i);
+                if (was != now) {
+                    int64:t = ORACLE_AT[i];
+                    bool:gap = now > was;
+                    int64:low_w = t + was;
+                    int64:high_w = t + now;
+                    if (!gap) { low_w = t + now; high_w = t + was; }
+                    int64[4]:walls = [low_w - 1i64, low_w, high_w - 1i64, high_w];
+                    for (int64:n in 0i64...4i64) {
+                        int64:wall = walls[n];
+                        int64:a = wall - was;
+                        int64:b = wall - now;
+                        if (n == 0i64) { b = a; }
+                        if (n == 3i64) { a = b; }
+                        // In a gap the clock after gives the earlier moment.
+                        int64:low = a;
+                        int64:high = b;
+                        if (gap) { low = b; high = a; }
+                        bool:none = gap && (n == 1i64 || n == 2i64);
+                        int32:bad = raw from_days(z, wall, 1i64, low, high, none, @count);
+                        if (bad != 0i32) { exit bad; }
+                        bad = raw from_days(z, wall, 3i64, low, high, none, @count);
+                        if (bad != 0i32) { exit bad; }
+                        bad = raw from_days(z, wall, -1i64, low, high, none, @count);
+                        if (bad != 0i32) { exit bad; }
+                        bad = raw from_month(z, wall, low, high, none, @count);
+                        if (bad != 0i32) { exit bad; }
+                    }
+                }
+            }
+        }
+    }
+    if (count == 0i64) { exit 9i32; }
+    int32:said = raw say_swept(count);
+    if (said != 0i32) { exit said; }
+    exit 0i32;
+};
+
+// `swept <count>` and a newline, on stdout, exactly once: `every_day_number.npk`'s helper.
+func:say_swept = int32(int64:count) never fails {
+    string:digits = int_to_string(count);
+    string:head = string_concat("swept ", digits);
+    string:line = string_concat(head, "\n");
+    Result<cstring>:c = to_cstring(line);
+    if (c.is_error) { pass 50i32; }
+    cstring:s = move(c.value);         // a `cstring` is move-only (TM-208)
+    Result<int64>:w = sys(1i64, 1i64, s.ptr, s.len);
+    if (w.is_error) { pass 51i32; }
+    if (w.value != s.len) { pass 52i32; }
+    pass 0i32;
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)     { exit 87i32; },
+        (ETimeZone)      { exit 85i32; },
+        (ETimeParse)     { exit 86i32; },
+        (HeapBadRequest) { exit 91i32; },
+        (HeapOom)        { exit 92i32; },
+        (IntOverflow)    { exit 93i32; },
+        (DivByZero)      { exit 97i32; },
+        (DivOverflow)    { exit 98i32; },
+        (OutOfBounds)    { exit 94i32; },
+        (Unreachable)    { exit 95i32; },
+        (WildLeak)       { exit 96i32; },
+        (LimitViolated)  { exit 109i32; },
+        (StackExhausted) { exit 106i32; },
+        (MachineFault)   { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (*)              { exit 99i32; }
+    }
+    exit 9i32;
+};

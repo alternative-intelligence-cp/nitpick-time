@@ -1,0 +1,37 @@
+// expect-error: NITPICK-TYPE-007
+//
+// NOR TO A READING OF A CLOCK THAT COUNTS (M-16, N-7, TM-012): `instant_add` takes a
+// `Duration`, and there is no calendar on an `Instant` at all. `probe26` is the same of a
+// `Timestamp`.
+mod:probe26b_period_with_instant_refused;
+
+use "../../src/lib.npk".*;
+
+func:main = int32(cstring[]:_~argv) {
+    Instant:at = raw instant_of(0i64, InstantClock.Monotonic);
+    Period:month = Period{ years: 0i32, months: 1i32, days: 0i32, ns: 0i64 };
+    Instant:later = raw instant_add(at, month);
+    exit (later.ns % 2i64) =>! int32;
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)        { exit 87i32; },
+        (ETimeParse)        { exit 86i32; },
+        (ETimeZone)         { exit 85i32; },
+        (HeapBadRequest)    { exit 91i32; },
+        (HeapOom)           { exit 92i32; },
+        (IntOverflow)       { exit 93i32; },
+        (OutOfBounds)       { exit 94i32; },
+        (Unreachable)       { exit 95i32; },
+        (WildLeak)          { exit 96i32; },
+        (DivByZero)         { exit 97i32; },
+        (DivOverflow)       { exit 98i32; },
+        (StackExhausted)    { exit 106i32; },
+        (MachineFault)      { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (LimitViolated)     { exit 109i32; },
+        (*)                 { exit 99i32; }
+    }
+    exit 9i32;
+};

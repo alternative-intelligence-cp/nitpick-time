@@ -1,0 +1,323 @@
+// expect-exit: 0
+//
+// CUTTING AND ROUNDING (cycle 0.7; `SPAN_MODEL.md` N-16 to N-18): every unit and every mode at a
+// tie, and a nanosecond either side of one; a time before 1970; the calendar's ends; and in a
+// zone, days of 23 and 25 hours and hours the clocks changed in. `every_zone_rounding` asks the
+// zoned half of every change; this has ones a reader can look up.
+//
+// EXIT CODES, clear of every arm code (V-1j): 10 to 16 each unit cut; 20 to 24 a tie by each
+// mode, 25 the other tie, 26 and 27 beside it, 28 a whole unit in every mode; 30 to 32 a day;
+// 33 a carry into the next day; 34 to 36 and 43 the calendar's ends; 37 and 38 a tie of every other
+// unit, by every mode; 40 to 42 before 1970; 50 to 57
+// London's two days; 60 to 63 an hour that happened twice; 64 to 66 Lord Howe's half hours;
+// 70 to 73 a day with no midnight; 74 Samoa's lost day; 75 and 76 a day gone back to; 77 to 79
+// a fixed offset; 80 to 82 a fraction of a second in a zone; 83 and 84 a zone at the calendar's
+// ends, and 88 and 90 one where the unit not gone to is past them; 89 an odd second of the wall's.
+mod:rounding;
+
+use "../../src/lib.npk".*;
+
+func:at = CivilDateTime(int64:y, int64:mo, int64:d, int64:h, int64:mi, int64:s, int64:n)
+        never fails {
+    pass CivilDateTime{ date: civil_date(y, mo, d) ?| #unreachable(),
+                        time: civil_time(h, mi, s, n) ?| #unreachable() };
+};
+
+// So many nanoseconds into 3 September 2026.
+func:nanos_on = CivilDateTime(int64:n) never fails {
+    int64:s = n / 1000000000i64;
+    pass raw at(2026, 9, 3, s / 3600i64, (s / 60i64) % 60i64, s % 60i64, n % 1000000000i64);
+};
+
+func:same = bool(CivilDateTime:a, CivilDateTime:b) never fails {
+    pass ((a.date.eq(b.date) ?| false) && (a.time.eq(b.time) ?| false));
+};
+
+func:goes = bool(CivilDateTime:c, TimeUnit:by, RoundMode:mode, CivilDateTime:to) never fails {
+    Result<CivilDateTime>:r = civil_round_by(c, by, mode);
+    if (r.is_error) { pass false; }
+    pass raw same(r.value, to);
+};
+
+func:stamp = Timestamp(int64:s, int64:n) never fails { pass timestamp_of(s, n) ?| #unreachable(); };
+
+// A reading that had one moment, rounded, is at this second and reads this.
+func:zoned = bool(Result<ZonedDateTime>:r, int64:secs, CivilDateTime:to) never fails {
+    if (r.is_error) { pass false; }
+    ZonedDateTime:z = r.value;
+    if (z.timestamp.secs != secs || z.timestamp.nanos != 0u32) { pass false; }
+    pass raw same(z.civil, to);
+};
+
+func:in_zone = ZonedDateTime(string:name, int64:secs, int64:nanos) never fails {
+    ZoneId:z = zone_by_name(name) ?| #unreachable();
+    pass zone_at(raw stamp(secs, nanos), z) ?| #unreachable();
+};
+
+func:civil_cases = int32() never fails {
+    CivilDateTime:c = raw at(2026i64, 9i64, 3i64, 13i64, 45i64, 56i64, 123456789i64);
+    if (!(raw same(raw civil_truncate_to(c, TimeUnit.Nanosecond), c))) { pass 10i32; }
+    if (!(raw same(raw civil_truncate_to(c, TimeUnit.Microsecond),
+                   raw at(2026, 9, 3, 13, 45, 56, 123456000)))) { pass 11i32; }
+    if (!(raw same(raw civil_truncate_to(c, TimeUnit.Millisecond),
+                   raw at(2026, 9, 3, 13, 45, 56, 123000000)))) { pass 12i32; }
+    if (!(raw same(raw civil_truncate_to(c, TimeUnit.Second),
+                   raw at(2026, 9, 3, 13, 45, 56, 0)))) { pass 13i32; }
+    if (!(raw same(raw civil_truncate_to(c, TimeUnit.Minute),
+                   raw at(2026, 9, 3, 13, 45, 0, 0)))) { pass 14i32; }
+    if (!(raw same(raw civil_truncate_to(c, TimeUnit.Hour),
+                   raw at(2026, 9, 3, 13, 0, 0, 0)))) { pass 15i32; }
+    if (!(raw same(raw civil_truncate_to(c, TimeUnit.Day),
+                   raw at(2026, 9, 3, 0, 0, 0, 0)))) { pass 16i32; }
+
+    // Half past twelve: twelve is even and thirteen is not.
+    CivilDateTime:tie = raw at(2026, 9, 3, 12, 30, 0, 0);
+    CivilDateTime:noon = raw at(2026, 9, 3, 12, 0, 0, 0);
+    CivilDateTime:one = raw at(2026, 9, 3, 13, 0, 0, 0);
+    if (!(raw goes(tie, TimeUnit.Hour, RoundMode.HalfUp, one)))    { pass 20i32; }
+    if (!(raw goes(tie, TimeUnit.Hour, RoundMode.HalfEven, noon))) { pass 21i32; }
+    if (!(raw goes(tie, TimeUnit.Hour, RoundMode.Floor, noon)))    { pass 22i32; }
+    if (!(raw goes(tie, TimeUnit.Hour, RoundMode.Ceil, one)))      { pass 23i32; }
+    if (!(raw goes(tie, TimeUnit.Hour, RoundMode.Trunc, noon)))    { pass 24i32; }
+    if (!(raw goes(raw at(2026, 9, 3, 13, 30, 0, 0), TimeUnit.Hour, RoundMode.HalfEven,
+                   raw at(2026, 9, 3, 14, 0, 0, 0)))) { pass 25i32; }
+    CivilDateTime:under = raw at(2026, 9, 3, 12, 29, 59, 999999999);
+    CivilDateTime:over = raw at(2026, 9, 3, 12, 30, 0, 1);
+    if (!(raw goes(under, TimeUnit.Hour, RoundMode.HalfUp, noon))
+        || !(raw goes(under, TimeUnit.Hour, RoundMode.Ceil, one))) { pass 26i32; }
+    if (!(raw goes(over, TimeUnit.Hour, RoundMode.HalfEven, one))
+        || !(raw goes(over, TimeUnit.Hour, RoundMode.Floor, noon))) { pass 27i32; }
+    if (!(raw goes(noon, TimeUnit.Hour, RoundMode.HalfUp, noon))
+        || !(raw goes(one, TimeUnit.Hour, RoundMode.HalfEven, one))
+        || !(raw goes(one, TimeUnit.Hour, RoundMode.Ceil, one))
+        || !(raw goes(one, TimeUnit.Hour, RoundMode.Floor, one))
+        || !(raw goes(one, TimeUnit.Hour, RoundMode.Trunc, one))) { pass 28i32; }
+
+    // A day, whose start is the even one.
+    CivilDateTime:fourth = raw at(2026, 9, 4, 0, 0, 0, 0);
+    if (!(raw goes(noon, TimeUnit.Day, RoundMode.HalfUp, fourth))) { pass 30i32; }
+    if (!(raw goes(noon, TimeUnit.Day, RoundMode.HalfEven, raw at(2026, 9, 3, 0, 0, 0, 0)))) {
+        pass 31i32;
+    }
+    if (!(raw goes(raw at(2026, 9, 3, 11, 59, 59, 999999999), TimeUnit.Day, RoundMode.HalfUp,
+                   raw at(2026, 9, 3, 0, 0, 0, 0)))) { pass 32i32; }
+    Result<CivilDateTime>:year = civil_round_to(raw at(2026, 12, 31, 23, 59, 59, 500000000),
+                                                TimeUnit.Second);
+    if (year.is_error) { pass 33i32; }
+    if (!(raw same(year.value, raw at(2027, 1, 1, 0, 0, 0, 0)))) { pass 33i32; }
+
+    // Nothing comes after the calendar's last day, and everything in it can be cut.
+    CivilDateTime:last = raw at(9999, 12, 31, 23, 59, 59, 999999999);
+    Result<CivilDateTime>:past = civil_round_to(last, TimeUnit.Minute);
+    if (!past.is_error) { pass 34i32; }
+    if (past.err != ETimeValue) { pass 34i32; }
+    if (!(raw same(raw civil_truncate_to(last, TimeUnit.Day), raw at(9999, 12, 31, 0, 0, 0, 0)))) {
+        pass 35i32;
+    }
+    if (!(raw same(raw civil_truncate_to(raw at(-9999, 1, 1, 5, 0, 0, 0), TimeUnit.Day),
+                   raw at(-9999, 1, 1, 0, 0, 0, 0)))) { pass 36i32; }
+
+    // Each unit up to an hour, half way after an even count of it and after an odd one: even
+    // goes back and then on, and the others the same way both times.
+    int64[5]:per = [1000i64, 1000000i64, 1000000000i64, 60000000000i64, 3600000000000i64];
+    TimeUnit[5]:units = [TimeUnit.Microsecond, TimeUnit.Millisecond, TimeUnit.Second,
+                         TimeUnit.Minute, TimeUnit.Hour];
+    for (int64:i in 0i64...5i64) {
+        for (int64:n in 8i64...10i64) {
+            CivilDateTime:half_on = raw nanos_on(per[i] * n + per[i] / 2i64);
+            CivilDateTime:low = raw nanos_on(per[i] * n);
+            CivilDateTime:high = raw nanos_on(per[i] * (n + 1i64));
+            CivilDateTime:even_one = low;
+            if (n == 9i64) { even_one = high; }
+            if (!(raw goes(half_on, units[i], RoundMode.HalfUp, high))
+                || !(raw goes(half_on, units[i], RoundMode.Ceil, high))
+                || !(raw goes(half_on, units[i], RoundMode.Floor, low))
+                || !(raw goes(half_on, units[i], RoundMode.Trunc, low))) { pass 37i32; }
+            if (!(raw goes(half_on, units[i], RoundMode.HalfEven, even_one))) { pass 38i32; }
+        }
+    }
+
+    // Half a second before 1970 goes the way half a second after it does: on.
+    Timestamp:half = raw stamp(-1i64, 500000000i64);
+    Timestamp:on_half = timestamp_round_to(half, TimeUnit.Second) ?| #unreachable();
+    if (on_half.secs != 0i64 || on_half.nanos != 0u32) { pass 40i32; }
+    Timestamp:cut = raw timestamp_truncate_to(half, TimeUnit.Second);
+    if (cut.secs != -1i64 || cut.nanos != 0u32) { pass 41i32; }
+    Timestamp:even = timestamp_round_by(half, TimeUnit.Second, RoundMode.HalfEven) ?| #unreachable();
+    if (even.secs != 0i64 || even.nanos != 0u32) { pass 42i32; }
+    Result<Timestamp>:late = timestamp_round_to(raw stamp(253402300799i64, 500000000i64),
+                                                TimeUnit.Second);
+    if (!late.is_error) { pass 43i32; }
+    if (late.err != ETimeValue) { pass 43i32; }
+    pass 0i32;
+};
+
+func:zone_cases = int32() never fails {
+    string:lon = "Europe/London";
+    // 29 March 2026 has 23 hours, and turns at 11:30 UTC, which London calls half past twelve.
+    CivilDateTime:mar29 = raw at(2026, 3, 29, 0, 0, 0, 0);
+    CivilDateTime:mar30 = raw at(2026, 3, 30, 0, 0, 0, 0);
+    ZonedDateTime:tie = raw in_zone(lon, 1774783800i64, 0i64);
+    if (tie.civil.time.hour != 12u8 || tie.civil.time.minute != 30u8) { pass 50i32; }
+    if (!(raw zoned(zoned_round_to(tie, TimeUnit.Day), 1774825200i64, mar30))) { pass 51i32; }
+    if (!(raw zoned(zoned_round_by(tie, TimeUnit.Day, RoundMode.HalfEven), 1774742400i64, mar29))) {
+        pass 52i32;
+    }
+    if (!(raw zoned(zoned_round_to(raw in_zone(lon, 1774783799i64, 999999999i64), TimeUnit.Day),
+                    1774742400i64, mar29))) { pass 53i32; }
+    if (!(raw zoned(zoned_truncate_to(tie, TimeUnit.Day), 1774742400i64, mar29))) { pass 54i32; }
+    // 25 October has 25, and turns at 11:30 by both.
+    CivilDateTime:oct25 = raw at(2026, 10, 25, 0, 0, 0, 0);
+    if (!(raw zoned(zoned_round_to(raw in_zone(lon, 1792927799i64, 999999999i64), TimeUnit.Day),
+                    1792882800i64, oct25))) { pass 55i32; }
+    if (!(raw zoned(zoned_round_to(raw in_zone(lon, 1792927800i64, 0i64), TimeUnit.Day),
+                    1792972800i64, raw at(2026, 10, 26, 0, 0, 0, 0)))) { pass 56i32; }
+    if (!(raw zoned(zoned_round_by(raw in_zone(lon, 1792882800i64, 1i64), TimeUnit.Day,
+                                   RoundMode.Ceil),
+                    1792972800i64, raw at(2026, 10, 26, 0, 0, 0, 0)))) { pass 57i32; }
+
+    // One to two, twice. Each is cut to its own one o'clock; and ten to the change, which is
+    // one o'clock again, is nearer that than the first.
+    CivilDateTime:one = raw at(2026, 10, 25, 1, 0, 0, 0);
+    ZonedDateTime:first = raw in_zone(lon, 1792889400i64, 0i64);        // 01:50, the first
+    ZonedDateTime:second = raw in_zone(lon, 1792892400i64, 0i64);       // 01:40, the second
+    if (!(raw zoned(zoned_truncate_to(first, TimeUnit.Hour), 1792886400i64, one))) { pass 60i32; }
+    if (!(raw zoned(zoned_truncate_to(second, TimeUnit.Hour), 1792890000i64, one))) { pass 61i32; }
+    if (!(raw zoned(zoned_round_to(first, TimeUnit.Hour), 1792890000i64, one))) { pass 62i32; }
+    if (!(raw zoned(zoned_round_to(second, TimeUnit.Hour), 1792893600i64,
+                    raw at(2026, 10, 25, 2, 0, 0, 0)))) { pass 63i32; }
+
+    // Lord Howe's clocks move half an hour at two: on to half past, where the hour starts, and
+    // back to half past one, whose hour started at the one o'clock before.
+    string:howe = "Australia/Lord_Howe";
+    if (!(raw zoned(zoned_truncate_to(raw in_zone(howe, 1791042300i64, 0i64), TimeUnit.Hour),
+                    1791041400i64, raw at(2026, 10, 4, 2, 30, 0, 0)))) { pass 64i32; }
+    if (!(raw zoned(zoned_truncate_to(raw in_zone(howe, 1775315700i64, 0i64), TimeUnit.Hour),
+                    1775311200i64, raw at(2026, 4, 5, 1, 0, 0, 0)))) { pass 65i32; }
+    if (!(raw zoned(zoned_round_by(raw in_zone(howe, 1791041399i64, 0i64), TimeUnit.Hour,
+                                   RoundMode.Ceil),
+                    1791041400i64, raw at(2026, 10, 4, 2, 30, 0, 0)))) { pass 66i32; }
+
+    // No midnight: Sao Paulo's 4 November 2018 starts at one, and Toronto's 31 March 1919 at
+    // half past, the clocks having gone on at half past eleven the night before.
+    string:sp = "America/Sao_Paulo";
+    if (!(raw zoned(zoned_truncate_to(raw in_zone(sp, 1541340000i64, 0i64), TimeUnit.Day),
+                    1541300400i64, raw at(2018, 11, 4, 1, 0, 0, 0)))) { pass 70i32; }
+    if (!(raw zoned(zoned_round_to(raw in_zone(sp, 1541296800i64, 0i64), TimeUnit.Day),
+                    1541300400i64, raw at(2018, 11, 4, 1, 0, 0, 0)))) { pass 71i32; }
+    string:tor = "America/Toronto";
+    if (!(raw zoned(zoned_truncate_to(raw in_zone(tor, -1601740800i64, 0i64), TimeUnit.Day),
+                    -1601753400i64, raw at(1919, 3, 31, 0, 30, 0, 0)))) { pass 72i32; }
+    if (!(raw zoned(zoned_round_by(raw in_zone(tor, -1601753401i64, 0i64), TimeUnit.Day,
+                                   RoundMode.Ceil),
+                    -1601753400i64, raw at(1919, 3, 31, 0, 30, 0, 0)))) { pass 73i32; }
+    // Samoa had no 30 December 2011.
+    if (!(raw zoned(zoned_round_to(raw in_zone("Pacific/Apia", 1325224800i64, 0i64), TimeUnit.Day),
+                    1325239200i64, raw at(2011, 12, 31, 0, 0, 0, 0)))) { pass 74i32; }
+    // St John's clocks went back at a minute past midnight, into the day before: half past
+    // eleven again is cut to that day, and is half an hour from the next.
+    string:stj = "America/St_Johns";
+    if (!(raw zoned(zoned_truncate_to(raw in_zone(stj, 1162090800i64, 0i64), TimeUnit.Day),
+                    1162002600i64, raw at(2006, 10, 28, 0, 0, 0, 0)))) { pass 75i32; }
+    if (!(raw zoned(zoned_round_to(raw in_zone(stj, 1162090800i64, 0i64), TimeUnit.Hour),
+                    1162092600i64, raw at(2006, 10, 29, 0, 0, 0, 0)))) { pass 76i32; }
+    pass 0i32;
+};
+
+func:off_the_end = bool(Result<ZonedDateTime>:r) never fails {
+    if (!r.is_error) { pass false; }
+    pass (r.err == ETimeValue);
+};
+
+func:plain_cases = int32() never fails {
+    // Five and three quarter hours ahead: the hour is the wall's, and not UTC's.
+    ZoneId:quarter = zone_fixed(20700i64) ?| #unreachable();
+    ZonedDateTime:z = zone_at(raw stamp(1000000000i64, 1500i64), quarter) ?| #unreachable();
+    if (!(raw zoned(zoned_truncate_to(z, TimeUnit.Hour), 999998100i64,
+                    raw at(2001, 9, 9, 7, 0, 0, 0)))) { pass 77i32; }
+    if (!(raw zoned(zoned_truncate_to(z, TimeUnit.Minute), 999999960i64,
+                    raw at(2001, 9, 9, 7, 31, 0, 0)))) { pass 78i32; }
+    // Thirty-one is odd, so a tie after it goes on.
+    ZonedDateTime:tie = zone_at(raw stamp(999999990i64, 0i64), quarter) ?| #unreachable();
+    if (!(raw zoned(zoned_round_by(tie, TimeUnit.Minute, RoundMode.HalfEven), 1000000020i64,
+                    raw at(2001, 9, 9, 7, 32, 0, 0)))) { pass 79i32; }
+
+    if (!(raw zoned(zoned_truncate_to(z, TimeUnit.Second), 1000000000i64,
+                    raw at(2001, 9, 9, 7, 31, 40, 0)))) { pass 80i32; }
+    ZonedDateTime:two = zoned_round_to(z, TimeUnit.Microsecond) ?| #unreachable();
+    if (two.timestamp.nanos != 2000u32 || two.timestamp.secs != 1000000000i64) { pass 81i32; }
+    if (two.civil.time.nanos != 2000u32) { pass 81i32; }
+    ZonedDateTime:same_one = zoned_round_by(z, TimeUnit.Nanosecond, RoundMode.Ceil) ?| #unreachable();
+    if (same_one.timestamp.nanos != 1500u32) { pass 82i32; }
+
+    // The day an hour ahead started before the calendar does, and the next one an hour behind
+    // starts after it stops.
+    ZoneId:ahead = zone_fixed(3600i64) ?| #unreachable();
+    ZoneId:behind = zone_fixed(-3600i64) ?| #unreachable();
+    ZonedDateTime:early = zone_at(raw stamp(NTIME_SECS_MIN, 0i64), ahead) ?| #unreachable();
+    ZonedDateTime:late = zone_at(raw stamp(NTIME_SECS_MAX, 0i64), behind) ?| #unreachable();
+    if (!(raw off_the_end(zoned_truncate_to(early, TimeUnit.Day)))) { pass 83i32; }
+    if (!(raw off_the_end(zoned_round_to(late, TimeUnit.Day)))
+        || !(raw off_the_end(zoned_round_by(late, TimeUnit.Hour, RoundMode.Ceil)))) { pass 84i32; }
+    if (!(raw zoned(zoned_truncate_to(late, TimeUnit.Hour), 253402297200i64,
+                    raw at(9999, 12, 31, 22, 0, 0, 0)))) { pass 84i32; }
+
+    // The nearer is in the calendar, and the one it is not near is past the end: a second
+    // past the last minute, the last hour and the last day.
+    ZonedDateTime:m = zone_at(raw stamp(NTIME_SECS_MAX - 58i64, 0i64), ZONE_UTC) ?| #unreachable();
+    if (!(raw zoned(zoned_round_to(m, TimeUnit.Minute), 253402300740i64,
+                    raw at(9999, 12, 31, 23, 59, 0, 0)))) { pass 88i32; }
+    ZonedDateTime:h = zone_at(raw stamp(NTIME_SECS_MAX - 3598i64, 0i64), ZONE_UTC) ?| #unreachable();
+    if (!(raw zoned(zoned_round_by(h, TimeUnit.Hour, RoundMode.HalfEven), 253402297200i64,
+                    raw at(9999, 12, 31, 23, 0, 0, 0)))) { pass 88i32; }
+    ZonedDateTime:d = zone_at(raw stamp(NTIME_SECS_MAX - 86398i64, 0i64), ZONE_UTC) ?| #unreachable();
+    if (!(raw zoned(zoned_round_to(d, TimeUnit.Day), 253402214400i64,
+                    raw at(9999, 12, 31, 0, 0, 0, 0)))) { pass 88i32; }
+    if (!(raw zoned(zoned_round_by(d, TimeUnit.Day, RoundMode.Floor), 253402214400i64,
+                    raw at(9999, 12, 31, 0, 0, 0, 0)))) { pass 88i32; }
+    if (!(raw off_the_end(zoned_round_by(d, TimeUnit.Day, RoundMode.Ceil)))) { pass 88i32; }
+    CivilDateTime:jan2 = raw at(-9999, 1, 2, 0, 0, 0, 0);
+    if (!(raw zoned(zoned_round_by(early, TimeUnit.Day, RoundMode.Ceil),
+                    NTIME_SECS_MIN + 82800i64, jan2))) { pass 90i32; }
+    ZonedDateTime:past_noon = zone_at(raw stamp(NTIME_SECS_MIN + 43200i64, 0i64), ahead)
+        ?| #unreachable();
+    if (!(raw zoned(zoned_round_to(past_noon, TimeUnit.Day), NTIME_SECS_MIN + 82800i64, jan2))) {
+        pass 90i32;
+    }
+
+    // A second ahead of UTC, and a tie after second 1 of the wall's minute, which is 0 by UTC.
+    ZoneId:one_on = zone_fixed(1i64) ?| #unreachable();
+    ZonedDateTime:odd = zone_at(raw stamp(0i64, 500000000i64), one_on) ?| #unreachable();
+    if (!(raw zoned(zoned_round_by(odd, TimeUnit.Second, RoundMode.HalfEven), 1i64,
+                    raw at(1970, 1, 1, 0, 0, 2, 0)))) { pass 89i32; }
+    pass 0i32;
+};
+
+func:main = int32(cstring[]:argv) {
+    int32:bad = raw civil_cases();
+    if (bad == 0i32) { bad = raw zone_cases(); }
+    if (bad == 0i32) { bad = raw plain_cases(); }
+    exit bad;
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)     { exit 87i32; },
+        (ETimeZone)      { exit 85i32; },
+        (ETimeParse)     { exit 86i32; },
+        (HeapBadRequest) { exit 91i32; },
+        (HeapOom)        { exit 92i32; },
+        (IntOverflow)    { exit 93i32; },
+        (DivByZero)      { exit 97i32; },
+        (DivOverflow)    { exit 98i32; },
+        (OutOfBounds)    { exit 94i32; },
+        (Unreachable)    { exit 95i32; },
+        (WildLeak)       { exit 96i32; },
+        (LimitViolated)  { exit 109i32; },
+        (StackExhausted) { exit 106i32; },
+        (MachineFault)   { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (*)              { exit 99i32; }
+    }
+    exit 9i32;
+};

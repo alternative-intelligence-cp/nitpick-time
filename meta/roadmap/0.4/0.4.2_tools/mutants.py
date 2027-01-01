@@ -8,7 +8,7 @@ The changes are not chosen: each is one token of `src/fmt/fmt.npk`, from
 of the file, comments and texts left alone. A number becomes one more; `<` and
 `<=`, `>` and `>=`, `==` and `!=`, `&&` and `||`, `+` and `-`, and `true` and
 `false` become each other; a `!(` loses its `!`; and a statement `relay f(...);`
-or `drop f(...);` that stands on a line of its own is taken out.
+or `drop note(...);` that stands on a line of its own is taken out.
 
 A mutant is CAUGHT when one of the seven tests exits other than 0 or prints other
 than its golden, at -O0, and NO MUTANT when `npkc` refuses it. What survives is

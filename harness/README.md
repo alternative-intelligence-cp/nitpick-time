@@ -687,6 +687,14 @@ the library carries now (TM-296). Parse over 210 files, `150 + 58 + 2`. Library 
 sweep**, **6 golden**, and the conformance member). `185 = 39 + 146`. A full invocation about
 360 s where 0.5's was about 230, 7 of them the four generators.
 
+**At cycle 0.7, the same pin, 196 units**: calendar arithmetic's three units,
+`period_examples`, `period_text` and `rounding`, its five sweeps, `every_month_step`,
+`every_distance`, `every_span_reads_back`, `every_zone_step` and `every_zone_rounding`
+(TM-305), and three probes, `probe26`, `probe26b` and `probe26c`. The library's IR is
+**2 507 770 B**. Parse over 221 files, `158 + 61 + 2`. Library + repro + suite at **157** (**73
+probe**, **59 unit**, **18 sweep**, **6 golden**, and the conformance member). `196 = 39 +
+157`. A full invocation about 450 s.
+
 The floor under all of it is still TM-117's: every root re-emits the prelude,
 so a `npkc` invocation on anything that compiles costs a fixed amount and the
 run makes about 200 of them. One that does *not* compile costs ~0.03 s.

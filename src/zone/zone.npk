@@ -1,4 +1,5 @@
-// Time zones: a name to a zone, a zone and a moment to an offset, and a wall reading to a moment.
+// Time zones: a name to a zone, a zone and a moment to an offset, and a wall reading to a moment;
+// and since cycle 0.7 a span added to a reading in a zone, and one rounded (`SPAN_MODEL.md` §3, §4).
 // Governed by `meta/specs/ZONE_MODEL.md` and `TIME_MODEL.md` §6.
 //
 // THE TABLES ARE BESIDE THIS FILE since cycle 0.5: `tzdb.npk` and `version.npk`, which
@@ -15,8 +16,10 @@ use "./tzdb.npk".{TRANSITIONS, TYPES, ZONES, POSIX_RULES, NAME_POOL, ABBR_POOL};
 use "../cal/cal.npk".{ETimeValue, CivilDate, CivilDateTime};
 use "../cal/cal.npk".{civil_date, date_to_days, days_in_month, weekday, weekday_number_sunday_first};
 use "../span/span.npk".{Timestamp, timestamp_of, timestamp_to_utc, civil_to_utc};
+use "../span/span.npk".{timestamp_add, Period, TimeUnit, RoundMode, date_add, time_unit_nanos, rounds_up};
+use "../span/span.npk".{timestamp_round_by};
 use "../core/bytes.npk".{Bytes, bytes_push};
-use "../core/limits.npk".{NTIME_SECS_MIN, NTIME_SECS_MAX, NTIME_SECS_PER_DAY};
+use "../core/limits.npk".{NTIME_SECS_MIN, NTIME_SECS_MAX, NTIME_SECS_PER_DAY, NTIME_NANOS_PER_SEC};
 use "../core/limits.npk".{NTIME_OFFSET_MIN, NTIME_OFFSET_MAX, NTIME_YEAR_MIN, NTIME_YEAR_MAX};
 
 // The third of the library's three errors (TM-017): a zone's name that no table holds, or,
@@ -432,4 +435,145 @@ pub func:zoned_compatible = ZonedDateTime(CivilDateTime:c, ZoneId:z) {
 func:at_second = ZonedDateTime(int64:secs, CivilDateTime:c, ZoneId:z) {
     Timestamp:t = relay timestamp_of(secs, c.time.nanos => int64);
     pass (relay zone_at(t, z));
+};
+
+// ===========================================================================
+// A span added to a reading in a zone (cycle 0.7; `SPAN_MODEL.md` N-13, N-14)
+// ===========================================================================
+
+// Which of the four of `TIME_MODEL.md` M-15 answers for a wall reading that happened twice or
+// never. A caller says; nothing here chooses.
+#[derive(Eq, Clone, Debug, Copy)]
+pub enum:ZoneChoice = { Strict; Earlier; Later; Compatible; };
+
+// The function named, for a reading.
+pub func:zoned_by = ZonedDateTime(CivilDateTime:c, ZoneId:z, ZoneChoice:how, ZoneFault->:why) {
+    pick (how) {
+        (ZoneChoice.Strict)     { pass (relay zoned_strict(c, z, why)); },
+        (ZoneChoice.Earlier)    { pass (relay zoned_earlier(c, z)); },
+        (ZoneChoice.Later)      { pass (relay zoned_later(c, z)); },
+        (ZoneChoice.Compatible) { pass (relay zoned_compatible(c, z)); }
+    }
+};
+
+// A reading a span from another. THE YEARS, MONTHS AND DAYS MOVE WHAT THE CLOCKS SAY, and THE
+// NANOSECONDS MOVE THE MOMENT: a day after noon is noon, 23 or 25 hours on where the clocks
+// changed between, and 24 hours after it is one or eleven (N-13).
+//
+// The reading the days lead to is made a moment as `how` says, and then the time is added. A
+// SPAN WITH NO YEARS, MONTHS OR DAYS NEVER ASKS `how`: the moment it starts from is known, and
+// asking again would take the second of two to the first.
+//
+// Fails `ETimeZone` where `how` is `Strict` and the days lead to a reading that happened twice
+// or never, with which in `why`, which is not written otherwise; and `ETimeValue` where any
+// step leaves the calendar.
+pub func:zoned_add = ZonedDateTime(ZonedDateTime:z, Period:p, ZoneChoice:how, ZoneFault->:why) {
+    Timestamp:at = z.timestamp;
+    if (p.years != 0i32 || p.months != 0i32 || p.days != 0i32) {
+        Period:steps = Period{ years: p.years, months: p.months, days: p.days, ns: 0i64 };
+        CivilDate:d = relay date_add(z.civil.date, steps);
+        CivilDateTime:wall = CivilDateTime{ date: d, time: z.civil.time };
+        ZonedDateTime:moved = relay zoned_by(wall, z.zone, how, why);
+        at = moved.timestamp;
+    }
+    Timestamp:t = relay timestamp_add(at, raw duration_ns(p.ns));
+    pass (relay zone_at(t, z.zone));
+};
+
+// ===========================================================================
+// Cutting and rounding a reading in a zone (N-16 to N-18)
+// ===========================================================================
+
+// `x` down to a whole `per`, below zero too.
+func:down_to = int64(int64:x, int64:per) never fails {
+    int64:r = x % per;
+    if (r < 0i64) { r = r + per; }
+    pass x - r;
+};
+
+// The last moment not after `t` when a zone's clocks read `wall`, or went forward past it.
+// Every moment that can be one is within 18 hours of the reading's own seconds.
+//
+// WHERE THAT WAS BEFORE THE CALENDAR, the answer is when it would have been by the first
+// offset, which is a number a caller can measure from and no `Timestamp`. `next_whole` is the
+// same past the other end.
+func:last_read = int64(int64:wall, int64:t, ZoneId:z) never fails {
+    int64:from = wall + NTIME_OFFSET_MIN;
+    if (from < NTIME_SECS_MIN) { from = NTIME_SECS_MIN; }
+    ZoneType:k = raw type_then(z, from);
+    int64:off = (k.offset_secs => int64);
+    int64:at = wall - off;
+    bool:more = true;
+    while (more && from <= t) decreases t - from {
+        RuleTurn:turn = raw turn_after(z, from);
+        more = turn.found && turn.at <= t;
+        if (more) {
+            ZoneType:k2 = raw type_then(z, turn.at);
+            int64:new = (k2.offset_secs => int64);
+            if (wall >= (turn.at + off) && wall < (turn.at + new)) { at = turn.at; }
+            from = turn.at;
+            off = new;
+            int64:read = wall - off;
+            if (read >= from && read <= t) { at = read; }
+        }
+    }
+    pass at;
+};
+
+// The first moment after `t` when a zone's clocks read a whole `per` seconds of their day, or
+// went forward past one.
+func:next_whole = int64(int64:t, int64:per, ZoneId:z) never fails {
+    int64:from = t;                          // a stretch with one offset starts here, or is on
+    int64:low = t + 1i64;                    // and this is the first moment of it to ask
+    while (from <= NTIME_SECS_MAX) decreases NTIME_SECS_MAX - from {
+        ZoneType:k = raw type_then(z, from);
+        int64:off = (k.offset_secs => int64);
+        int64:whole = (raw down_to((low + off) + (per - 1i64), per)) - off;
+        RuleTurn:turn = raw turn_after(z, from);
+        if (!turn.found || whole < turn.at) { pass whole; }
+        ZoneType:k2 = raw type_then(z, turn.at);
+        if ((whole + off) < (turn.at + (k2.offset_secs => int64))) { pass turn.at; }
+        from = turn.at;
+        low = turn.at;
+    }
+    #unreachable();                          // no zone's clocks change after the calendar's end
+};
+
+// A READING ROUNDED IS A MOMENT WHEN THE CLOCKS READ A WHOLE UNIT, or went forward past one.
+// What is behind it is the last such moment of the unit its own reading is in; what is ahead is
+// the next such moment of any; and which is nearer is asked of the time between them, so a day
+// of 23 hours turns at half past eleven hours in (N-18).
+//
+// A day cut is the day on the wall, and where the clocks skipped midnight it starts when they
+// did. Fails `ETimeValue` where the answer is outside the years a `Timestamp` or the calendar
+// has.
+pub func:zoned_round_by = ZonedDateTime(ZonedDateTime:z, TimeUnit:by, RoundMode:mode) {
+    int64:per = (raw time_unit_nanos(by)) / NTIME_NANOS_PER_SEC;
+    if (per == 0i64) {                       // no clock changes part way through a second
+        Timestamp:near = relay timestamp_round_by(z.timestamp, by, mode);
+        pass (relay zone_at(near, z.zone));
+    }
+    int64:t = z.timestamp.secs;
+    int64:wall = t + (z.offset_secs => int64);
+    int64:whole = raw down_to(wall, per);
+    int64:back = raw last_read(whole, t, z.zone);
+    int64:nanos = (z.timestamp.nanos => int64);
+    int64:into = ((t - back) * NTIME_NANOS_PER_SEC) + nanos;
+    int64:to = back;
+    if (into > 0i64 && mode != RoundMode.Floor && mode != RoundMode.Trunc) {
+        int64:ahead = raw next_whole(t, per, z.zone);
+        int64:left = ((ahead - t) * NTIME_NANOS_PER_SEC) - nanos;
+        bool:odd = (((wall - raw down_to(wall, NTIME_SECS_PER_DAY)) / per) % 2i64) == 1i64;
+        if (raw rounds_up(mode, into, left, odd)) { to = ahead; }
+    }
+    Timestamp:at = relay timestamp_of(to, 0i64);
+    pass (relay zone_at(at, z.zone));
+};
+
+pub func:zoned_round_to = ZonedDateTime(ZonedDateTime:z, TimeUnit:by) {
+    pass (relay zoned_round_by(z, by, RoundMode.HalfUp));
+};
+
+pub func:zoned_truncate_to = ZonedDateTime(ZonedDateTime:z, TimeUnit:by) {
+    pass (relay zoned_round_by(z, by, RoundMode.Trunc));
 };

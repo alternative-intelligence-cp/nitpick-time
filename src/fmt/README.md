@@ -8,4 +8,5 @@ directions. There is no `strftime` and there will never be a
 Every parser is a bounded, non-recursive scan over ASCII, allocates nothing, and
 says at which byte a text went wrong. Governed by
 `meta/specs/FORMAT_MODEL.md`. Built in cycle 0.4, whose gate is a round-trip
-fixed point with exactly two documented exceptions.
+fixed point with exactly two documented exceptions. Since cycle 0.7 a `Period` is written and
+read as ISO 8601's duration too.

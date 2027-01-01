@@ -1,0 +1,192 @@
+// expect-exit: 0
+// sweep-count: 5025405
+//
+// A READING ROUNDED IN A ZONE, AROUND EVERY CHANGE THE RELEASE LISTS (cycle 0.7;
+// `SPAN_MODEL.md` N-16 to N-18). The corpus is the zone cross-oracle's, what Python's
+// `zoneinfo` says, and nothing of the library's tables is in what is wanted here.
+//
+// THE RULE IS ASKED AS A RULE, and not by the walk the library does: every moment that could be
+// the answer is written down -- a change, or a whole unit by one of the offsets near by -- and
+// each is asked whether the clocks read a whole unit at it, or went forward past one. The
+// last of them not after the reading, for the unit it is in, is what cutting gives; the first
+// after it, of any, is what going on gives; and the nearer of the two is what rounding gives.
+//
+// Of each zone once, each change, eleven moments from a day before it to a day after, each to a
+// minute, an hour and a day.
+//
+// THE COUNT IS THE EVIDENCE (V-16): N is the roundings asked, five to each of those: each mode's.
+//
+// EXIT CODES, clear of every arm code (V-1j): 9 nothing was asked; 10 a name was not found; 11
+// the clocks are not as the corpus says; 12 no answer was found here to want; 20 and 21 cutting
+// was refused, or is wrong; 22 and 23 going on; 24 and 25 rounding; 26 an answer is not its
+// own zone's reading; 27 the earlier by name; 28 the even one; 50, 51 and 52 the `swept` line could not be built, could not be written,
+// or was written short.
+mod:every_zone_rounding;
+
+use "../../../src/lib.npk".*;
+use "../../fixtures/zone/zone_oracle.npk".*;
+
+func:offset_of = int64(int64:row) never fails {
+    int64:n = (ORACLE_ROW[row] => int64);
+    if (n >= 1000i64) { n = n - 1000i64; }
+    pass (ORACLE_SAYS[n].offset_secs => int64);
+};
+
+// The row that says what the clocks read at `t`, looked for near `row`.
+func:row_at = int64(int64:t, int64:row, int64:first, int64:stop) never fails {
+    int64:best = first;
+    for (int64:q in (row - 5i64)...(row + 6i64)) {
+        if (q > first && q < stop) { if (ORACLE_AT[q] <= t) { best = q; } }
+    }
+    pass best;
+};
+
+func:reading = int64(int64:t, int64:row, int64:first, int64:stop) never fails {
+    pass t + raw offset_of(raw row_at(t, row, first, stop));
+};
+
+func:floor_to = int64(int64:x, int64:per) never fails {
+    int64:q = x / per;
+    if (q * per > x) { q = q - 1i64; }
+    pass q * per;
+};
+
+// Around one change: what the corpus wants, and what the library says. 0, or what was wrong.
+func:held = int32(ZoneId:z, int64:t, int64:nanos, int64:row, int64:first, int64:stop,
+                  TimeUnit:by, int64:per) never fails {
+    int64:wall = raw reading(t, row, first, stop);
+    int64:own = raw floor_to(wall, per);
+    int64:back = -9000000000000i64;
+    int64:ahead = 9000000000000i64;
+    for (int64:q in (row - 4i64)...(row + 5i64)) {
+        if (q >= first && q < stop) {
+            int64:off = raw offset_of(q);
+            int64[4]:tries = [ORACLE_AT[q], own - off,
+                              (raw floor_to(t + off, per)) + per - off,
+                              (raw floor_to(ORACLE_AT[q] + off + per - 1i64, per)) - off];
+            for (int64:i in 0i64...4i64) {
+                int64:x = tries[i];
+                int64:now = raw reading(x, row, first, stop);
+                int64:just = raw reading(x - 1i64, row, first, stop);
+                bool:jumped = now > just + 1i64;
+                if (x <= t && x > back) {
+                    if (now == own || (jumped && just < own && now > own)) { back = x; }
+                }
+                if (x > t && x < ahead) {
+                    if (now == raw floor_to(now, per)
+                        || (jumped && raw floor_to(now, per) > just)) { ahead = x; }
+                }
+            }
+        }
+    }
+    if (back == -9000000000000i64 || ahead == 9000000000000i64) { pass 12i32; }
+    int64:into = ((t - back) * 1000000000i64) + nanos;
+    int64:left = ((ahead - t) * 1000000000i64) - nanos;
+    int64:near = back;
+    if (into >= left) { near = ahead; }
+    if (into == 0i64) { ahead = back; }
+
+    Timestamp:at = timestamp_of(t, nanos) ?| #unreachable();
+    ZonedDateTime:c = zone_at(at, z) ?| #unreachable();
+    if ((c.offset_secs => int64) != wall - t) { pass 11i32; }
+    Result<ZonedDateTime>:cut = zoned_truncate_to(c, by);
+    if (cut.is_error) { pass 20i32; }
+    if (!(raw is_at(cut.value, back))) { pass 21i32; }
+    Result<ZonedDateTime>:up = zoned_round_by(c, by, RoundMode.Ceil);
+    if (up.is_error) { pass 22i32; }
+    if (!(raw is_at(up.value, ahead))) { pass 23i32; }
+    Result<ZonedDateTime>:to = zoned_round_to(c, by);
+    if (to.is_error) { pass 24i32; }
+    if (!(raw is_at(to.value, near))) { pass 25i32; }
+    Result<ZonedDateTime>:down = zoned_round_by(c, by, RoundMode.Floor);
+    if (down.is_error) { pass 27i32; }
+    if (!(raw is_at(down.value, back))) { pass 27i32; }
+    // A tie goes to the even one of the day's: the one behind, where its count is even.
+    if (into == left && ((own - raw floor_to(wall, 86400i64)) / per) % 2i64 == 0i64) { near = back; }
+    Result<ZonedDateTime>:even = zoned_round_by(c, by, RoundMode.HalfEven);
+    if (even.is_error) { pass 28i32; }
+    if (!(raw is_at(even.value, near))) { pass 28i32; }
+    near = to.value.timestamp.secs;
+    Timestamp:w = civil_to_utc(to.value.civil) ?| #unreachable();
+    if (w.secs != raw reading(near, row, first, stop)) { pass 26i32; }
+    pass 0i32;
+};
+
+func:is_at = bool(ZonedDateTime:z, int64:secs) never fails {
+    pass (z.timestamp.secs == secs && z.timestamp.nanos == 0u32);
+};
+
+func:main = int32(cstring[]:argv) {
+    int64:count = 0i64;
+    int64[11]:near = [-86400i64, -43200i64, -5400i64, -1800i64, -1i64, 0i64, 600i64, 2700i64,
+                      30600i64, 50000i64, 86399i64];
+    for (int64:k in 0i64...ORACLE_ZONES.len) {
+        int64:first = (ORACLE_ZONES[k].first => int64);
+        // An alias has its zone's rows, which were asked when they were first met.
+        bool:again = false;
+        for (int64:j in 0i64...k) { if (ORACLE_ZONES[j].first == ORACLE_ZONES[k].first) { again = true; } }
+        if (!again) {
+            string:name = raw oracle_name(k);
+            Result<ZoneId>:r = zone_by_name(name);
+            if (r.is_error) { exit 10i32; }
+            ZoneId:z = r.value;
+            int64:stop = first + (ORACLE_ZONES[k].count => int64);
+            for (int64:i in (first + 1i64)...stop) {
+                if (ORACLE_ROW[i] < 1000u16) {
+                    for (int64:n in 0i64...11i64) {
+                        int64:t = ORACLE_AT[i] + near[n];
+                        int64:nanos = (n % 3i64) * 500000000i64;
+                        if (nanos == 1000000000i64) { nanos = 1i64; }
+                        int32:bad = raw held(z, t, nanos, i, first, stop, TimeUnit.Minute, 60i64);
+                        if (bad != 0i32) { exit bad; }
+                        bad = raw held(z, t, nanos, i, first, stop, TimeUnit.Hour, 3600i64);
+                        if (bad != 0i32) { exit bad; }
+                        bad = raw held(z, t, nanos, i, first, stop, TimeUnit.Day, 86400i64);
+                        if (bad != 0i32) { exit bad; }
+                        count = count + 15i64;
+                    }
+                }
+            }
+        }
+    }
+    if (count == 0i64) { exit 9i32; }
+    int32:said = raw say_swept(count);
+    if (said != 0i32) { exit said; }
+    exit 0i32;
+};
+
+// `swept <count>` and a newline, on stdout, exactly once: `every_day_number.npk`'s helper.
+func:say_swept = int32(int64:count) never fails {
+    string:digits = int_to_string(count);
+    string:head = string_concat("swept ", digits);
+    string:line = string_concat(head, "\n");
+    Result<cstring>:c = to_cstring(line);
+    if (c.is_error) { pass 50i32; }
+    cstring:s = move(c.value);         // a `cstring` is move-only (TM-208)
+    Result<int64>:w = sys(1i64, 1i64, s.ptr, s.len);
+    if (w.is_error) { pass 51i32; }
+    if (w.value != s.len) { pass 52i32; }
+    pass 0i32;
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)     { exit 87i32; },
+        (ETimeZone)      { exit 85i32; },
+        (ETimeParse)     { exit 86i32; },
+        (HeapBadRequest) { exit 91i32; },
+        (HeapOom)        { exit 92i32; },
+        (IntOverflow)    { exit 93i32; },
+        (DivByZero)      { exit 97i32; },
+        (DivOverflow)    { exit 98i32; },
+        (OutOfBounds)    { exit 94i32; },
+        (Unreachable)    { exit 95i32; },
+        (WildLeak)       { exit 96i32; },
+        (LimitViolated)  { exit 109i32; },
+        (StackExhausted) { exit 106i32; },
+        (MachineFault)   { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (*)              { exit 99i32; }
+    }
+    exit 9i32;
+};

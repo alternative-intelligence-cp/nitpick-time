@@ -14,6 +14,8 @@ since cycle 0.2.1 `Timestamp` and `timestamp_of` (TM-219, TM-220); and since
 0.2.2 `timestamp_to_utc` and `civil_to_utc`, the conversions to and from the
 civil scale, read as UTC (TM-222); and since 0.2.3 the four `Duration`
 constructors, `timestamp_add` and `timestamp_since` (TM-233, TM-234,
-TM-236). `Period` is 0.7's, and so is `timestamp_until` (TM-237). (Until cycle
+TM-236); and since 0.7 `Period`, `date_add` and `civil_add`, `date_until`,
+`timestamp_until` and `period_between`, and the cutting and rounding of a reading and
+a `Timestamp` (TM-299 … TM-301). (Until cycle
 0.2.2 this said the conversions were that cycle's, and until 0.2.3 that the
 constructors were.)

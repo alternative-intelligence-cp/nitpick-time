@@ -1,0 +1,242 @@
+// expect-exit: 0
+//
+// A SPAN AS TEXT, AND BACK (cycle 0.7; `FORMAT_MODEL.md` F-2, `SPAN_MODEL.md` §2). What
+// `period_to_iso` writes is asked byte for byte and read back; what `period_parse_iso` reads
+// besides is asked next; and then each thing it refuses, with the byte it stops at.
+//
+// EXIT CODES, clear of every arm code (V-1j): 10 a text written otherwise; 11 one that does
+// not read back the same; 20 one of the other spellings; 30 one that should be refused and is
+// not, 31 refused as something else, 32 at another byte, 33 for another reason; 40 `why` written
+// where the text reads.
+mod:period_text;
+
+use "../../src/lib.npk".*;
+
+fixed int32:LEAST = -2147483647i32 - 1i32;
+
+func:span = Period(int32:y, int32:m, int32:d, int64:ns) never fails {
+    pass Period{ years: y, months: m, days: d, ns: ns };
+};
+
+// Written so, and read back the same.
+func:writes = int32(Period:p, string:text) never fails {
+    Bytes:sink = raw bytes_init(64i64);
+    drop period_to_iso(p, @sink);
+    fixed uint8[]:want = string_bytes(text);
+    bool:same = raw bytes_len(@sink) == want.len;
+    if (same) {
+        fixed uint8[]:got = raw bytes_view(@sink);
+        for (int64:i in 0i64...want.len) { if (got[i] != want[i]) { same = false; } }
+    }
+    if (!same) { pass 10i32; }
+    pass raw means(text, p, 11i32);
+};
+
+// Read as this span, with `why` left alone.
+func:means = int32(string:text, Period:p, int32:bad) never fails {
+    ParseError:why = ParseError{ at: -5i64, expected: ParseExpect.AmPm };
+    Result<Period>:r = period_parse_iso(string_bytes(text), @why);
+    if (r.is_error) { pass bad; }
+    if (!(r.value.eq(p) ?| false)) { pass bad; }
+    if (why.at != -5i64 || why.expected != ParseExpect.AmPm) { pass 40i32; }
+    pass 0i32;
+};
+
+func:not_read = int32(string:text, int64:at, ParseExpect:e) never fails {
+    ParseError:why = ParseError{ at: -5i64, expected: ParseExpect.AmPm };
+    Result<Period>:r = period_parse_iso(string_bytes(text), @why);
+    if (!r.is_error) { pass 30i32; }
+    if (r.err != ETimeParse) { pass 31i32; }
+    if (why.at != at) { pass 32i32; }
+    if (why.expected != e) { pass 33i32; }
+    pass 0i32;
+};
+
+func:written = int32() never fails {
+    int32[24]:b = [
+        raw writes(raw span(1i32, 2i32, 3i32, 14706000000000i64), "P1Y2M3DT4H5M6S"),
+        raw writes(raw span(0i32, 0i32, 0i32, 0i64), "PT0S"),
+        raw writes(raw span(0i32, 1i32, 0i32, 0i64), "P1M"),
+        raw writes(raw span(0i32, 0i32, 0i32, 60000000000i64), "PT1M"),
+        raw writes(raw span(1i32, 0i32, 0i32, 0i64), "P1Y"),
+        raw writes(raw span(0i32, 0i32, 21i32, 0i64), "P21D"),
+        // Nothing is made another part: 36 hours, 90 seconds and 14 months.
+        raw writes(raw span(0i32, 14i32, 0i32, 129600000000000i64), "P14MT36H"),
+        raw writes(raw span(0i32, 0i32, 0i32, 90000000000i64), "PT1M30S"),
+        // The fraction, in threes.
+        raw writes(raw span(0i32, 0i32, 0i32, 500000000i64), "PT0.500S"),
+        raw writes(raw span(0i32, 0i32, 0i32, 1000001000i64), "PT1.000001S"),
+        raw writes(raw span(0i32, 0i32, 0i32, 3600000000001i64), "PT1H0.000000001S"),
+        // All back: one minus.
+        raw writes(raw span(-1i32, -2i32, -3i32, -14706000000000i64), "-P1Y2M3DT4H5M6S"),
+        raw writes(raw span(0i32, 0i32, 0i32, -500000000i64), "-PT0.500S"),
+        raw writes(raw span(0i32, 0i32, -1i32, 0i64), "-P1D"),
+        // Both ways: each part's own.
+        raw writes(raw span(0i32, 1i32, -1i32, 0i64), "P1M-1D"),
+        raw writes(raw span(-1i32, 1i32, 0i32, 0i64), "P-1Y1M"),
+        raw writes(raw span(0i32, 0i32, 1i32, -3661500000000i64), "P1DT-1H-1M-1.500S"),
+        raw writes(raw span(0i32, 0i32, 1i32, -500000000i64), "P1DT-0.500S"),
+        raw writes(raw span(0i32, 0i32, -1i32, 1000000000i64), "P-1DT1S"),
+        // The ends of each part.
+        raw writes(raw span(2147483647i32, 2147483647i32, 2147483647i32, NTIME_DURATION_NS_MAX),
+                   "P2147483647Y2147483647M2147483647DT2562047H47M16.854775807S"),
+        raw writes(raw span(LEAST, LEAST, LEAST, NTIME_DURATION_NS_MIN),
+                   "-P2147483648Y2147483648M2147483648DT2562047H47M16.854775808S"),
+        raw writes(raw span(LEAST, 1i32, LEAST, NTIME_DURATION_NS_MIN),
+                   "P-2147483648Y1M-2147483648DT-2562047H-47M-16.854775808S"),
+        raw writes(raw span(0i32, 0i32, 0i32, 3600000000000i64), "PT1H"),
+        raw writes(raw span(0i32, 0i32, 0i32, 3601000000000i64), "PT1H1S")
+    ];
+    for (int64:i in 0i64...24i64) { if (b[i] != 0i32) { pass b[i]; } }
+    pass 0i32;
+};
+
+// ISO 8601 has more than one text for a span, and each of these means one thing.
+func:read_too = int32() never fails {
+    int32[19]:b = [
+        raw means("P2W", raw span(0i32, 0i32, 14i32, 0i64), 20i32),
+        raw means("P1Y2W3D", raw span(1i32, 0i32, 17i32, 0i64), 20i32),
+        raw means("P1W-3D", raw span(0i32, 0i32, 4i32, 0i64), 20i32),
+        raw means("-P2W", raw span(0i32, 0i32, -14i32, 0i64), 20i32),
+        raw means("P0001Y02M", raw span(1i32, 2i32, 0i32, 0i64), 20i32),
+        raw means("P0D", raw span(0i32, 0i32, 0i32, 0i64), 20i32),
+        raw means("-PT0S", raw span(0i32, 0i32, 0i32, 0i64), 20i32),
+        raw means("PT0,5S", raw span(0i32, 0i32, 0i32, 500000000i64), 20i32),
+        raw means("PT0.1234567890000S", raw span(0i32, 0i32, 0i32, 123456789i64), 20i32),
+        raw means("PT1H-30M", raw span(0i32, 0i32, 0i32, 1800000000000i64), 20i32),
+        raw means("PT1M-0.5S", raw span(0i32, 0i32, 0i32, 59500000000i64), 20i32),
+        raw means("PT-1M0.5S", raw span(0i32, 0i32, 0i32, -59500000000i64), 20i32),
+        raw means("PT00000000000000000000001S", raw span(0i32, 0i32, 0i32, 1000000000i64), 20i32),
+        // What fits, by way of hours that would not.
+        raw means("PT2562048H-12M-43.145224193S",
+                  raw span(0i32, 0i32, 0i32, NTIME_DURATION_NS_MAX), 20i32),
+        raw means("PT-2562048H12M43.145224192S",
+                  raw span(0i32, 0i32, 0i32, NTIME_DURATION_NS_MIN), 20i32),
+        raw means("P306783379W-6D", raw span(0i32, 0i32, 2147483647i32, 0i64), 20i32),
+        raw means("-P306783378W2D", raw span(0i32, 0i32, LEAST, 0i64), 20i32),
+        raw means("PT1666666666666M-99999999999959S", raw span(0i32, 0i32, 0i32, 1000000000i64), 20i32),
+        raw means("P306783378W1D", raw span(0i32, 0i32, 2147483647i32, 0i64), 20i32)
+    ];
+    for (int64:i in 0i64...19i64) { if (b[i] != 0i32) { pass b[i]; } }
+    pass 0i32;
+};
+
+func:refused_form = int32() never fails {
+    int32[24]:b = [
+        raw not_read("", 0i64, ParseExpect.Literal),
+        raw not_read("-", 1i64, ParseExpect.Literal),
+        raw not_read("1Y", 0i64, ParseExpect.Literal),
+        raw not_read("p1Y", 0i64, ParseExpect.Literal),
+        raw not_read("+P1Y", 0i64, ParseExpect.Literal),
+        raw not_read(" P1Y", 0i64, ParseExpect.Literal),
+        raw not_read("P", 1i64, ParseExpect.Digit),
+        raw not_read("PT", 2i64, ParseExpect.Digit),
+        raw not_read("P1YT", 4i64, ParseExpect.Digit),
+        raw not_read("PTT1S", 2i64, ParseExpect.Digit),
+        raw not_read("P1", 2i64, ParseExpect.Literal),
+        raw not_read("PY", 1i64, ParseExpect.Digit),
+        raw not_read("P1y", 2i64, ParseExpect.Literal),
+        raw not_read("P1Y ", 3i64, ParseExpect.Digit),
+        // One minus for all, or one for each.
+        raw not_read("-P-1Y", 2i64, ParseExpect.Digit),
+        raw not_read("P--1Y", 2i64, ParseExpect.Digit),
+        raw not_read("P+1Y", 1i64, ParseExpect.Digit),
+        // In order, and once.
+        raw not_read("P1M1Y", 4i64, ParseExpect.Literal),
+        raw not_read("P1Y1Y", 4i64, ParseExpect.Literal),
+        raw not_read("P1D1W", 4i64, ParseExpect.Literal),
+        raw not_read("PT1S1H", 5i64, ParseExpect.Literal),
+        // Hours with no `T`, and days after it.
+        raw not_read("P1H", 2i64, ParseExpect.Literal),
+        raw not_read("PT1D", 3i64, ParseExpect.Literal),
+        raw not_read("P1DT1W", 5i64, ParseExpect.Literal)
+    ];
+    for (int64:i in 0i64...24i64) { if (b[i] != 0i32) { pass b[i]; } }
+    pass 0i32;
+};
+
+func:refused_value = int32() never fails {
+    int32[24]:b = [
+        // A fraction of a second alone.
+        raw not_read("P1.5Y", 2i64, ParseExpect.Literal),
+        raw not_read("P0.5D", 2i64, ParseExpect.Literal),
+        raw not_read("PT1.5H", 5i64, ParseExpect.Literal),
+        raw not_read("PT1.5M", 5i64, ParseExpect.Literal),
+        raw not_read("PT1.S", 4i64, ParseExpect.Digit),
+        raw not_read("PT.5S", 2i64, ParseExpect.Digit),
+        raw not_read("PT0.1234567891S", 13i64, ParseExpect.Value),
+        // More than a span holds.
+        raw not_read("P2147483648Y", 1i64, ParseExpect.Value),
+        raw not_read("P-2147483649Y", 1i64, ParseExpect.Value),
+        raw not_read("P1Y2147483648M", 3i64, ParseExpect.Value),
+        raw not_read("P2147483648D", 1i64, ParseExpect.Value),
+        raw not_read("P306783379W", 1i64, ParseExpect.Value),
+        raw not_read("P-306783379W", 1i64, ParseExpect.Value),
+        raw not_read("P306783378W2D", 11i64, ParseExpect.Value),
+        raw not_read("PT2562047H47M16.854775808S", 0i64, ParseExpect.Value),
+        raw not_read("-PT2562047H47M16.854775809S", 1i64, ParseExpect.Value),
+        raw not_read("PT2562048H", 0i64, ParseExpect.Value),
+        raw not_read("PT9223372037S", 0i64, ParseExpect.Value),
+        raw not_read("-PT9223372037S", 1i64, ParseExpect.Value),
+        raw not_read("PT-2562048H", 0i64, ParseExpect.Value),
+        raw not_read("PT100000000000000S", 2i64, ParseExpect.Value),
+        raw not_read("PT99999999999999H99999999999999M99999999999999S", 0i64, ParseExpect.Value),
+        // Another text's.
+        raw not_read("P2026-09-03", 5i64, ParseExpect.Literal),
+        raw not_read("P1Y\0", 3i64, ParseExpect.Digit)
+    ];
+    for (int64:i in 0i64...24i64) { if (b[i] != 0i32) { pass b[i]; } }
+    pass 0i32;
+};
+
+// 128 bytes read and 129 do not (F-16).
+func:lengths = int32() never fails {
+    uint8[129]:t = [];
+    for (int64:i in 0i64...129i64) { t[i] = 48u8; }
+    t[0] = 80u8;
+    t[126] = 49u8;
+    t[127] = 68u8;
+    ParseError:why = ParseError{ at: 0i64, expected: ParseExpect.AmPm };
+    Result<Period>:r = period_parse_iso(t[0i64...128i64], @why);
+    if (r.is_error) { pass 20i32; }
+    if (r.value.days != 1i32) { pass 20i32; }
+    t[127] = 49u8;
+    t[128] = 68u8;
+    Result<Period>:q = period_parse_iso(t[0i64...129i64], @why);
+    if (!q.is_error) { pass 30i32; }
+    if (q.err != ETimeParse || why.at != 128i64 || why.expected != ParseExpect.EndOfInput) {
+        pass 32i32;
+    }
+    pass 0i32;
+};
+
+func:main = int32(cstring[]:argv) {
+    int32:bad = raw written();
+    if (bad == 0i32) { bad = raw read_too(); }
+    if (bad == 0i32) { bad = raw refused_form(); }
+    if (bad == 0i32) { bad = raw refused_value(); }
+    if (bad == 0i32) { bad = raw lengths(); }
+    exit bad;
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)     { exit 87i32; },
+        (ETimeZone)      { exit 85i32; },
+        (ETimeParse)     { exit 86i32; },
+        (HeapBadRequest) { exit 91i32; },
+        (HeapOom)        { exit 92i32; },
+        (IntOverflow)    { exit 93i32; },
+        (DivByZero)      { exit 97i32; },
+        (DivOverflow)    { exit 98i32; },
+        (OutOfBounds)    { exit 94i32; },
+        (Unreachable)    { exit 95i32; },
+        (WildLeak)       { exit 96i32; },
+        (LimitViolated)  { exit 109i32; },
+        (StackExhausted) { exit 106i32; },
+        (MachineFault)   { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (*)              { exit 99i32; }
+    }
+    exit 9i32;
+};

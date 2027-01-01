@@ -19,8 +19,9 @@
 // deliberate. Adding a line here is the moment a name becomes public and, by
 // TM-013, a thing a MAJOR version is needed to take away.
 //
-// IT WAS EMPTY UNTIL CYCLE 0.0.4 AND THAT WAS THE POINT; it re-exports 141
-// names now [[sweep: lib_reexports=141]], below -- 124 until cycle 0.6 added zoned time's
+// IT WAS EMPTY UNTIL CYCLE 0.0.4 AND THAT WAS THE POINT; it re-exports 166
+// names now [[sweep: lib_reexports=166]], below -- 141 until cycle 0.7 added calendar
+// arithmetic's twenty-five, 124 until cycle 0.6 added zoned time's
 // sixteen and `format_zoned`, 123 until cycle 0.5 added `zone`'s
 // release, 104 until cycle 0.4.2 added
 // `fmt`'s parsers, nineteen names, 91 until cycle 0.4.1 added
@@ -425,6 +426,39 @@ pub use "./fmt/fmt.npk".from_unix_secs;
 pub use "./fmt/fmt.npk".parse_with;
 pub use "./fmt/fmt.npk".parse_with_prefix;
 pub use "./fmt/fmt.npk".parse_error_text;
+
+// ===========================================================================
+// span, zone and fmt -- CALENDAR ARITHMETIC (cycle 0.7; `SPAN_MODEL.md`)
+// ===========================================================================
+//
+// A span of years, months, days and a time, what adding one does, how far it is from one
+// reading to another, and a reading cut or rounded to a whole unit. NO NEW IDENTITY, so an
+// importer's bill is what it was. TWENTY-FIVE NAMES, each a MAJOR version to take away (TM-013).
+pub use "./span/span.npk".Period;
+pub use "./span/span.npk".period_neg;
+pub use "./span/span.npk".period_normalise;
+pub use "./span/span.npk".date_add;
+pub use "./span/span.npk".civil_add;
+pub use "./span/span.npk".DateUnit;
+pub use "./span/span.npk".date_until;
+pub use "./span/span.npk".timestamp_until;
+pub use "./span/span.npk".period_between;
+pub use "./span/span.npk".TimeUnit;
+pub use "./span/span.npk".RoundMode;
+pub use "./span/span.npk".civil_truncate_to;
+pub use "./span/span.npk".civil_round_to;
+pub use "./span/span.npk".civil_round_by;
+pub use "./span/span.npk".timestamp_truncate_to;
+pub use "./span/span.npk".timestamp_round_to;
+pub use "./span/span.npk".timestamp_round_by;
+pub use "./zone/zone.npk".ZoneChoice;
+pub use "./zone/zone.npk".zoned_by;
+pub use "./zone/zone.npk".zoned_add;
+pub use "./zone/zone.npk".zoned_truncate_to;
+pub use "./zone/zone.npk".zoned_round_to;
+pub use "./zone/zone.npk".zoned_round_by;
+pub use "./fmt/fmt.npk".period_to_iso;
+pub use "./fmt/fmt.npk".period_parse_iso;
 
 // ===========================================================================
 // host -- the clocks (cycle 0.3.0). THE ONE IMPURE MODULE, AND NO NEW

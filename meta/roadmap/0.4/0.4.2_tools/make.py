@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """0.4.2 -- the parsers' three golden pairs: the programs, and what they must print.
 
-    python3 -I -B make.py TREE
+    python3 -I -B make.py
 
-writes `tests/golden/parse_named`, `parse_layout` and `parse_damaged`, each a
-`.npk` and its `.txt`. The cases are this file's; every answer is `model.py`'s, a
-second reading of each format that never saw the library's (TM-262).
+writes, in the repository it stands in, `tests/golden/parse_named`, `parse_layout` and
+`parse_damaged`, each a `.npk` and its `.txt`. The cases are this file's; every answer is
+`model.py`'s, a second reading of each format that never saw the library's (TM-262).
 """
 import os
 import sys
@@ -818,7 +818,12 @@ func:main = int32(cstring[]:_~argv) {
 
 
 def main():
-    at = os.path.join(sys.argv[1], "tests", "golden")
+    tree = os.path.dirname(os.path.abspath(__file__))
+    while not os.path.isfile(os.path.join(tree, "nitpick.toml")):
+        if tree == os.path.dirname(tree):
+            sys.exit("make.py: no nitpick.toml above this file")
+        tree = os.path.dirname(tree)
+    at = os.path.join(tree, "tests", "golden")
     for name, program, golden in (("parse_named", program_named, golden_named),
                                   ("parse_layout", program_layout, golden_layout),
                                   ("parse_damaged", program_damaged, golden_damaged)):

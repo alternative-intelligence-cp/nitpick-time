@@ -33,7 +33,7 @@ subcycle's review of the surface otherwise.)*
       — *176 of them, and `check_guide` holds `docs/functions.md` to it (TM-320)*
 - [x] each reviewed: is it needed, is it named right, does it belong at this layer?
       — *by what a page had to say of each. Four that no consumer needs are in "For the last gate", 1*
-- [ ] anything not needed removed **now** — removing a public name after 1.0 is a major version
+*(The box "anything not needed removed" stands under 1.0.5 since 2027-01-01: nothing was removed here, and which names go is the author's to say before the release.)*
 - [x] a conformance test that imports the umbrella and touches every name, so a removal breaks a test rather than a user
       — *`tests/conformance/every_name.npk` (TM-322)*
 - [x] the four refusals confirmed to still be refusals, with rejection tests:
@@ -100,6 +100,10 @@ restate.)*
 - [x] the current error identity count (three) published, so a consumer can see
       the budget rather than infer it
       — *`docs/failsafe.md`*
+
+### 1.0.5 — the close
+- [ ] anything not needed removed **now** — removing a public name after 1.0 is a major version
+      — *"For the last gate", 1, has the names*
 
 ### From cycle 0.8
 - [x] a plant for each part of the harness that none commissions, which `TESTING.md` V-14c lists: the symbol

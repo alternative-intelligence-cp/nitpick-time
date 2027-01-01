@@ -1688,7 +1688,7 @@ _HOST_NUMBER = re.compile(r"(?<![A-Za-z0-9_])(SYS_[A-Za-z0-9_]+)%s*=%s*([^;]*?)%
 HOST_BUILTINS = ("sys", "mono_now", "environ", "open", "own_fd", "read")
 STRESS_LEAST = 40
 # A test is one of these; `tests/double/` and `tests/fixtures/` hold what a test imports.
-_HOST_TESTS = ("tests/unit/", "tests/golden/", "tests/conformance/", "tests/probe/")
+_HOST_TESTS = ("tests/unit/", "tests/golden/", "tests/conformance/", "tests/probe/", "examples/")
 
 
 def host_shape(tree):
@@ -2687,7 +2687,9 @@ def denominators(tree, extra=None):
         "npk_total": len(files),
         "npk_src": len(src),
         "npk_tests": len(tests),
-        "npk_elsewhere": len(files) - len(src) - len(tests),
+        "npk_examples": len([f for f in files if f.startswith("examples/")]),
+        "npk_elsewhere": len([f for f in files
+                              if not f.startswith(("src/", "tests/", "examples/"))]),
         "probe_dir": len(probe),
         "defect_total": len([f for f in tests
                              if f.startswith("tests/probe/defect/")]),
@@ -3885,6 +3887,19 @@ def _rule_gives(rule, t):
     return max(x for x in turns if x[0] <= t)[1]
 
 
+# ---------------------------------------------------------------------------
+# check_guide -- cycle 1.0
+# ---------------------------------------------------------------------------
+
+def check_guide(tree, **_):
+    """The pages of `docs/`: each block is as the program it names has it, each name the library
+    exports is described once as it is declared, each link leads to a file, and each example is
+    on a page. `guide.py` has the whole of it (TM-319, TM-320)."""
+    import guide
+    headline, problems = guide.study(tree)
+    return Result("check_guide", headline, problems)
+
+
 def check_table_invariants(tree, **_):
     """What every reader of the zone tables relies on, in one pass over them
     (`ZONE_MODEL.md` Z-7 to Z-12)."""
@@ -4004,6 +4019,7 @@ LIVE = (
     check_specs_current,
     check_tables_regenerate,
     check_table_invariants,
+    check_guide,
 )
 
 # PENDING: named, with the cycle that turns each on and WHY it cannot run today.

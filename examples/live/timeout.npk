@@ -1,0 +1,52 @@
+// expect-exit: 0
+// stress: 40
+//
+// Trying until a time limit. The limit is an `Instant`, so it holds if somebody sets the clock.
+mod:timeout;
+
+use "../../src/lib.npk".*;
+
+func:lines = NIL(Bytes->:page) {
+    Instant:stop_at = raw instant_add(raw host_now_instant(), raw duration_ms(5i64));
+    int64:tries = 0i64;
+    while ((relay instant_cmp(raw host_now_instant(), stop_at)) == Ordering.Less) unbounded {
+        tries = tries + 1i64;               // here goes what is tried
+    }
+    drop bytes_put_int(page, tries);
+    drop bytes_extend_str(page, " tries\n");
+    pass NIL;
+};
+
+// Writes the lines, then prints them in one go.
+func:main = int32(cstring[]:_~argv) {
+    Bytes:page = raw bytes_init(256i64);
+    int32:code = 0i32;
+    if (lines(@page).is_error) { code = 1i32; }
+    string:s = raw bytes_take(@page);
+    if (sys(1i64, 1i64, s.ptr, s.len).is_error) { code = 1i32; }
+    exit code;
+};
+
+// Every program names what it stops with. These fifteen are what importing this library asks for:
+// `docs/failsafe.md`.
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)        { exit 80i32; },
+        (ETimeParse)        { exit 81i32; },
+        (ETimeZone)         { exit 82i32; },
+        (HeapBadRequest)    { exit 91i32; },
+        (HeapOom)           { exit 92i32; },
+        (IntOverflow)       { exit 93i32; },
+        (OutOfBounds)       { exit 94i32; },
+        (Unreachable)       { exit 95i32; },
+        (WildLeak)          { exit 96i32; },
+        (DivByZero)         { exit 97i32; },
+        (DivOverflow)       { exit 98i32; },
+        (StackExhausted)    { exit 106i32; },
+        (MachineFault)      { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (LimitViolated)     { exit 109i32; },
+        (*)                 { exit 99i32; }
+    }
+    exit 99i32;
+};

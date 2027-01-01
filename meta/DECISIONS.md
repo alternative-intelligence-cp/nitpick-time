@@ -10379,6 +10379,8 @@ the two in time.*
   where there is none it has the change.
 - **Near the calendar's ends only what is chosen has to be in it.**
 
+*(Cycle 1.0, TM-324: of a day, what is behind is the first such moment and not the last.)*
+
 ### TM-304 — how a span is written, and what else is read
 
 **2027-01-01, cycle 0.7.** F-2, F-3, F-14.
@@ -10605,3 +10607,74 @@ check just above has bounded, a fraction under a second.
 
 *Alternatives declined:* **a test for each** — there no input reaches the bound, so the test could
 only repeat the line.
+
+### TM-319 — a page holds no code of its own
+
+**2027-01-01, cycle 1.0.** Amends B-4c's list of suites. TM-312's reason, for the whole guide.
+
+**The decision.** *Every block of code or output in `docs/` is taken from a file of `examples/` and names it, and
+each of those programs is a member of the suite.* The `golden` stage compiles each, runs both legs and holds
+what it prints to the `.txt` beside it; the four that read the machine's clock or its zone are run forty times and
+held to their exit code. `check_guide` holds the page to the files, every link to a file, and every example to a page.
+
+**What no check sees** is whether a sentence is true. Two separate readers asked that, one who knew only the guide and built
+programs from it, and one who took each statement to the code.
+
+*Alternatives declined:* **compiling the blocks out of the pages** — a block is a few lines of a program, and
+what has to be added round it is the part a reader copies wrongly. **Generating the pages** — a page
+is written for a reader, and a generator's output is not edited by the next person who finds a better sentence.
+
+### TM-320 — every public name is on one page, as it is declared
+
+**2027-01-01, cycle 1.0.**
+
+**The decision.** *`docs/functions.md` has each name that `src/lib.npk` exports, once, with its declaration on one
+line as the library spells it and a sentence of what it does.* `check_guide` compares the two both ways. A field's
+`sealed` and its limit are left out, since they say what nobody outside may do, and a `hidden` field with them.
+
+### TM-321 — the table of arms is on a page, and is the measured one
+
+**2027-01-01, cycle 1.0.** K-8, S-6.
+
+**The decision.** *The table of `docs/failsafe.md` is what `arms.published` makes of the bills that
+`check_failsafe_arms` measures, and a run where the two differ is red.* It counts the language's own errors with
+the library's, since a program has to name both, and the page says which parts a program has to import beside it to write a date.
+
+### TM-322 — a test uses every public name
+
+**2027-01-01, cycle 1.0.** 1.0.0's checklist.
+
+**The decision.** *`tests/conformance/every_name.npk` uses each of the 176 names, and `check_guide` holds it to the
+umbrella.* A name taken away or renamed stops it compiling. It asks little of each: what they answer is asked elsewhere.
+
+### TM-323 — every rule of the runner has been seen red
+
+**2027-01-01, cycle 1.0.** Settles V-14c's list, TM-317's remainder.
+
+**The decision.** *The self-check's part G drives nine rules of the harness that no run had ever seen fail, each beside a
+control that must pass*: the symbol scan, the two builds compared, the exact LLVM version, a test's environment, the repeats
+of `stress:`, `expect-error-at`, a golden's two legs, an entry that selects no file, and a sweep that declares no
+domain. Where the rule is the stage's and not the compiler's, a script stands in for the program, so the fault is in exactly
+one place.
+
+### TM-324 — a day begins once
+
+**2027-01-01, cycle 1.0.** Amends TM-303. N-18.
+
+**The decision.** *A day in a zone begins at the first moment when its clocks read its midnight or went forward past it, and
+every reading of that date is cut to it.* TM-303 took the last such moment behind the reading. Where clocks go
+back over midnight those are two: on 25 October 2026 in the Azores, half past midnight the first time
+was cut to the first midnight, and every later reading to the second, an hour after. A program that groups by day had two
+days of one date. 206 dates of 2000 to 2027 had it, by asking each zone.
+
+- **Ahead of a reading is when the next date began.** Where the clocks have gone back from that one already, as St
+  John's did at a minute past midnight until 2011, it is the next midnight they read.
+- **A day rounded forward is not always a day begun.** That next midnight is such a case: St John's half past eleven the second time on 6 November 2010 goes on to the second midnight of the 7th, and cutting the answer goes back to the first.
+- **An hour and a minute keep TM-303's rule.** An hour that comes twice is two hours, and a reading is in one of them.
+
+**Why it was not seen.** The sweep that asks every change had TM-303's rule in its own words, so it and the library agreed. It was
+found by writing the sentence "`zoned_truncate_to(z, TimeUnit.Day)` is when its day began" and having a reader take it to
+the code. The sweep asks the new rule now, and fails without the change, as `rounding` does, with 1.
+
+*Alternatives declined:* **the midnight nearest the reading** — it is what there was. **The second midnight for every reading** —
+then the first hour is before the day it is in began.

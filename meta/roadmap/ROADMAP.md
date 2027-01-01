@@ -115,7 +115,7 @@ sibling libraries.
 | **0.6** | **Zoned time** — offset lookup, the four resolution modes, the transition sweep — **IN PROGRESS**: [its README](0.6/README.md); 0.6.0 … 0.6.4 DONE 2027-01-01, [`0.6/0.6.0.md`](0.6/0.6.0.md), TM-293 … TM-298, and the close left | 0.4, 0.5 |
 | **0.7** | **Calendar arithmetic** — `Period`, the clamping rules, `until`, rounding, the dogfood consumers — **IN PROGRESS**: [its README](0.7/README.md); 0.7.0 … 0.7.3 DONE 2027-01-01, [`0.7/0.7.0.md`](0.7/0.7.0.md), TM-299 … TM-305; 0.7.4 DONE 2027-01-01, [`0.7/0.7.4.md`](0.7/0.7.4.md), TM-306 … TM-313, its two programs handed on; the close left | 0.6 |
 | **0.8** | **Hardening** — the fuzz sweep, the stress sweep, the verification obligations, the audit — **IN PROGRESS**: [its README](0.8/README.md); 0.8.0 … 0.8.4 DONE 2027-01-01, [`0.8/0.8.0.md`](0.8/0.8.0.md), TM-314 … TM-318, and the close left | 0.7 |
-| **1.0** | **Release** — documentation, the API freeze, the `failsafe` arm contract, versioning | 0.8 |
+| **1.0** | **Release** — documentation, the API freeze, the `failsafe` arm contract, versioning — **IN PROGRESS**: [its README](1.0/README.md); 1.0.0 … 1.0.4 DONE 2027-01-01, [`1.0/1.0.0.md`](1.0/1.0.0.md), TM-319 … TM-324, and the close left | 0.8 |
 
 ---
 

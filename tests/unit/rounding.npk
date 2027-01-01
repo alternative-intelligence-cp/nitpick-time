@@ -5,7 +5,8 @@
 // zone, days of 23 and 25 hours and hours the clocks changed in. `every_zone_rounding` asks the
 // zoned half of every change; this has ones a reader can look up.
 //
-// EXIT CODES, clear of every arm code (V-1j): 10 to 16 each unit cut; 20 to 24 a tie by each
+// EXIT CODES, clear of every arm code (V-1j): 1 to 3 a midnight that comes twice, and 4 one the
+// clocks went back over; 10 to 16 each unit cut; 20 to 24 a tie by each
 // mode, 25 the other tie, 26 and 27 beside it, 28 a whole unit in every mode; 30 to 32 a day;
 // 33 a carry into the next day; 34 to 36 and 43 the calendar's ends; 37 and 38 a tie of every other
 // unit, by every mode; 40 to 42 before 1970; 50 to 57
@@ -221,6 +222,31 @@ func:zone_cases = int32() never fails {
                     1162002600i64, raw at(2006, 10, 28, 0, 0, 0, 0)))) { pass 75i32; }
     if (!(raw zoned(zoned_round_to(raw in_zone(stj, 1162090800i64, 0i64), TimeUnit.Hour),
                     1162092600i64, raw at(2006, 10, 29, 0, 0, 0, 0)))) { pass 76i32; }
+    // MIDNIGHT TWICE, in the Azores on 25 October 2026 (TM-324): half past midnight the first time,
+    // the second time, and noon are all of the day that began at the first. It has 25 hours, and
+    // turns half way through them, at half past eleven by the later clock.
+    string:az = "Atlantic/Azores";
+    if (!(raw zoned(zoned_truncate_to(raw in_zone(az, 1792888200i64, 0i64), TimeUnit.Day),
+                    1792886400i64, oct25))) { pass 1i32; }
+    if (!(raw zoned(zoned_truncate_to(raw in_zone(az, 1792891800i64, 0i64), TimeUnit.Day),
+                    1792886400i64, oct25))) { pass 1i32; }
+    if (!(raw zoned(zoned_truncate_to(raw in_zone(az, 1792933200i64, 0i64), TimeUnit.Day),
+                    1792886400i64, oct25))) { pass 1i32; }
+    if (!(raw zoned(zoned_round_to(raw in_zone(az, 1792888200i64, 0i64), TimeUnit.Day),
+                    1792886400i64, oct25))) { pass 2i32; }
+    if (!(raw zoned(zoned_round_to(raw in_zone(az, 1792931399i64, 999999999i64), TimeUnit.Day),
+                    1792886400i64, oct25))) { pass 2i32; }
+    if (!(raw zoned(zoned_round_to(raw in_zone(az, 1792931400i64, 0i64), TimeUnit.Day),
+                    1792976400i64, raw at(2026, 10, 26, 0, 0, 0, 0)))) { pass 2i32; }
+    // And an hour is still the hour it is in: the second midnight's.
+    if (!(raw zoned(zoned_truncate_to(raw in_zone(az, 1792891800i64, 0i64), TimeUnit.Hour),
+                    1792890000i64, oct25))) { pass 3i32; }
+    // St John's 29 October 2006 began, had one minute, and went back to the 28th: noon is cut to
+    // that first midnight, and the 28th's last half hour again goes on to the second.
+    if (!(raw zoned(zoned_truncate_to(raw in_zone(stj, 1162135800i64, 0i64), TimeUnit.Day),
+                    1162089000i64, raw at(2006, 10, 29, 0, 0, 0, 0)))) { pass 4i32; }
+    if (!(raw zoned(zoned_round_by(raw in_zone(stj, 1162090800i64, 0i64), TimeUnit.Day, RoundMode.Ceil),
+                    1162092600i64, raw at(2006, 10, 29, 0, 0, 0, 0)))) { pass 4i32; }
     pass 0i32;
 };
 

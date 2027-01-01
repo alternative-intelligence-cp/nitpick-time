@@ -347,7 +347,7 @@ def exemptions_for(root):
 
 
 def check_expect_headers(rep, root, exempt_list=None):
-    """Every `.npk` in the tree is in exactly ONE of three buckets.
+    """Every `.npk` in the tree is in exactly ONE of four buckets.
 
       src/       judged by "it compiles" -- check 7 emits the whole graph the
                  entry reaches, and check 6 parses every file individually. A
@@ -355,7 +355,9 @@ def check_expect_headers(rep, root, exempt_list=None):
                  so it carries no marker.
       tests/     judged by a marker in its own header (B-5), or named in
                  EXPECT_EXEMPT with the reason it cannot have one.
-      elsewhere  nothing. A `.npk` outside both is a file no check owns.
+      examples/  as `tests/`: the programs `docs/` shows, each with its marker
+                 (cycle 1.0, TM-319).
+      elsewhere  nothing. A `.npk` outside the three is a file no check owns.
 
     The counts are printed whether or not anything is wrong, and they are
     asserted to sum -- "swept, no violations" and "swept nothing" are the same
@@ -376,14 +378,15 @@ def check_expect_headers(rep, root, exempt_list=None):
     files = all_npk(root)
     if exempt_list is None:
         exempt_list = exemptions_for(root)
-    in_src, in_tests, orphan = [], [], []
+    in_src, in_tests, in_examples, orphan = [], [], [], []
     for rel in files:
         (in_src if rel.startswith("src/")
          else in_tests if rel.startswith("tests/")
+         else in_examples if rel.startswith("examples/")
          else orphan).append(rel)
 
     covered, exempt, bad = [], [], []
-    for rel in in_tests:
+    for rel in in_tests + in_examples:
         if rel in exempt_list:
             exempt.append(rel)
             continue
@@ -395,14 +398,14 @@ def check_expect_headers(rep, root, exempt_list=None):
 
     nested = checks_mod.nested_repos(root)
     rep.say("[4/%d] expect- header sweep -- %d .npk in the tree = %d src/ + %d "
-            "tests/ + %d elsewhere%s"
-            % (STEPS, len(files), len(in_src), len(in_tests), len(orphan),
+            "tests/ + %d examples/ + %d elsewhere%s"
+            % (STEPS, len(files), len(in_src), len(in_tests), len(in_examples), len(orphan),
                "" if not nested else
                "; %d nested repositor%s pruned: %s"
                % (len(nested), "y" if len(nested) == 1 else "ies",
                   ", ".join(nested))))
-    rep.say("      of the %d under tests/: %d with a valid header, %d exempt of "
-            "%d named, %d rejected" % (len(in_tests), len(covered), len(exempt),
+    rep.say("      of the %d under tests/ and examples/: %d with a valid header, %d exempt of "
+            "%d named, %d rejected" % (len(in_tests) + len(in_examples), len(covered), len(exempt),
                                        len(exempt_list), len(bad)))
 
     if not files:
@@ -415,15 +418,15 @@ def check_expect_headers(rep, root, exempt_list=None):
                                   "subject is missing, which is not the same "
                                   "as finding no violations in it")
         return
-    if len(in_src) + len(in_tests) + len(orphan) != len(files):
+    if len(in_src) + len(in_tests) + len(in_examples) + len(orphan) != len(files):
         rep.fail("expect- sweep", "the buckets do not sum to the denominator")
-    if len(covered) + len(exempt) + len(bad) != len(in_tests):
-        rep.fail("expect- sweep", "the tests/ buckets do not sum to %d"
-                 % len(in_tests))
+    if len(covered) + len(exempt) + len(bad) != len(in_tests) + len(in_examples):
+        rep.fail("expect- sweep", "the tests/ and examples/ buckets do not sum to %d"
+                 % (len(in_tests) + len(in_examples)))
 
     for rel in orphan:
         rep.fail("unowned .npk: %s" % rel,
-                 "a .npk in neither src/ nor tests/ is judged by no check. Put "
+                 "a .npk in none of src/, tests/ and examples/ is judged by no check. Put "
                  "it under one, or give this sweep a bucket for it and say why.")
     for rel, err in bad:
         rep.fail("header: %s" % rel, err)
@@ -694,10 +697,10 @@ def run_parse(rep, root, bld):
     """Every `.npk` in the tree in front of the real parser, each exactly once.
 
     THE DENOMINATOR IS THE WHOLE TREE AND THAT IS WHY THE STAGE IS WORTH ITS
-    COST. Re-measured at cycle 0.8 (`[6/9] parse -- 232 .npk`): of the 232 `.npk`
-    files here [[sweep: npk_total=232]] the library build roots 12
-    [[sweep: lib_reach=12]], the suite roots 164 [[sweep: suite_roots=164]]
-    (226 and 162 until cycle 0.8 added a unit, a sweep and the four modules of `tests/fixtures/fuzz/` and
+    COST. Re-measured at cycle 1.0 (`[6/9] parse -- 255 .npk`): of the 255 `.npk`
+    files here [[sweep: npk_total=255]] the library build roots 12
+    [[sweep: lib_reach=12]], the suite roots 187 [[sweep: suite_roots=187]]
+    (232 and 164 until cycle 1.0 added the twenty-two examples and `every_name`; 226 and 162 until cycle 0.8 added a unit, a sweep and the four modules of `tests/fixtures/fuzz/` and
     `tests/fixtures/bench/`; 221 and 157 until cycle 0.7.4 added three units, a sweep and a golden; 210 and 146 until cycle 0.7 added three units, five sweeps and three probes; 201, 10 and 138 until cycle 0.6 added three units, three sweeps, their corpus and two probes, and the
     lookup, which imports the tables; 197, 8 and 137 until cycle 0.5 gave `src/zone/` its tables, their rows and the release's name, and added a unit; 189 and 133 until cycles 0.4.3 and 0.4.4 added the round trip's two sweeps and a unit, the standards' unit, and four data modules; 183 and 127 until cycle 0.4.2 added the parsers' three goldens, two units and a probe; 179 and 123 until cycle 0.4.1 added the printer's two goldens and two units; 171, 7 and 115 until cycle 0.4.0 gave `fmt` a body the library reaches and
     added its three units and five probes; 169 until cycle 0.4.0b's step 4b wrote `case1b` and `case5b`; 166 and 114 until cycle 0.4.0b's step 4 added `tests/probe/probe03b_timespec_uncrossed_refused.npk`
@@ -723,8 +726,8 @@ def run_parse(rep, root, bld):
     a suite root -- and since cycle 0.1.4 so is the civil cross-oracle's
     corpus, which only its member imports, and since cycle 0.3.3 the double,
     `tests/double/host_double.npk`, which its three tests import (TM-261) --
-    so 44 are put in front of the compiler by NOTHING ELSE (cycle 0.8, by this
-    docstring's own formula: 232 - 12 - 164 - 3 - 1 - 1 - 4 - 1 - 2 = 44, the 2 being
+    so 44 are put in front of the compiler by NOTHING ELSE (cycle 1.0, by this
+    docstring's own formula: 255 - 12 - 187 - 3 - 1 - 1 - 4 - 1 - 2 = 44; cycle 0.8: 232 - 12 - 164 - 3 - 1 - 1 - 4 - 1 - 2 = 44, the 2 being
     `fuzz.npk` and `work.npk`, which a sweep and a unit import, where `fuzz_many.npk` and
     `bench.npk` are programs no stage runs; 42 at cycle 0.7.4: 226 - 12 - 162 - 3 - 1 - 1 - 4 - 1 = 42, the 1 being
     `tests/fixtures/zone/zone_oracle.npk`; 42 at cycle 0.7; 42 at cycle 0.6; 42 at cycle 0.5, by this

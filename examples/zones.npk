@@ -1,0 +1,67 @@
+// expect-exit: 0
+// expect-golden: zones
+//
+// One moment, as the clocks of three places show it.
+mod:zones;
+
+use "../src/lib.npk".*;
+
+func:one = NIL(Timestamp:t, string:name, Bytes->:page) {
+    ZoneId:z = relay zone_by_name(name);
+    ZonedDateTime:here = relay zone_at(t, z);
+    relay to_rfc3339_offset(t, here.offset_secs => int64, page);
+    drop bytes_extend_str(page, " ");
+    drop zone_abbr_at(z, t, page);
+    drop bytes_extend_str(page, " ");
+    drop zone_name(z, page);
+    if (raw zone_is_dst_at(z, t)) { drop bytes_extend_str(page, ", summer time"); }
+    drop bytes_extend_str(page, "\n");
+    pass NIL;
+};
+
+func:lines = NIL(Bytes->:page) {
+    Timestamp:t = relay timestamp_of(1788440707i64, 0i64);
+    relay one(t, "America/New_York", page);
+    relay one(t, "Europe/London", page);
+    relay one(t, "Asia/Kathmandu", page);
+
+    // A name is the table's own, letter for letter.
+    if (zone_by_name("europe/london").is_error) {
+        drop bytes_extend_str(page, "no zone is called europe/london\n");
+    }
+    pass NIL;
+};
+
+// Writes the lines, then prints them in one go.
+func:main = int32(cstring[]:_~argv) {
+    Bytes:page = raw bytes_init(256i64);
+    int32:code = 0i32;
+    if (lines(@page).is_error) { code = 1i32; }
+    string:s = raw bytes_take(@page);
+    if (sys(1i64, 1i64, s.ptr, s.len).is_error) { code = 1i32; }
+    exit code;
+};
+
+// Every program names what it stops with. These fifteen are what importing this library asks for:
+// `docs/failsafe.md`.
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)        { exit 80i32; },
+        (ETimeParse)        { exit 81i32; },
+        (ETimeZone)         { exit 82i32; },
+        (HeapBadRequest)    { exit 91i32; },
+        (HeapOom)           { exit 92i32; },
+        (IntOverflow)       { exit 93i32; },
+        (OutOfBounds)       { exit 94i32; },
+        (Unreachable)       { exit 95i32; },
+        (WildLeak)          { exit 96i32; },
+        (DivByZero)         { exit 97i32; },
+        (DivOverflow)       { exit 98i32; },
+        (StackExhausted)    { exit 106i32; },
+        (MachineFault)      { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (LimitViolated)     { exit 109i32; },
+        (*)                 { exit 99i32; }
+    }
+    exit 99i32;
+};

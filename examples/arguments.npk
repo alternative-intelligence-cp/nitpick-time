@@ -1,0 +1,70 @@
+// expect-exit: 1
+// expect-golden: arguments
+// argv: 2026-09-03 2024-02-29 2026-02-29
+//
+// What a small program of your own needs of the language: its command line, a loop, a function
+// that can fail, and a number as text. It says what day each date it is given was, and exits
+// with 1 when one of them is no date.
+mod:arguments;
+
+use "../src/lib.npk".*;
+
+// `pass` answers, and `fail` fails. What was wrong with the text is added to the page first.
+func:day_named = CivilDate(string:text, Bytes->:page) {
+    ParseError:why = ParseError{ at: 0i64, expected: ParseExpect.Digit };
+    Result<Parsed>:r = parse_iso_date(string_bytes(text), @why);
+    if (r.is_error) {
+        drop parse_error_text(why, page);
+        fail r.err;
+    }
+    pass r.value.civil.date;
+};
+
+func:main = int32(cstring[]:argv) {
+    Bytes:page = raw bytes_init(256i64);
+    int32:code = 0i32;
+
+    // `argv[0]` is the program's own name. `...` stops before the last number.
+    for (int64:i in 1i64...argv.len) {
+        string:text = string_from_bytes(argv[i].ptr, argv[i].len);
+        drop bytes_extend_str(@page, text);
+        drop bytes_extend_str(@page, ": ");
+        Result<CivilDate>:day = day_named(text, @page);
+        if (day.is_error) {
+            code = 1i32;
+        } else {
+            drop weekday_name(raw weekday(day.value), @page);
+            drop bytes_extend_str(@page, ", day ");
+            drop bytes_put_int(@page, raw day_of_year(day.value));
+        }
+        drop bytes_extend_str(@page, "\n");
+    }
+
+    string:s = raw bytes_take(@page);
+    if (sys(1i64, 1i64, s.ptr, s.len).is_error) { code = 2i32; }
+    exit code;
+};
+
+// Every program names what it stops with. These fifteen are what importing this library asks for:
+// `docs/failsafe.md`.
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)        { exit 80i32; },
+        (ETimeParse)        { exit 81i32; },
+        (ETimeZone)         { exit 82i32; },
+        (HeapBadRequest)    { exit 91i32; },
+        (HeapOom)           { exit 92i32; },
+        (IntOverflow)       { exit 93i32; },
+        (OutOfBounds)       { exit 94i32; },
+        (Unreachable)       { exit 95i32; },
+        (WildLeak)          { exit 96i32; },
+        (DivByZero)         { exit 97i32; },
+        (DivOverflow)       { exit 98i32; },
+        (StackExhausted)    { exit 106i32; },
+        (MachineFault)      { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (LimitViolated)     { exit 109i32; },
+        (*)                 { exit 99i32; }
+    }
+    exit 99i32;
+};

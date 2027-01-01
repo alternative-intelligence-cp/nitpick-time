@@ -1,0 +1,76 @@
+// expect-exit: 0
+// expect-golden: clock_changes
+//
+// A reading the clocks skip, and a reading they show twice. In New York in 2026, 02:30 on 8 March
+// does not happen, and 01:30 on 1 November happens two times. A program says what it wants.
+mod:clock_changes;
+
+use "../src/lib.npk".*;
+
+func:one = NIL(CivilDateTime:c, ZoneId:z, ZoneChoice:how, string:words, Bytes->:page) {
+    drop bytes_extend_str(page, words);
+    ZoneFault:why = ZoneFault.Unknown;
+    Result<ZonedDateTime>:r = zoned_by(c, z, how, @why);
+    if (r.is_error) {
+        if (why == ZoneFault.Nonexistent) { drop bytes_extend_str(page, "refused: it does not happen"); }
+        else if (why == ZoneFault.Ambiguous) { drop bytes_extend_str(page, "refused: it happens twice"); }
+        else { fail r.err; }
+    } else {
+        relay to_rfc3339_offset(r.value.timestamp, r.value.offset_secs => int64, page);
+    }
+    drop bytes_extend_str(page, "\n");
+    pass NIL;
+};
+
+func:four = NIL(CivilDateTime:c, ZoneId:z, Bytes->:page) {
+    relay to_iso_datetime(c, page);
+    drop bytes_extend_str(page, "\n");
+    relay one(c, z, ZoneChoice.Strict,     "  Strict      ", page);
+    relay one(c, z, ZoneChoice.Earlier,    "  Earlier     ", page);
+    relay one(c, z, ZoneChoice.Later,      "  Later       ", page);
+    relay one(c, z, ZoneChoice.Compatible, "  Compatible  ", page);
+    pass NIL;
+};
+
+func:lines = NIL(Bytes->:page) {
+    ZoneId:z = relay zone_by_name("America/New_York");
+    CivilTime:half_past_two = relay civil_time(2i64, 30i64, 0i64, 0i64);
+    CivilTime:half_past_one = relay civil_time(1i64, 30i64, 0i64, 0i64);
+    relay four(CivilDateTime{ date: relay civil_date(2026i64, 3i64, 8i64), time: half_past_two }, z, page);
+    relay four(CivilDateTime{ date: relay civil_date(2026i64, 11i64, 1i64), time: half_past_one }, z, page);
+    pass NIL;
+};
+
+// Writes the lines, then prints them in one go.
+func:main = int32(cstring[]:_~argv) {
+    Bytes:page = raw bytes_init(256i64);
+    int32:code = 0i32;
+    if (lines(@page).is_error) { code = 1i32; }
+    string:s = raw bytes_take(@page);
+    if (sys(1i64, 1i64, s.ptr, s.len).is_error) { code = 1i32; }
+    exit code;
+};
+
+// Every program names what it stops with. These fifteen are what importing this library asks for:
+// `docs/failsafe.md`.
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)        { exit 80i32; },
+        (ETimeParse)        { exit 81i32; },
+        (ETimeZone)         { exit 82i32; },
+        (HeapBadRequest)    { exit 91i32; },
+        (HeapOom)           { exit 92i32; },
+        (IntOverflow)       { exit 93i32; },
+        (OutOfBounds)       { exit 94i32; },
+        (Unreachable)       { exit 95i32; },
+        (WildLeak)          { exit 96i32; },
+        (DivByZero)         { exit 97i32; },
+        (DivOverflow)       { exit 98i32; },
+        (StackExhausted)    { exit 106i32; },
+        (MachineFault)      { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (LimitViolated)     { exit 109i32; },
+        (*)                 { exit 99i32; }
+    }
+    exit 99i32;
+};

@@ -1,0 +1,72 @@
+// expect-exit: 0
+// expect-golden: months
+//
+// Adding months. A month that has no such day ends on its last one, and so a list of monthly dates is
+// counted from its first date and never from the one before.
+mod:months;
+
+use "../src/lib.npk".*;
+
+func:lines = NIL(Bytes->:page) {
+    CivilDate:first = relay civil_date(2026i64, 1i64, 31i64);
+    Period:month = raw period_months(1i32);
+
+    // From the first date: n months, and not n times a month.
+    int64:n = 0i64;
+    while (n < 4i64) decreases 4i64 - n {
+        relay to_iso_date(relay date_add(first, relay period_times(month, n)), page);
+        drop bytes_extend_str(page, " ");
+        n = n + 1i64;
+    }
+    drop bytes_extend_str(page, "\n");
+
+    // From the one before: February's 28 is remembered ever after. This is the mistake.
+    CivilDate:cd = first;
+    n = 0i64;
+    while (n < 4i64) decreases 4i64 - n {
+        relay to_iso_date(cd, page);
+        drop bytes_extend_str(page, " ");
+        cd = relay date_add(cd, month);
+        n = n + 1i64;
+    }
+    drop bytes_extend_str(page, "\n");
+
+    // And a month back from where a month led is not always where it started.
+    relay to_iso_date(relay date_add(relay date_add(first, month), relay period_neg(month)), page);
+    drop bytes_extend_str(page, "\n");
+    pass NIL;
+};
+
+// Writes the lines, then prints them in one go.
+func:main = int32(cstring[]:_~argv) {
+    Bytes:page = raw bytes_init(256i64);
+    int32:code = 0i32;
+    if (lines(@page).is_error) { code = 1i32; }
+    string:s = raw bytes_take(@page);
+    if (sys(1i64, 1i64, s.ptr, s.len).is_error) { code = 1i32; }
+    exit code;
+};
+
+// Every program names what it stops with. These fifteen are what importing this library asks for:
+// `docs/failsafe.md`.
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)        { exit 80i32; },
+        (ETimeParse)        { exit 81i32; },
+        (ETimeZone)         { exit 82i32; },
+        (HeapBadRequest)    { exit 91i32; },
+        (HeapOom)           { exit 92i32; },
+        (IntOverflow)       { exit 93i32; },
+        (OutOfBounds)       { exit 94i32; },
+        (Unreachable)       { exit 95i32; },
+        (WildLeak)          { exit 96i32; },
+        (DivByZero)         { exit 97i32; },
+        (DivOverflow)       { exit 98i32; },
+        (StackExhausted)    { exit 106i32; },
+        (MachineFault)      { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (LimitViolated)     { exit 109i32; },
+        (*)                 { exit 99i32; }
+    }
+    exit 99i32;
+};

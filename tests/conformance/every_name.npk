@@ -1,0 +1,230 @@
+// expect-exit: 0
+// stress: 40
+//
+// EVERY PUBLIC NAME, USED ONCE (cycle 1.0, TM-322), through the umbrella as a consumer imports it.
+// A name taken away, renamed, or given another argument or answer, does not compile here: that
+// is a MAJOR version by TM-013, and this file is where it is met before a consumer meets it.
+// `check_guide` holds that every name `src/lib.npk` exports is in this file's code.
+//
+// What each one answers is the other tests'. Here it has to answer, and no more. It asks the
+// machine's clocks, so it is run forty times a leg (V-11).
+mod:every_name;
+
+use "../../src/lib.npk".*;
+
+func:core_names = NIL() {
+    Vec<int64>:v = raw vec_init::<int64>(2i64);
+    defer { drop vec_free(@v); }
+    drop vec_reserve(@v, NTIME_DIGITS_MAX);
+    drop vec_push(@v, NTIME_YEAR_MIN);
+    drop vec_push(@v, NTIME_YEAR_MAX);
+    drop vec_set(@v, 0i64, NTIME_PARSE_MAX + NTIME_PATH_MAX);
+    int64:a = raw vec_at(v, 0i64);
+    int64:b = raw vec_pop(@v);
+    drop vec_truncate(@v, 1i64);
+    drop vec_clear(@v);
+
+    Bytes:s = raw bytes_init(4i64);
+    drop bytes_reserve(@s, 8i64);
+    drop bytes_push(@s, 46u8);
+    drop bytes_extend(@s, string_bytes("ab"));
+    drop bytes_extend_str(@s, "cd");
+    drop bytes_put_uint(@s, 7u64);
+    drop bytes_put_int(@s, a + b);
+    fixed uint8[]:view = raw bytes_view(@s);
+    if (view.len != raw bytes_len(@s)) { fail ETimeValue; }
+    if ((raw bytes_capacity(@s)) < (raw bytes_len(@s))) { fail ETimeValue; }
+    string:whole = raw bytes_take(@s);
+    if (whole.len == 0i64) { fail ETimeValue; }
+    drop bytes_clear(@s);
+    pass NIL;
+};
+
+func:calendar_names = NIL() {
+    CivilDate:cd = relay civil_date(2024i64, Month.February =>! int64 + 1i64, 29i64);
+    CivilTime:ct = relay civil_time(1i64, 2i64, 3i64, NTIME_NANOS_PER_SEC - 1i64);
+    CivilDateTime:c = CivilDateTime{ date: cd, time: ct };
+    ValueFault:f = ValueFault.Overflow;
+    Weekday:w = raw weekday(c.date);
+    int64:sum = (raw weekday_number(w)) + (raw weekday_number_sunday_first(w)) + (raw iso_weekday(cd))
+              + (raw day_of_year(cd)) + (raw iso_week_year(cd)) + (raw iso_week_number(cd))
+              + (raw date_to_days(cd)) + (relay days_in_month(2024i64, 2i64));
+    if (!(raw is_leap_year(2024i64)) || (sum < 0i64) || (f != ValueFault.Overflow)) { fail ETimeValue; }
+    discard(relay days_to_date(NTIME_DAY_MIN));
+    discard(relay days_to_date(NTIME_DAY_MAX));
+    discard(relay ordinal_to_date(2024i64, 60i64));
+    discard(relay iso_week_to_date(2024i64, 9i64, 4i64));
+    pass NIL;
+};
+
+func:span_names = NIL() {
+    Timestamp:t = relay timestamp_of(NTIME_SECS_MIN, 0i64);
+    discard(relay timestamp_of(NTIME_SECS_MAX, 0i64));
+    Timestamp:u = relay timestamp_add(t, raw duration_mins(1i64));
+    u = relay timestamp_add(u, raw duration_hours(1i64));
+    u = relay timestamp_add(u, raw duration_days(1i64));
+    u = relay timestamp_add(u, raw duration_weeks(1i64));
+    Duration:d = relay timestamp_since(u, t);
+    if ((d.ns > NTIME_DURATION_NS_MAX) || (d.ns < NTIME_DURATION_NS_MIN)) { fail ETimeValue; }
+    CivilDateTime:c = raw timestamp_to_utc(u);
+    discard(relay civil_to_utc(c));
+
+    Instant:i = raw instant_of(0i64, InstantClock.Monotonic);
+    Instant:j = raw instant_add(i, d);
+    discard(relay instant_since(j, i));
+    if ((relay instant_cmp(j, i)) != Ordering.Greater) { fail ETimeValue; }
+
+    Period:p = raw period_years(1i32);
+    p = relay period_neg(p);
+    p = relay period_times(p, 2i64);
+    p = relay period_normalise(p);
+    CivilDate:cd = relay date_add(relay civil_date(2000i64, 1i64, 1i64), raw period_months(1i32));
+    CivilDate:later = relay date_add(cd, raw period_days(1i32));
+    discard(relay civil_add(c, raw period_from_duration(d)));
+    discard(raw date_until(cd, later, DateUnit.Days));
+    discard(raw period_between(cd, later));
+    discard(raw civil_until(c, c, DateUnit.Months));
+    discard(raw timestamp_until(t, u, DateUnit.Years));
+    discard(raw civil_truncate_to(c, TimeUnit.Hour));
+    discard(relay civil_round_to(c, TimeUnit.Minute));
+    discard(relay civil_round_by(c, TimeUnit.Second, RoundMode.Ceil));
+    discard(raw timestamp_truncate_to(u, TimeUnit.Hour));
+    discard(relay timestamp_round_to(u, TimeUnit.Minute));
+    discard(relay timestamp_round_by(u, TimeUnit.Second, RoundMode.Floor));
+    pass NIL;
+};
+
+func:zone_names = NIL(Bytes->:page) {
+    string:tables = relay ntime_tzdb_version();
+    if (tables.len == 0i64) { fail ETimeZone; }
+    ZoneId:z = relay zone_by_name("Europe/London");
+    ZoneId:f = relay zone_fixed(NTIME_OFFSET_MAX);
+    f = relay zone_fixed(NTIME_OFFSET_MIN);
+    Timestamp:t = relay timestamp_of(NTIME_SECS_PER_DAY, 0i64);
+    if ((raw zone_offset_at(ZONE_UTC, t)) != 0i64) { fail ETimeZone; }
+    if (raw zone_is_dst_at(f, t)) { fail ETimeZone; }
+    drop zone_name(z, page);
+    drop zone_abbr_at(z, t, page);
+
+    ZonedDateTime:here = relay zone_at(t, z);
+    ZoneFault:why = ZoneFault.Unknown;
+    here = relay zoned_strict(here.civil, z, @why);
+    here = relay zoned_earlier(here.civil, z);
+    here = relay zoned_later(here.civil, z);
+    here = relay zoned_compatible(here.civil, z);
+    here = relay zoned_by(here.civil, z, ZoneChoice.Strict, @why);
+    ZonedDateTime:next = relay zoned_add(here, raw period_days(1i32), ZoneChoice.Earlier, @why);
+    discard(relay zoned_until(here, next, DateUnit.Days));
+    discard(relay zoned_truncate_to(next, TimeUnit.Day));
+    discard(relay zoned_round_to(next, TimeUnit.Hour));
+    discard(relay zoned_round_by(next, TimeUnit.Hour, RoundMode.HalfEven));
+
+    Layout:l = raw layout_new();
+    defer { drop layout_free(move(l)); }
+    drop layout_push(@l, FmtPart.ZoneAbbr);
+    relay format_zoned(here, @l, page);
+    pass NIL;
+};
+
+func:written_names = NIL(Bytes->:page) {
+    Timestamp:t = relay timestamp_of(0i64, 0i64);
+    CivilDateTime:c = raw timestamp_to_utc(t);
+    relay to_rfc3339(t, page);
+    relay to_rfc3339_offset(t, 3600i64, page);
+    relay to_iso_date(c.date, page);
+    drop to_iso_date_expanded(c.date, page);
+    drop to_iso_time(c.time, page);
+    relay to_iso_datetime(c, page);
+    relay to_iso_week_date(c.date, page);
+    relay to_iso_ordinal_date(c.date, page);
+    relay to_rfc5322(t, 0i64, page);
+    relay to_http_date(t, page);
+    drop to_unix_secs(t, page);
+    drop period_to_iso(raw period_days(1i32), page);
+    relay month_name(1i64, page);
+    drop weekday_name(Weekday.Monday, page);
+
+    Layout:l = raw layout_new();
+    defer { drop layout_free(move(l)); }
+    drop layout_push(@l, FmtPart.UnixSecs);
+    drop layout_lit(@l, ".");
+    if (!(raw layout_validate(@l))) { fail ETimeValue; }
+    relay format_with_offset(c, 0i64, @l, page);
+    ParseError:why = ParseError{ at: 0i64, expected: ParseExpect.Digit };
+    discard(relay parse_with(string_bytes("0."), @l, @why));
+    discard(relay parse_with_prefix(string_bytes("0. and more"), @l, @why));
+
+    Layout:year = raw layout_new();
+    defer { drop layout_free(move(year)); }
+    drop layout_push(@year, FmtPart.Year4);
+    relay format_with(c, @year, page);
+    pass NIL;
+};
+
+func:read_names = NIL(Bytes->:page) {
+    ParseError:why = ParseError{ at: 0i64, expected: ParseExpect.Digit };
+    Parsed:p = relay parse_rfc3339(string_bytes("1970-01-01T00:00:00Z"), @why);
+    Timestamp:t = relay parsed_timestamp(p);
+    discard(relay parse_rfc3339_lenient(string_bytes("1970-01-01 00:00:00"), @why));
+    discard(relay parse_rfc3339_prefix(string_bytes("1970-01-01T00:00:00Z x"), @why));
+    discard(relay parse_iso_date(string_bytes("1970-01-01"), @why));
+    discard(relay parse_iso_date_expanded(string_bytes("+001970-01-01"), @why));
+    discard(relay parse_iso_time(string_bytes("00:00:00"), @why));
+    discard(relay parse_iso_datetime(string_bytes("1970-01-01T00:00:00"), @why));
+    discard(relay parse_iso_week_date(string_bytes("1970-W01-4"), @why));
+    discard(relay parse_iso_ordinal_date(string_bytes("1970-001"), @why));
+    discard(relay parse_rfc5322(string_bytes("1 Jan 1970 00:00 +0000"), @why));
+    discard(relay parse_http_date(string_bytes("Thu, 01 Jan 1970 00:00:00 GMT"), t, @why));
+    discard(relay from_unix_secs(string_bytes("0"), @why));
+    discard(relay period_parse_iso(string_bytes("P1D"), @why));
+    Result<Parsed>:bad = parse_iso_date(string_bytes("x"), @why);
+    if (!bad.is_error) { fail ETimeValue; }
+    if (bad.err != ETimeParse) { fail bad.err; }
+    drop parse_error_text(why, page);
+    pass NIL;
+};
+
+func:host_names = NIL() {
+    discard(relay host_now_utc());
+    discard(raw host_now_instant());
+    discard(relay host_now_boot());
+    discard(relay host_clock_res(HostClock.Realtime));
+    SystemZone:here = raw host_system_zone();
+    ZoneSource:from = here.source;
+    if (!here.found && (from != ZoneSource.NotFound)) { fail ETimeValue; }
+    pass NIL;
+};
+
+func:main = int32(cstring[]:_~argv) {
+    Bytes:page = raw bytes_init(64i64);
+    if (core_names().is_error)         { exit 1i32; }
+    if (calendar_names().is_error)     { exit 2i32; }
+    if (span_names().is_error)         { exit 3i32; }
+    if (zone_names(@page).is_error)    { exit 4i32; }
+    if (written_names(@page).is_error) { exit 5i32; }
+    if (read_names(@page).is_error)    { exit 6i32; }
+    if (host_names().is_error)         { exit 7i32; }
+    exit 0i32;
+};
+
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)        { exit 80i32; },
+        (ETimeParse)        { exit 81i32; },
+        (ETimeZone)         { exit 82i32; },
+        (HeapBadRequest)    { exit 91i32; },
+        (HeapOom)           { exit 92i32; },
+        (IntOverflow)       { exit 93i32; },
+        (OutOfBounds)       { exit 94i32; },
+        (Unreachable)       { exit 95i32; },
+        (WildLeak)          { exit 96i32; },
+        (DivByZero)         { exit 97i32; },
+        (DivOverflow)       { exit 98i32; },
+        (StackExhausted)    { exit 106i32; },
+        (MachineFault)      { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (LimitViolated)     { exit 109i32; },
+        (*)                 { exit 99i32; }
+    }
+    exit 99i32;
+};

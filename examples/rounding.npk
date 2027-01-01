@@ -1,0 +1,57 @@
+// expect-exit: 0
+// expect-golden: rounding
+//
+// Rounding a reading, and cutting it short.
+mod:rounding;
+
+use "../src/lib.npk".*;
+
+func:lines = NIL(Bytes->:page) {
+    CivilDateTime:c = CivilDateTime{ date: relay civil_date(2026i64, 9i64, 3i64),
+                                     time: relay civil_time(23i64, 45i64, 30i64, 0i64) };
+    relay to_iso_datetime(relay civil_round_to(c, TimeUnit.Hour), page);
+    drop bytes_extend_str(page, "\n");
+    relay to_iso_datetime(raw civil_truncate_to(c, TimeUnit.Hour), page);
+    drop bytes_extend_str(page, "\n");
+
+    // Half way goes to the later. Another rule is `civil_round_by`'s to take.
+    relay to_iso_datetime(relay civil_round_to(c, TimeUnit.Minute), page);
+    drop bytes_extend_str(page, "\n");
+    relay to_iso_datetime(relay civil_round_by(c, TimeUnit.Minute, RoundMode.Floor), page);
+    drop bytes_extend_str(page, "\n");
+    pass NIL;
+};
+
+// Writes the lines, then prints them in one go.
+func:main = int32(cstring[]:_~argv) {
+    Bytes:page = raw bytes_init(256i64);
+    int32:code = 0i32;
+    if (lines(@page).is_error) { code = 1i32; }
+    string:s = raw bytes_take(@page);
+    if (sys(1i64, 1i64, s.ptr, s.len).is_error) { code = 1i32; }
+    exit code;
+};
+
+// Every program names what it stops with. These fifteen are what importing this library asks for:
+// `docs/failsafe.md`.
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)        { exit 80i32; },
+        (ETimeParse)        { exit 81i32; },
+        (ETimeZone)         { exit 82i32; },
+        (HeapBadRequest)    { exit 91i32; },
+        (HeapOom)           { exit 92i32; },
+        (IntOverflow)       { exit 93i32; },
+        (OutOfBounds)       { exit 94i32; },
+        (Unreachable)       { exit 95i32; },
+        (WildLeak)          { exit 96i32; },
+        (DivByZero)         { exit 97i32; },
+        (DivOverflow)       { exit 98i32; },
+        (StackExhausted)    { exit 106i32; },
+        (MachineFault)      { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (LimitViolated)     { exit 109i32; },
+        (*)                 { exit 99i32; }
+    }
+    exit 99i32;
+};

@@ -1,0 +1,81 @@
+// expect-exit: 0
+// expect-golden: list
+//
+// Keeping dates in a list and putting them in order. `Vec` is the library's list, and its memory is
+// the program's to free.
+mod:list;
+
+use "../src/lib.npk".*;
+
+func:filled = NIL(Vec<CivilDate>->:days) {
+    drop vec_push(days, relay civil_date(2026i64, 12i64, 25i64));
+    drop vec_push(days, relay civil_date(2026i64, 2i64, 14i64));
+    drop vec_push(days, relay civil_date(2026i64, 9i64, 3i64));
+    pass NIL;
+};
+
+// The earliest first. Dates, readings and timestamps are compared with `cmp`, or `eq`.
+func:sorted = NIL(Vec<CivilDate>->:days) {
+    int64:n = days.count;
+    for (int64:i in 1i64...n) {
+        int64:j = i;
+        while (j > 0i64) decreases j {
+            CivilDate:before = raw vec_at(<-days, j - 1i64);
+            CivilDate:here = raw vec_at(<-days, j);
+            if ((relay here.cmp(before)) == Ordering.Less) {
+                drop vec_set(days, j - 1i64, here);
+                drop vec_set(days, j, before);
+            }
+            j = j - 1i64;
+        }
+    }
+    pass NIL;
+};
+
+func:lines = NIL(Bytes->:page) {
+    Vec<CivilDate>:days = raw vec_init::<CivilDate>(4i64);
+    defer { drop vec_free(@days); }             // on every way out, a failure included
+    relay filled(@days);
+    relay sorted(@days);
+
+    int64:n = days.count;
+    for (int64:i in 0i64...n) {
+        relay to_iso_date(raw vec_at(days, i), page);
+        drop bytes_extend_str(page, "\n");
+    }
+    pass NIL;
+};
+
+// Writes the lines, then prints them in one go.
+func:main = int32(cstring[]:_~argv) {
+    Bytes:page = raw bytes_init(256i64);
+    int32:code = 0i32;
+    if (lines(@page).is_error) { code = 1i32; }
+    string:s = raw bytes_take(@page);
+    if (sys(1i64, 1i64, s.ptr, s.len).is_error) { code = 1i32; }
+    exit code;
+};
+
+// Every program names what it stops with. These fifteen are what importing this library asks for:
+// `docs/failsafe.md`.
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)        { exit 80i32; },
+        (ETimeParse)        { exit 81i32; },
+        (ETimeZone)         { exit 82i32; },
+        (HeapBadRequest)    { exit 91i32; },
+        (HeapOom)           { exit 92i32; },
+        (IntOverflow)       { exit 93i32; },
+        (OutOfBounds)       { exit 94i32; },
+        (Unreachable)       { exit 95i32; },
+        (WildLeak)          { exit 96i32; },
+        (DivByZero)         { exit 97i32; },
+        (DivOverflow)       { exit 98i32; },
+        (StackExhausted)    { exit 106i32; },
+        (MachineFault)      { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (LimitViolated)     { exit 109i32; },
+        (*)                 { exit 99i32; }
+    }
+    exit 99i32;
+};

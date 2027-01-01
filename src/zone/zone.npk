@@ -639,14 +639,39 @@ func:next_whole = int64(int64:t, int64:per, ZoneId:z) never fails {
     #unreachable();                          // no zone's clocks change after the calendar's end
 };
 
+// The FIRST moment when a zone's clocks read `wall`, a midnight, or went forward past it: when
+// that day began (TM-324). `last_read` is the last one a reading has behind it, and where
+// midnight comes twice the two differ.
+//
+// Nothing before `from` can be it, and at `from` the clocks have not passed it, since no zone is
+// more than 18 hours ahead; or `from` is the calendar's first second, and the answer is before
+// it. So the first stretch of one offset that reaches it has it. The midnight after the
+// calendar's last day is a second past its end, so `from` starts inside it always.
+func:day_began = int64(int64:wall, ZoneId:z) never fails {
+    int64:from = wall + NTIME_OFFSET_MIN;
+    if (from < NTIME_SECS_MIN) { from = NTIME_SECS_MIN; }
+    while (from <= NTIME_SECS_MAX) decreases NTIME_SECS_MAX - from {
+        ZoneType:k = raw type_then(z, from);
+        int64:whole = wall - (k.offset_secs => int64);
+        RuleTurn:turn = raw turn_after(z, from);
+        if (!turn.found || whole < turn.at) { pass whole; }
+        ZoneType:k2 = raw type_then(z, turn.at);
+        if (wall < (turn.at + (k2.offset_secs => int64))) { pass turn.at; }
+        from = turn.at;
+    }
+    #unreachable();                          // no zone's clocks change after the calendar's end
+};
+
 // A READING ROUNDED IS A MOMENT WHEN THE CLOCKS READ A WHOLE UNIT, or went forward past one.
 // What is behind it is the last such moment of the unit its own reading is in; what is ahead is
 // the next such moment of any; and which is nearer is asked of the time between them, so a day
 // of 23 hours turns at half past eleven hours in (N-18).
 //
-// A day cut is the day on the wall, and where the clocks skipped midnight it starts when they
-// did. Fails `ETimeValue` where the answer is outside the years a `Timestamp` or the calendar
-// has.
+// A DAY IS THE DAY ON THE WALL, and begins once: at the first of two midnights, and where the
+// clocks skipped midnight when they did. So every reading of one date is cut to one moment
+// (TM-324). What is ahead is when the next date began, or where the clocks have gone back from
+// that one already, the next midnight they read. Fails `ETimeValue` where the answer is outside
+// the years a `Timestamp` or the calendar has.
 pub func:zoned_round_by = ZonedDateTime(ZonedDateTime:z, TimeUnit:by, RoundMode:mode) {
     int64:per = (raw time_unit_nanos(by)) / NTIME_NANOS_PER_SEC;
     if (per == 0i64) {                       // no clock changes part way through a second
@@ -657,11 +682,16 @@ pub func:zoned_round_by = ZonedDateTime(ZonedDateTime:z, TimeUnit:by, RoundMode:
     int64:wall = t + (z.offset_secs => int64);
     int64:whole = raw down_to(wall, per);
     int64:back = raw last_read(whole, t, z.zone);
+    if (per == NTIME_SECS_PER_DAY) { back = raw day_began(whole, z.zone); }
     int64:nanos = (z.timestamp.nanos => int64);
     int64:into = ((t - back) * NTIME_NANOS_PER_SEC) + nanos;
     int64:to = back;
     if (into > 0i64 && mode != RoundMode.Floor && mode != RoundMode.Trunc) {
         int64:ahead = raw next_whole(t, per, z.zone);
+        if (per == NTIME_SECS_PER_DAY) {
+            int64:tomorrow = raw day_began(whole + per, z.zone);
+            if (tomorrow > t) { ahead = tomorrow; }
+        }
         int64:left = ((ahead - t) * NTIME_NANOS_PER_SEC) - nanos;
         bool:odd = (((wall - raw down_to(wall, NTIME_SECS_PER_DAY)) / per) % 2i64) == 1i64;
         if (raw rounds_up(mode, into, left, odd)) { to = ahead; }

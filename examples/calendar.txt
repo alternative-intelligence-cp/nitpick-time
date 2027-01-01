@@ -1,0 +1,7 @@
+Thursday
+day of the year: 365
+ISO week: 53
+of the ISO year: 2026
+days in February 2028: 29
+days from 3 September: 119
+2026 has no 29 February

@@ -2259,6 +2259,69 @@ PLANTED += [
 ]
 
 
+# THE GUIDE (cycle 1.0, TM-319, TM-320, TM-322): each row breaks one thing a page, the list of
+# names or an example is held to, in a guide of two names and one program.
+_GUIDE = [
+    ("src/lib.npk", "mod:lib;\n// pub use \"./cal/cal.npk\".gone;\npub use \"./cal/cal.npk\".Day;\n"
+                    "pub use \"./cal/cal.npk\".next;\npub use \"./cal/cal.npk\".LAST;\n"),
+    ("src/cal/cal.npk",
+     "mod:cal;\npub struct:Day = { sealed int64:n;   // counted from 0\n    hidden bool:odd; };\n"
+     "pub fixed int64:LAST = 9i64;\npub func:next = Day(Day:d,\n                    int64:by) {\n    pass d;\n};\n"),
+    ("examples/one.npk", "// expect-exit: 0\n// expect-golden: one\nmod:one;\nfunc:f = NIL() {\n"
+                         "    Day:d = relay next(d, LAST);\n    pass NIL;\n};\n"),
+    ("examples/one.txt", "1\n2\n"),
+    ("examples/README.md", "| [`one.npk`](one.npk) | one |\n"),
+    ("tests/conformance/every_name.npk", "mod:every_name;\nfunc:f = Day(Day:d) { pass relay next(d, LAST); };\n"),
+    ("docs/README.md", "[A page](page.md#top)\n"),
+    ("docs/page.md", "From [`examples/one.npk`](../examples/one.npk):\n\n<!-- from examples/one.npk -->\n"
+                     "```nitpick\nDay:d = relay next(d, LAST);\npass NIL;\n```\n\n"
+                     "<!-- from examples/one.txt -->\n```text\n2\n```\n\n```sh\nls\n```\n"),
+    ("docs/functions.md", "- `Day = { int64:n; }`\\\n  A day.\n- `next = Day(Day:d, int64:by)`\\\n  The next.\n"
+                          "- `int64:LAST = 9i64`\\\n  The last.\n"),
+]
+PLANTED += [(checks_mod.check_guide, bad, _GUIDE, needle) for bad, needle in (
+    # A BLOCK CHANGED ON THE PAGE AND NOT IN THE PROGRAM; OUTPUT NO PROGRAM PRINTED; LINES THAT
+    # STAND IN THE PROGRAM AND NOT ONE AFTER THE OTHER.
+    (edited(_GUIDE, "docs/page.md", "relay next", "raw next"), "docs/page.md:4: it is not what stands in examples/one.npk"),
+    (edited(_GUIDE, "docs/page.md", "```text\n2\n", "```text\n3\n"), "it is not what stands in examples/one.txt"),
+    (edited(_GUIDE, "examples/one.npk", "    pass NIL;", "    Day:e = d;\n    pass NIL;"), "it is not what stands in"),
+    # A BLOCK THAT SAYS NO FILE, ONE THAT NAMES A TEST'S, AND ONE WHOSE KIND NOBODY HOLDS.
+    (edited(_GUIDE, "docs/page.md", "<!-- from examples/one.txt -->\n", ""), "with no `<!-- from FILE -->`"),
+    (edited(_GUIDE, "docs/page.md", "<!-- from examples/one.txt -->", "<!-- from tests/one.txt -->"), "which is no .txt file of `examples/`"),
+    (edited(_GUIDE, "docs/page.md", "```sh", "```"), "a block marked ``"),
+    # A LINK TO NOTHING, AND AN EXAMPLE NO PAGE NAMES.
+    (edited(_GUIDE, "docs/README.md", "page.md", "pages.md"), "docs/README.md links to `pages.md#top`"),
+    (_GUIDE + [("examples/two.npk", "mod:two;\n")], "no page of `docs/` names examples/two.npk"),
+    (edited(_GUIDE, "examples/README.md", "(one.npk)", "(one.txt)"), "examples/README.md does not list examples/one.npk"),
+    (edited(_GUIDE, "examples/README.md", "one |\n", "one |\n[It](gone.npk)\n"), "examples/README.md links to `gone.npk`"),
+    # THE LIST OF NAMES: a name with no line, a line with no name, one twice, and three that are
+    # not as the library declares them.
+    (edited(_GUIDE, "docs/functions.md", "- `int64:LAST = 9i64`\\\n  The last.\n", ""), "has no line for `LAST`"),
+    (edited(_GUIDE, "docs/functions.md", "  A day.\n", "  A day.\n- `gone = NIL()`\\\n  Gone.\n"), "lists `gone`, which src/lib.npk does not export"),
+    (edited(_GUIDE, "docs/functions.md", "  A day.\n", "  A day.\n- `Day = { int64:n; }`\\\n  Again.\n"), "lists `Day` 2 times"),
+    (edited(_GUIDE, "src/cal/cal.npk", "int64:by", "int32:by"), "src/cal/cal.npk declares `next = Day(Day:d, int32:by)`"),
+    (edited(_GUIDE, "src/cal/cal.npk", "hidden bool:odd", "sealed bool:odd"), "declares `Day = { int64:n; bool:odd; }`"),
+    (edited(_GUIDE, "src/cal/cal.npk", "9i64", "8i64"), "declares `int64:LAST = 8i64`"),
+    ([f for f in _GUIDE if f[0] != "docs/functions.md"], "docs/functions.md is not there"),
+    # THE TEST THAT USES EVERY NAME: one it says in a comment alone, and no such test.
+    (edited(_GUIDE, "tests/conformance/every_name.npk", "LAST", "9i64 /* LAST */"), "does not use `LAST`"),
+    ([f for f in _GUIDE if f[0] != "tests/conformance/every_name.npk"], "every_name.npk is not there"),
+)]
+# A PART OF A LAYOUT THE PAGE'S TABLE DOES NOT HAVE.
+_PARTS = edited(edited(_GUIDE, "src/lib.npk", ".LAST;\n", ".LAST;\npub use \"./cal/cal.npk\".FmtPart;\n"),
+                "src/cal/cal.npk", "mod:cal;\n", "mod:cal;\npub enum:FmtPart = { Year4;  Day2; };\n")
+_PARTS = edited(edited(_PARTS, "docs/functions.md", "- `next", "- `FmtPart`\\\n  A part.\n- `next"),
+                "tests/conformance/every_name.npk", "pass relay", "FmtPart:p = FmtPart.Year4; pass relay")
+PLANTED += [(checks_mod.check_guide, _PARTS + [("docs/formats.md", "`Year4`, Day2\n")],
+             _PARTS + [("docs/formats.md", "`Year4`, `Day2`\n")],
+             "docs/formats.md does not show `FmtPart.Day2`"),
+            # A CLOCK READ IN AN EXAMPLE, AND RUN ONCE (V-11).
+            (checks_mod.check_host_isolation,
+             _hosted() + [("examples/live/now.npk", "// expect-exit: 0\nmod:now;\nfunc:f = NIL() { raw host_now(); };\n")],
+             _hosted() + [("examples/live/now.npk", "// expect-exit: 0\n// stress: 40\nmod:now;\nfunc:f = NIL() { raw host_now(); };\n")],
+             "examples/live/now.npk calls `host_now`")]
+
+
 # S-22'S ONE EXEMPTION, RE-DERIVED (TM-204, TM-137) -- which no `PLANTED` row
 # can express, because the exemption applies to this repository's tree and to
 # no scratch tree unless it is handed one. Each plant falsifies one part of the
@@ -2807,10 +2870,10 @@ def part_d(rep, root, man, base, npkc, npkrt):
             % rec.failures[0])
 
     # 6. `check_expect_headers`, WHICH WAS `TESTING.md` §2's ONE UNPLANTED ROW.
-    #    Three faults, one per branch, each with the control beside it: a file
+    #    Four faults, each with the control beside it: a file
     #    under `tests/` with no marker (the state the three `missing_failsafe`
-    #    cases were in for two days, TM-115); a `.npk` in neither `src/` nor
-    #    `tests/`, which no check owns; and an exemption naming a file that is
+    #    cases were in for two days, TM-115), and one under `examples/`, held
+    #    alike; a `.npk` outside all three, which no check owns; and an exemption naming a file that is
     #    gone, which is V-1c's both-directions diff and could not be driven at
     #    all until the list became a parameter.
     hdr = _mini_tree(os.path.join(base, "headers"), [])
@@ -2822,6 +2885,9 @@ def part_d(rep, root, man, base, npkc, npkrt):
              ("tests/unit/unmarked.npk", TRIVIAL % {"mod": "unmarked",
                                                     "code": "0"}),
              "header: tests/unit/unmarked.npk"),
+            ("an examples/ file with no marker",
+             ("examples/unmarked.npk", TRIVIAL % {"mod": "unmarked", "code": "0"}),
+             "header: examples/unmarked.npk"),
             ("a .npk owned by no bucket",
              ("elsewhere/stray.npk", TRIVIAL % {"mod": "stray", "code": "0"}),
              "unowned .npk: elsewhere/stray.npk")):
@@ -3235,6 +3301,145 @@ def part_f(root, man, base):
     return problems
 
 
+class _Double:
+    """A `build.Build` whose toolchain is a script: `programs` are the two legs' (source, and one
+    for both where there is one), and `says` is what its compiler answers a file that must not
+    compile. For a stage's own rules, which no compiler has to be right for."""
+
+    def __init__(self, root, programs=(), says=""):
+        self.root, self.out_dir, self.says = root, os.path.join(root, "build"), says
+        self.legs = []
+        for i, text in enumerate(programs):
+            path = os.path.join(root, "leg%d" % i)
+            _write(path, "#!%s -I\n%s" % (sys.executable, text))
+            os.chmod(path, 0o755)
+            self.legs.append(path)
+
+    def build_program(self, src, stem, optimised, require_failsafe=True):
+        return self.legs[-1 if optimised else 0]
+
+    def emit_expecting_refusal(self, src, ll):
+        return 1, self.says
+
+
+def part_g(root, man, base, npkc, npkrt):
+    """What `TESTING.md` V-14c said nothing commissioned, each driven red beside a control (cycle
+    1.0, TM-323): the symbol scan, the two builds, the LLVM version, a test's environment, the
+    repeats of `stress:`, `expect-error-at`, a golden's two legs, an entry with no file and a sweep
+    with no count; and the page that has the arm table. Returns `(problems, how many)`."""
+    import repro as repro_mod
+    import run as run_mod
+    import toolchain as toolchain_mod
+    where = os.path.join(base, "part_g")
+    shutil.rmtree(where, ignore_errors=True)
+    os.makedirs(os.path.join(where, "build"))
+    found, ran = [], []
+
+    def hold(what, red, green, needle):
+        """`red` and `green` are lists of problems; `needle` is in the first and nothing in the second."""
+        ran.append(what)
+        if not any(needle in str(p) for p in red):
+            found.append("%s: nothing said %r.\nit said: %s" % (what, needle, red or "nothing"))
+        if green:
+            found.append("%s: the control beside it was red.\nit said: %s" % (what, green[0]))
+
+    def member(name, head):
+        _write(os.path.join(where, name), head + "mod:m;\n")
+        return stages_mod.read(where, name)
+
+    def raised(do):
+        try:
+            do()
+            return []
+        except (build_mod.BuildError, toolchain_mod.ToolchainError) as err:
+            return ["%s: %s" % (getattr(err, "step", "toolchain"), getattr(err, "detail", err))]
+
+    # B-2, THROUGH `build_program`: an emission that calls what the runtime does not define. The
+    # linker would refuse it too, and the step is what says which of the two did.
+    bld = build_mod.Build(where, man, npkc, npkrt, os.path.join(where, "build"))
+    head = 'target datalayout = "%s"\ntarget triple = "%s"\n' % (
+        man["toolchain"]["datalayout"], man["toolchain"]["triple"])
+    tail = "\ndefine i32 @npk_failsafe(i32 %e) { ret i32 9 }\n"
+    texts = iter([
+        head + "declare i32 @getpid()\ndefine i32 @main() {\n  %p = call i32 @getpid()\n  ret i32 %p\n}" + tail,
+        head + "define i32 @main() {\n  ret i32 0\n}" + tail,
+        # and B-4's: two builds a line apart, and two alike.
+        "a\nb\n", "a\nc\n", "a\nb\n", "a\nb\n"])
+    bld.emit = lambda src, ll, cwd=None: _write(ll, next(texts))
+    bld.link = lambda objs, exe: None
+    red = raised(lambda: bld.build_program("a.npk", "a", False))
+    hold("the symbol scan", red, raised(lambda: bld.build_program("a.npk", "a", False)),
+         "undefined-symbol scan: a.o needs 1 symbol(s) the runtime does not define: getpid")
+    red = repro_mod.check(bld, ["a.npk"], say=lambda s: None)
+    hold("the two builds compared", red, repro_mod.check(bld, ["a.npk"], say=lambda s: None),
+         "first difference at byte 2")
+
+    # D-204: another patch release, and every tool named.
+    other = {"toolchain": dict(man["toolchain"], llvm="20.1.999")}
+    red = raised(lambda: toolchain_mod.check(other))
+    hold("the exact LLVM version", red if all(t in str(red) for t in toolchain_mod.TOOLS) else [],
+         raised(lambda: toolchain_mod.check(man)), "20.1.999")
+
+    # V-1e: a program exits 0 when it has what its header gives it and nothing of ours.
+    see = _Double(where, ["import os, sys\nsys.exit('TZ' not in os.environ or 'OURS' in os.environ)\n"])
+    red = stages_mod.program(see, "e0.npk", member("e0.npk", "// expect-exit: 0\n"))
+    os.environ["OURS"] = "1"
+    try:
+        green = stages_mod.program(see, "e1.npk", member("e1.npk", "// expect-exit: 0\n// env: TZ=UTC\n"))
+    finally:
+        del os.environ["OURS"]
+    hold("a test's environment", red, green, "exited 1; the header expects 0")
+
+    # V-11: a fault at the third run of five, and as many runs as the header says on each leg.
+    count = os.path.join(where, "count")
+    third = _Double(where, ["import sys\nwith open(%r, 'a') as f: f.write('x')\n"
+                            "with open(%r) as f: sys.exit(len(f.read()) == 3)\n" % (count, count)])
+    five = member("s.npk", "// expect-exit: 0\n// stress: 5\n")
+    red = stages_mod.program(third, "s.npk", five)
+    _write(count, "xxx")
+    green = stages_mod.program(third, "s.npk", five)
+    with open(count) as fh:
+        runs = len(fh.read()) - 3
+    hold("the repeats of `stress:`", red, green or ([] if runs == 10 else ["it ran %d times" % runs]),
+         "-O0 run 3/5 exited 1")
+
+    # THE PLACE OF A REFUSAL, and not its code alone.
+    says = _Double(where, says="NITPICK-TYPE-007 r.npk:4:5: this must be a `bool`\n")
+    at = "// expect-error: NITPICK-TYPE-007\n// expect-error-at: %s\n"
+    hold("`expect-error-at`", stages_mod.refusal(says, "r.npk", member("r.npk", at % "4:6")),
+         stages_mod.refusal(says, "r.npk", member("r.npk", at % "4:5")), "expected a diagnostic at 4:6; got 4:5")
+
+    # B-3 FOR A GOLDEN: the first leg writes the committed bytes and the second does not.
+    _write(os.path.join(where, "g.txt"), "one\n")
+    golden = member("g.npk", "// expect-exit: 0\n// expect-golden: g\n")
+    red = stages_mod.golden(_Double(where, ["print('one')\n", "print('two')\n"]), "g.npk", golden)
+    hold("a golden's two legs", red, stages_mod.golden(_Double(where, ["print('one')\n"]), "g.npk", golden),
+         "the two optimisation legs wrote DIFFERENT bytes")
+
+    # A SWEEP THAT DECLARES NO DOMAIN, whatever it prints.
+    swept = _Double(where, ["print('swept 3')\n"])
+    hold("a sweep with no count", stages_mod.sweep(swept, "w.npk", member("w.npk", "// expect-exit: 0\n")),
+         stages_mod.sweep(swept, "w.npk", member("w.npk", "// expect-exit: 0\n// sweep-count: 3\n")),
+         "declares no `// sweep-count:`")
+
+    # AN ENTRY THAT SELECTS NOTHING (B-8).
+    entry = {"name": "none", "stage": "program", "path": "tests/none"}
+    os.makedirs(os.path.join(where, "tests", "none"))
+    rec, after = _Recorder(), _Recorder()
+    run_mod.run_entry(rec, where, swept, entry, None, False)
+    _write(os.path.join(where, "tests", "none", "one.npk"), "// expect-exit: 0\nmod:one;\n")
+    run_mod.run_entry(after, where, swept, entry, None, False)
+    hold("an entry with no file", rec.failures, after.failures, "`tests/none/*.npk` matched 0 files")
+
+    # THE PAGE THAT HAS WHAT EACH IMPORT ASKS FOR (TM-321): one arm more in the library than on it.
+    bills = {"src/cal/cal.npk": set(arms_mod.FLOOR) | {"cal.ETimeValue"}}
+    _write(os.path.join(where, arms_mod.ARMS_PAGE), "# A page\n\n%s\n" % arms_mod.published(bills))
+    more = {"src/cal/cal.npk": bills["src/cal/cal.npk"] | {"IntOverflow"}}
+    hold("the arm table on its page", arms_mod._page_problems(where, more),
+         arms_mod._page_problems(where, bills), "| `src/cal/cal.npk` | `ETimeValue` | `IntOverflow` | 8 |")
+    return found, len(ran)
+
+
 def run(rep, root, steps):
     """The whole self-check. Returns True when the harness has proven it fails."""
     base = os.path.join(root, ".internal", "scratch", "selfcheck")
@@ -3338,6 +3543,18 @@ def run(rep, root, steps):
                 % ("what a header and a manifest may say",
                    "%d header(s) and %d manifest(s) refused by name, and the good one of each read"
                    % (len(HEADERS), len(MANIFESTS))))
+
+    problems, n = part_g(root, man, base, npkc, npkrt)
+    if problems:
+        ok = False
+        rep.fail("self-check: the stages' own rules", "%d of them did not behave" % len(problems))
+        for p in problems:
+            rep.note("")
+            for line in p.splitlines():
+                rep.note(line)
+    else:
+        rep.say("  ok    %-46s %s" % ("the stages' own rules",
+                                      "%d driven RED, and silent on the control beside each" % n))
 
     problems = part_e(rep, root, man, base, npkc, npkrt)
     if problems:

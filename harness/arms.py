@@ -331,6 +331,46 @@ def public_modules(tree):
     return out
 
 
+# The module that holds nothing, and so has no row in the table a consumer reads.
+NOTHING_IN_IT = ("src/core/core.npk",)
+ARMS_PAGE = "docs/failsafe.md"
+
+
+def published(bills):
+    """S-6's table as `docs/failsafe.md` has it, from `{module: arms}`: what each import asks a
+    program's `failsafe` to name. The library's own identities first, in the order `SAFETY.md`
+    S-1 gives the three, and then the language's.
+
+    WHAT EVERY PROGRAM NAMES IS IN ONE ROW OF ITS OWN and not in each, so that a reader sees
+    what an import adds."""
+    own = ("ETimeValue", "ETimeParse", "ETimeZone")
+    lines = ["| You import | This library's | The language's, beside the six | In all |",
+             "|---|---|---|---|",
+             "| nothing | | | %d: %s |" % (len(FLOOR), ", ".join("`%s`" % a for a in sorted(FLOOR)))]
+    for rel in sorted(bills, key=lambda r: (r != "src/lib.npk", len(bills[r]), r)):
+        if rel in NOTHING_IN_IT:
+            continue
+        names = {a.split(".")[-1] for a in bills[rel]}
+        mine = [a for a in own if a in names]
+        rest = sorted(names - set(mine) - set(FLOOR))
+        lines.append("| `%s` | %s | %s | %d |" % (rel, ", ".join("`%s`" % a for a in mine),
+                                                   ", ".join("`%s`" % a for a in rest), len(names)))
+    return "\n".join(lines)
+
+
+def _page_problems(tree, bills):
+    """The table on the page against the one the compiler's own lists make (TM-321). No page, no
+    table to hold: a scratch tree has none."""
+    path = os.path.join(tree, ARMS_PAGE)
+    if not os.path.isfile(path):
+        return []
+    table = published(bills)
+    if table + "\n" in lexical.read(path):
+        return []
+    return ["%s does not have the table of what each import asks a `failsafe` to name as it is "
+            "now. It is:\n%s" % (ARMS_PAGE, table)]
+
+
 def check_failsafe_arms(tree, bld=None, scratch_dir=None, **_):
     """S-6: the per-import arm table, generated and diffed against the compiler.
 
@@ -352,7 +392,7 @@ def check_failsafe_arms(tree, bld=None, scratch_dir=None, **_):
                       ["check_failsafe_arms needs `npkc` and did not get it. "
                        "A check that could not run is a failure, not a skip."])
     scratch_dir = scratch_dir or os.path.join(tree, "build", "arms")
-    problems, rows = [], []
+    problems, rows, bills = [], [], {}
     for rel in modules:
         try:
             probs, computed, measured, meta = diff_bill(
@@ -361,9 +401,12 @@ def check_failsafe_arms(tree, bld=None, scratch_dir=None, **_):
             problems.append("%s: %s" % (rel, err.detail))
             continue
         problems.extend(probs)
+        bills[rel] = measured
         rows.append("%s owes %d arm(s) over %d module(s): %s"
                     % (rel, len(measured), meta["modules"],
                        ", ".join(sorted(measured))))
+    if len(bills) == len(modules):
+        problems.extend(_page_problems(tree, bills))
     headline = ("%d public module(s) in src/, %d row(s) generated and diffed "
                 "against NITPICK-REACH-003" % (len(modules), len(rows)))
     return Result("check_failsafe_arms", headline, problems, rows)

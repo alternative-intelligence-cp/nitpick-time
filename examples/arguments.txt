@@ -1,0 +1,3 @@
+2026-09-03: Thursday, day 246
+2024-02-29: Thursday, day 60
+2026-02-29: expected a real value at byte 8

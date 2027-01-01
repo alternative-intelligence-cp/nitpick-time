@@ -45,8 +45,10 @@ programs were written with the library from outside, 29 awkward things noted, an
 a date wrong put right, ten names (TM-306 … TM-313), 201 units. The two programs belong in `nitpick-posix`.
 And cycle 0.8, hardening, on `team/time-0.8.0`: 0.8.0 to 0.8.4 DONE (2027-01-01), the parsers'
 fuzzer, `harness/bench.py` and its baseline, [`meta/OBLIGATIONS.md`](meta/OBLIGATIONS.md), and every rule of the
-specification read against the code (TM-314 … TM-318), 203 units. What is left before 1.0 is
-the closes and the last gate.
+specification read against the code (TM-314 … TM-318), 203 units. And cycle 1.0, the release, on
+`team/time-1.0.0`: 1.0.0 to 1.0.4 DONE (2027-01-01), the guide in `docs/`, twenty-two examples
+that the suite runs, every public name listed and used, and a day that begins once (TM-319 …
+TM-324), 226 units. What is left before 1.0 is the closes and the last gate.
 Since 2027-01-01 the cycle's steps are all made on one branch, `team/time-0.4.0`,
 and reviewed at its end; what waits for that review is `meta/roadmap/0.4/README.md`'s
 "For the last gate".)*.
@@ -932,8 +934,8 @@ here; "eight faults" was printed on every run for three cycles and only the
 cycle Gate had it right — C3.)*
 Before it, three of the harness's checks had been commissioned by hand and that
 was three checks, not a runner. Then: the `parse`, `check`, `golden` and `sweep`
-stages; `--quick`; and nine live tree checks — **twenty-three today**
-<!-- [[sweep: family_live=23]] -->: plus
+stages; `--quick`; and nine live tree checks — **twenty-four today**
+<!-- [[sweep: family_live=24]] -->: plus
 `check_exemptions_live` (0.0.5, TM-137), `check_denominators` and
 `run_defect_corpus` (0.0.6, TM-141/TM-142), `check_expect_headers`, which
 existed all along and **was never in the count** — the row `TESTING.md` V-14c's
@@ -943,7 +945,8 @@ not closing — `check_literal_divisors` (0.1.1, TM-163), and
 TM-227, TM-228, TM-230), and `check_call_edges` and `check_wide_types`, which
 read the library's emission (0.3.1, TM-250, TM-251), and
 `check_no_format_string` (0.4.0, TM-271), and
-`check_emitters_allocate_nothing`, which reads the emission too (0.4.1, TM-280). *(It was FOURTEEN
+`check_emitters_allocate_nothing`, which reads the emission too (0.4.1, TM-280), and the zone
+tables' two (0.5, TM-292), and `check_guide` (1.0, TM-319). *(It was FOURTEEN
 from cycle 0.1.0 to 0.1.0b — `check_civil_literal` joined — while this sentence
 said thirteen; it was thirteen again after 0.1.0c retired that check (TM-158);
 it was fourteen from 0.1.1 to 0.2.3a, seventeen from 0.2.3a to 0.3.1, and
@@ -1241,10 +1244,9 @@ tests/     probe, conformance, unit, golden, rejection, fixtures, and since
 harness/   the Python build and test runner, until npkg can
 tools/     generators — the civil cross-oracle's corpus since cycle 0.1.4, the
            tzdb tables since 0.5; everything they emit is committed
-examples/  runnable demonstrations: cycle 1.0.3's -- nothing yet, and no
-           harness stage (it said "built and run by the harness" until cycle
-           0.3.3, the documents audit's TA-7)
-docs/      user-facing documentation, written at cycle 1.0
+examples/  the programs the guide shows, each built and run by the suite (TM-319)
+docs/      the guide, since cycle 1.0. A page's code and output stand in examples/,
+           and `check_guide` holds the two together: change the program, never the page
 meta/      specs, decisions, open questions, the roadmap, research
 .internal/ gitignored scratch — never commit anything from here
 ```

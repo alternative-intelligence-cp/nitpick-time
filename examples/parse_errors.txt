@@ -1,0 +1,5 @@
+2026-09-03T14:05:07Z: read
+2026-09-03: expected the T before the time at byte 10
+2026-09-31T14:05:07Z: expected a real value at byte 8
+2026-09-03T14:05:07: expected a sign or a zone at byte 19
+2026/09/03T14:05:07Z: expected a separator at byte 4

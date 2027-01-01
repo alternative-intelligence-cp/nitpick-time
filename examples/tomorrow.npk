@@ -1,0 +1,65 @@
+// expect-exit: 0
+// expect-golden: tomorrow
+//
+// The same time tomorrow, and 24 hours from now. They differ on the two days a year the clocks change.
+mod:tomorrow;
+
+use "../src/lib.npk".*;
+
+func:show = NIL(ZonedDateTime:z, Bytes->:page) {
+    relay to_rfc3339_offset(z.timestamp, z.offset_secs => int64, page);
+    drop bytes_extend_str(page, "\n");
+    pass NIL;
+};
+
+func:lines = NIL(Bytes->:page) {
+    ZoneId:london = relay zone_by_name("Europe/London");
+    CivilDateTime:noon = CivilDateTime{ date: relay civil_date(2026i64, 3i64, 28i64),
+                                        time: relay civil_time(12i64, 0i64, 0i64, 0i64) };
+    ZonedDateTime:here = relay zoned_compatible(noon, london);
+    relay show(here, page);
+
+    // A day is what the clocks say: noon again, 23 hours later.
+    ZoneFault:why = ZoneFault.Unknown;
+    Period:a_day = raw period_days(1i32);
+    relay show(relay zoned_add(here, a_day, ZoneChoice.Compatible, @why), page);
+
+    // 24 hours are 24 hours, and the clocks show one o'clock.
+    Period:hours = raw period_from_duration(raw duration_hours(24i64));
+    relay show(relay zoned_add(here, hours, ZoneChoice.Compatible, @why), page);
+    pass NIL;
+};
+
+// Writes the lines, then prints them in one go.
+func:main = int32(cstring[]:_~argv) {
+    Bytes:page = raw bytes_init(256i64);
+    int32:code = 0i32;
+    if (lines(@page).is_error) { code = 1i32; }
+    string:s = raw bytes_take(@page);
+    if (sys(1i64, 1i64, s.ptr, s.len).is_error) { code = 1i32; }
+    exit code;
+};
+
+// Every program names what it stops with. These fifteen are what importing this library asks for:
+// `docs/failsafe.md`.
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)        { exit 80i32; },
+        (ETimeParse)        { exit 81i32; },
+        (ETimeZone)         { exit 82i32; },
+        (HeapBadRequest)    { exit 91i32; },
+        (HeapOom)           { exit 92i32; },
+        (IntOverflow)       { exit 93i32; },
+        (OutOfBounds)       { exit 94i32; },
+        (Unreachable)       { exit 95i32; },
+        (WildLeak)          { exit 96i32; },
+        (DivByZero)         { exit 97i32; },
+        (DivOverflow)       { exit 98i32; },
+        (StackExhausted)    { exit 106i32; },
+        (MachineFault)      { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (LimitViolated)     { exit 109i32; },
+        (*)                 { exit 99i32; }
+    }
+    exit 99i32;
+};

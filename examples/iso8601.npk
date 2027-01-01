@@ -1,0 +1,71 @@
+// expect-exit: 0
+// expect-golden: iso8601
+//
+// ISO 8601's dates and times, each written and then read back: a date, a time, the two together, a
+// date by its week and a date by its day of the year.
+mod:iso8601;
+
+use "../src/lib.npk".*;
+
+func:lines = NIL(Bytes->:page) {
+    CivilDate:cd = relay civil_date(2026i64, 9i64, 3i64);
+    CivilTime:ct = relay civil_time(14i64, 5i64, 7i64, 0i64);
+
+    relay to_iso_date(cd, page);
+    drop bytes_extend_str(page, "\n");
+    drop to_iso_time(ct, page);
+    drop bytes_extend_str(page, "\n");
+    relay to_iso_datetime(CivilDateTime{ date: cd, time: ct }, page);
+    drop bytes_extend_str(page, "\n");
+    relay to_iso_week_date(cd, page);
+    drop bytes_extend_str(page, "\n");
+    relay to_iso_ordinal_date(cd, page);
+    drop bytes_extend_str(page, "\n");
+
+    // Each reads back as the date it was written from.
+    ParseError:why = ParseError{ at: 0i64, expected: ParseExpect.Digit };
+    Parsed:by_week = relay parse_iso_week_date(string_bytes("2026-W36-4"), @why);
+    Parsed:by_day = relay parse_iso_ordinal_date(string_bytes("2026-246"), @why);
+    if ((relay by_week.civil.date.eq(cd)) && (relay by_day.civil.date.eq(cd))) {
+        drop bytes_extend_str(page, "all one day\n");
+    }
+
+    // A year below 0 has no four digits. The expanded form has a sign.
+    relay to_iso_date_expanded(relay civil_date(-43i64, 3i64, 15i64), page);
+    drop bytes_extend_str(page, "\n");
+    pass NIL;
+};
+
+// Writes the lines, then prints them in one go.
+func:main = int32(cstring[]:_~argv) {
+    Bytes:page = raw bytes_init(256i64);
+    int32:code = 0i32;
+    if (lines(@page).is_error) { code = 1i32; }
+    string:s = raw bytes_take(@page);
+    if (sys(1i64, 1i64, s.ptr, s.len).is_error) { code = 1i32; }
+    exit code;
+};
+
+// Every program names what it stops with. These fifteen are what importing this library asks for:
+// `docs/failsafe.md`.
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)        { exit 80i32; },
+        (ETimeParse)        { exit 81i32; },
+        (ETimeZone)         { exit 82i32; },
+        (HeapBadRequest)    { exit 91i32; },
+        (HeapOom)           { exit 92i32; },
+        (IntOverflow)       { exit 93i32; },
+        (OutOfBounds)       { exit 94i32; },
+        (Unreachable)       { exit 95i32; },
+        (WildLeak)          { exit 96i32; },
+        (DivByZero)         { exit 97i32; },
+        (DivOverflow)       { exit 98i32; },
+        (StackExhausted)    { exit 106i32; },
+        (MachineFault)      { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (LimitViolated)     { exit 109i32; },
+        (*)                 { exit 99i32; }
+    }
+    exit 99i32;
+};

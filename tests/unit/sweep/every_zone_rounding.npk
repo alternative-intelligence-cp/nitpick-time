@@ -11,6 +11,10 @@
 // last of them not after the reading, for the unit it is in, is what cutting gives; the first
 // after it, of any, is what going on gives; and the nearer of the two is what rounding gives.
 //
+// A DAY IS ASKED OTHERWISE (TM-324): it began at the first moment of all those when the clocks
+// read its midnight or went past it, and the next one at the first for the next date, if that is
+// still to come.
+//
 // Of each zone once, each change, eleven moments from a day before it to a day after, each to a
 // minute, an hour and a day.
 //
@@ -56,19 +60,25 @@ func:held = int32(ZoneId:z, int64:t, int64:nanos, int64:row, int64:first, int64:
                   TimeUnit:by, int64:per) never fails {
     int64:wall = raw reading(t, row, first, stop);
     int64:own = raw floor_to(wall, per);
+    int64:began = 9000000000000i64;
+    int64:next = 9000000000000i64;
     int64:back = -9000000000000i64;
     int64:ahead = 9000000000000i64;
     for (int64:q in (row - 4i64)...(row + 5i64)) {
         if (q >= first && q < stop) {
             int64:off = raw offset_of(q);
-            int64[4]:tries = [ORACLE_AT[q], own - off,
+            int64[5]:tries = [ORACLE_AT[q], own + per - off, own - off,
                               (raw floor_to(t + off, per)) + per - off,
                               (raw floor_to(ORACLE_AT[q] + off + per - 1i64, per)) - off];
-            for (int64:i in 0i64...4i64) {
+            for (int64:i in 0i64...5i64) {
                 int64:x = tries[i];
                 int64:now = raw reading(x, row, first, stop);
                 int64:just = raw reading(x - 1i64, row, first, stop);
                 bool:jumped = now > just + 1i64;
+                if (x < began && (now == own || (jumped && just < own && now > own))) { began = x; }
+                if (x < next && (now == own + per || (jumped && just < own + per && now > own + per))) {
+                    next = x;
+                }
                 if (x <= t && x > back) {
                     if (now == own || (jumped && just < own && now > own)) { back = x; }
                 }
@@ -78,6 +88,11 @@ func:held = int32(ZoneId:z, int64:t, int64:nanos, int64:row, int64:first, int64:
                 }
             }
         }
+    }
+    if (per == 86400i64) {
+        if (began > t) { pass 12i32; }
+        back = began;
+        if (next > t) { ahead = next; }
     }
     if (back == -9000000000000i64 || ahead == 9000000000000i64) { pass 12i32; }
     int64:into = ((t - back) * 1000000000i64) + nanos;

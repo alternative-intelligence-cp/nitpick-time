@@ -1,0 +1,10 @@
+2026-03-08T02:30:00
+  Strict      refused: it does not happen
+  Earlier     2026-03-08T01:30:00-05:00
+  Later       2026-03-08T03:30:00-04:00
+  Compatible  2026-03-08T03:30:00-04:00
+2026-11-01T01:30:00
+  Strict      refused: it happens twice
+  Earlier     2026-11-01T01:30:00-04:00
+  Later       2026-11-01T01:30:00-05:00
+  Compatible  2026-11-01T01:30:00-04:00

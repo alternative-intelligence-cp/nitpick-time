@@ -57,7 +57,7 @@ a run without `-B` writes the runner's own bytecode, as Python does.
 
 `selfcheck.py` plants a fault, runs **this runner** against a scratch tree under
 `.internal/scratch/selfcheck/` with `--root`, and requires a **red** run that
-names it. Five parts *(this said "Three parts" and listed three until cycle
+names it. Seven parts *(five until cycle 0.8.4; this said "Three parts" and listed three until cycle
 0.1.5, when the fifth joined; the fourth, the verdict mechanisms, had been
 running unlisted since cycle 0.0.6)*:
 
@@ -70,8 +70,9 @@ running unlisted since cycle 0.0.6)*:
   a code named once for two sites and three times for two (TM-210). Case 6,
   a generated table with one line edited by hand, was pending until cycle 0.5 wrote the
   generator, and is planted since (TM-292).
-- **One hundred and ninety-two planted violations across the tree checks since
-  cycle 0.6** (one hundred and eighty-two from cycle 0.5, one hundred and forty-one from cycle 0.4.2, one hundred and thirty-five from cycle 0.4.1, one hundred and twenty-eight from cycle 0.4.0, one hundred and nineteen from cycle 0.3.3, one hundred and
+- **Two hundred and twenty-nine planted violations across the tree checks since
+  cycle 1.0** (two hundred and eight from cycle 0.8, one hundred and ninety-two from
+  cycle 0.6) (one hundred and eighty-two from cycle 0.5, one hundred and forty-one from cycle 0.4.2, one hundred and thirty-five from cycle 0.4.1, one hundred and twenty-eight from cycle 0.4.0, one hundred and nineteen from cycle 0.3.3, one hundred and
   sixteen from cycle 0.3.2, one hundred and
   twelve from cycle 0.3.1, one hundred and six after its first step,
   ninety-five from
@@ -151,6 +152,10 @@ running unlisted since cycle 0.0.6)*:
   the lexer on one of those forms is a red run; one that moves it on a form
   the program does not hold is not, so the adoption re-reads the compiler's
   lexer anyway.
+- **What a header and a manifest may say** — since cycle 0.8.4, part F: eleven headers and
+  seven manifests that are refused by name (TM-317).
+- **The runner's own rules** — since cycle 1.0, part G: nine that no run had seen fail, each
+  driven red beside a control, and the table of `docs/failsafe.md` with a line changed (TM-323).
 
 **Every case carries a CONTROL in the same run.** Without one, a red proves only
 that *something* went wrong — the tree, the manifest, the toolchain — and a
@@ -240,8 +245,8 @@ against the summary line rather than left to review.
   at the call, which `probe10d` asserts, and `bytes_view`'s answer is
   read-only — cycle 0.4.0a, TM-263 … TM-265 — so a green run says that much;
   a gate of this harness's own still says nothing of it.)*
-- **Not that the tree checks have anything to check.** Twenty-three
-  <!-- [[sweep: family_live=23]] --> are live and several report `0` over a
+- **Not that the tree checks have anything to check.** Twenty-four
+  <!-- [[sweep: family_live=24]] --> are live and several report `0` over a
   small denominator, which is the right answer and is why the denominator is
   always printed (V-1b). None <!-- [[sweep: family_pending=0]] --> prints as
   `PEND` since cycle 0.5; one that did would name the cycle that turns it on. *(Fourteen were live from cycle
@@ -708,6 +713,12 @@ suite at **164** (**73 probe**, **63 unit**, **20 sweep**, **7 golden**, and the
 164`. A full invocation about 530 s. **Beside it stands `bench.py`**, which is run by hand and is no part of a run: it times
 seven pieces of the library's work and holds them to the newest file of `meta/bench/` (`TESTING.md` V-12).
 
+**At cycle 1.0, the same pin, 226 units**: the eighteen examples a `golden` holds and the four under
+`examples/live/`, the conformance member `every_name`, with `check_guide`, the
+twenty-fourth tree check (TM-319 … TM-322). The library's IR is **2 596 012 B**. Parse over 255 files,
+`192 + 61 + 2`. Library + repro + suite at **187** (**73 probe**, **63 unit**, **20 sweep**, **7 golden**, **2 conformance**, **18 examples** and **4 live**). `226 = 39 + 187`. A full
+invocation about 660 s.
+
 The floor under all of it is still TM-117's: every root re-emits the prelude,
 so a `npkc` invocation on anything that compiles costs a fixed amount and the
-run makes about 430 of them (it said 200 until cycle 0.8). One that does *not* compile costs ~0.03 s.
+run made about 430 of them at cycle 0.8. One that does *not* compile costs ~0.03 s.

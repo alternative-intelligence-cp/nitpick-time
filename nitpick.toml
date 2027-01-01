@@ -142,7 +142,8 @@ path  = "tests/probe"
 #   `parse`   HAS NO ENTRY BY DESIGN, not by omission (TM-123). It is a
 #             WHOLE-TREE stage: `BUILD.md` §3's Directory column for it reads
 #             "every `.npk` in the tree", and that is where its value is — of
-#             the 232 files here [[sweep: npk_total=232]] (226 until cycle 0.8
+#             the 255 files here [[sweep: npk_total=255]] (232 until cycle 1.0 added twenty-two
+#             examples and a conformance member; 226 until cycle 0.8
 #             added a unit, a sweep and four modules under `tests/fixtures/`; 221 until cycle 0.7.4
 #             added three units, a sweep and a golden; 210 until cycle 0.7
 #             added three units, five sweeps and three probes; 201 until cycle 0.6
@@ -158,7 +159,7 @@ path  = "tests/probe"
 #             0.4.0a's two probes, 159 until cycle
 #             0.3.3's double and its three tests, 152, 151 and 150
 #             until cycle 0.3.2's three steps, 149 until 0.3.0, 147 until 0.2.4b), 44 are put in front of the compiler
-#             by nothing else (cycle 0.8: 232 - 12 - 164 - 3 - 1 - 1 - 4 - 1 - 2 = 44; cycle 0.7.4: 226 - 12 - 162 - 3 - 1 - 1 - 4 - 1 = 42; cycle 0.7: 221 - 12 - 157 - 3 - 1 - 1 - 4 - 1 = 42; cycle 0.6: 210 - 12 - 146 - 3 - 1 - 1 - 4 - 1 = 42; cycle 0.5: 201 - 10 - 138 - 3 - 1 - 1 - 4 - 2 = 42; cycle 0.4.4: 197 - 8 - 137 - 3 - 1 - 1 - 4 = 43; cycle 0.4.2: 189 - 8 - 133 - 3 - 1 - 1 = 43; cycle 0.4.1: 183 - 8 - 127 - 3 - 1 - 1 = 43; cycle 0.4.0: 179 - 8 - 123 - 3 - 1 - 1 = 43, one
+#             by nothing else (cycle 1.0: 255 - 12 - 187 - 3 - 1 - 1 - 4 - 1 - 2 = 44; cycle 0.8: 232 - 12 - 164 - 3 - 1 - 1 - 4 - 1 - 2 = 44; cycle 0.7.4: 226 - 12 - 162 - 3 - 1 - 1 - 4 - 1 = 42; cycle 0.7: 221 - 12 - 157 - 3 - 1 - 1 - 4 - 1 = 42; cycle 0.6: 210 - 12 - 146 - 3 - 1 - 1 - 4 - 1 = 42; cycle 0.5: 201 - 10 - 138 - 3 - 1 - 1 - 4 - 2 = 42; cycle 0.4.4: 197 - 8 - 137 - 3 - 1 - 1 - 4 = 43; cycle 0.4.2: 189 - 8 - 133 - 3 - 1 - 1 = 43; cycle 0.4.1: 183 - 8 - 127 - 3 - 1 - 1 = 43; cycle 0.4.0: 179 - 8 - 123 - 3 - 1 - 1 = 43, one
 #             fewer since the library build reaches `src/fmt/fmt.npk`; cycle 0.4.0b, step 6b, 2026-12-17, from step 7's parse
 #             stage by `harness/run.py`'s formula: 171 - 7 - 115 - 3 - 1 - 1 = 44; 40 until
 #             cycle 0.4.0b's steps 4 and 4b wrote four crossed defect rows; 41 until cycle 0.3.0, when the library build
@@ -328,3 +329,17 @@ path  = "tests/conformance"
 name  = "golden"
 stage = "golden"
 path  = "tests/golden"
+
+# THE EXAMPLES, since cycle 1.0 (TM-319) -- what the pages of `docs/` show, each
+# compiled, run on both legs and held to its text as a golden is, and the pages are
+# held to the files by `check_guide`. The four under `live/` read the machine's clock
+# or its zone, so they print something else each time and are held to their exit code.
+[[test]]
+name  = "examples"
+stage = "golden"
+path  = "examples"
+
+[[test]]
+name  = "live"
+stage = "program"
+path  = "examples/live"

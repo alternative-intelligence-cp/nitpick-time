@@ -69,8 +69,10 @@ answer on every machine.
 > refused, and the caller is told at which byte and what was expected there.
 > Since cycle 0.4.3 every full run writes and reads back each date of a generated
 > list by every format, and since cycle 0.4.4 reads the standards' own examples.
-> Zones are still a placeholder, replaced by the cycle
-> [`meta/roadmap/ROADMAP.md`](meta/roadmap/ROADMAP.md) names. The specification
+> Since cycle 0.5 the time-zone database is in the library's source, release 2026f,
+> and a program can ask for the release's name. Nothing looks a zone up yet, and no
+> program carries the tables: that is cycle 0.6, of
+> [`meta/roadmap/ROADMAP.md`](meta/roadmap/ROADMAP.md). The specification
 > set is in [`meta/specs/`](meta/specs/) and the plan in
 > [`meta/roadmap/`](meta/roadmap/), written the way the compiler's are — specs
 > first, then a cycle map, then execution-grade subcycles, then code — against
@@ -98,7 +100,7 @@ answer on every machine.
 > `2e1cb4a`, which three later moves had left behind; and until cycle 0.4.0,
 > that the layout type was next and formats a placeholder; and until cycle 0.4.1,
 > that nothing formatted with a layout; and until cycle 0.4.2, that nothing
-> read a date back.)*
+> read a date back; and until cycle 0.5, that zones were a placeholder.)*
 
 ---
 
@@ -193,8 +195,9 @@ and not the bill.)*
 
 The **calendar** row exists since cycle 0.1, **instants** and the `Duration`
 half of **spans** since cycle 0.2, **host** since cycle 0.3, **formatting**
-since cycle 0.4.1 and **parsing** since 0.4.2; `Period` and **zones** are
-later cycles of [`meta/roadmap/ROADMAP.md`](meta/roadmap/ROADMAP.md). *(It said "every other
+since cycle 0.4.1 and **parsing** since 0.4.2. The tables of **zones** exist since
+cycle 0.5, and their lookup is the next; `Period` is a
+later cycle of [`meta/roadmap/ROADMAP.md`](meta/roadmap/ROADMAP.md). *(It said "every other
 row is a later cycle" until cycle 0.3.3 — the documents audit's TA-2.)*
 
 | Layer | Contents |
@@ -223,7 +226,7 @@ tests/        # probe, conformance, unit, golden, rejection, fixtures, double
 examples/     # runnable demonstrations: cycle 1.0.3's -- nothing yet, and no harness stage
 harness/      # the Python build and test runner, until `npkg` can build a library
 tools/        # generators — the civil cross-oracle's corpus since cycle 0.1.4, the tzdb
-              # tables from cycle 0.5; everything they emit is committed
+              # tables since cycle 0.5; everything they emit is committed
 meta/specs/   # the design authority
 meta/roadmap/ # the plan, in numbered cycles
 docs/         # user-facing documentation, written at 1.0

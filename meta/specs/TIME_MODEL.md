@@ -371,7 +371,8 @@ end exactly, from both sides.)*
 years, which is what a caller asking about a 500-year span actually wanted.
 *(Cycle 0.2.3, TM-237: moved to cycle 0.7.3, beside `date_until`. A whole
 month between two readings is `Period` addition's clamped month step
-(`SPAN_MODEL.md` N-8, N-9, N-15), and `Period` is cycle 0.7.0's.)*
+(`SPAN_MODEL.md` N-8, N-9, N-15), and `Period` is cycle 0.7.0's. Written at cycle 0.7,
+TM-300.)*
 
 **Rule M-20 — internal arithmetic that could exceed `int64` nanoseconds
 computes in `int128` and narrows once**, with `=>!` at a point where the value
@@ -408,6 +409,12 @@ normative: a conversion not on it does not exist.
 | `CivilDate` | `int64` days | `date_to_days` | no |
 | `int64` days | `CivilDate` | `days_to_date` | `ETimeValue` outside range |
 | `Period` + `Instant`/`Timestamp` | — | **refused** (M-16) | — |
+| `CivilDate` + `Period` | `CivilDate` | `date_add` | `ETimeValue` where a step leaves the range, or the span has a time in it |
+| `CivilDateTime` + `Period` | `CivilDateTime` | `civil_add` | `ETimeValue` where a step leaves the range |
+| `ZonedDateTime` + `Period` | `ZonedDateTime` | `zoned_add` | `ETimeValue` as above; `ETimeZone` where the choice is `Strict` and the days lead to a reading that happened twice or never |
+| `CivilDate`, `CivilDate` | `Period` | `date_until`, `period_between` | no |
+
+*(Cycle 0.7, TM-299 and TM-300: the last four rows are new.)*
 
 *(Cycle 0.2.3, TM-234, TM-236 and TM-237: `timestamp_add`'s and
 `timestamp_since`'s rows are code, as they are written — `timestamp_add`'s

@@ -63,12 +63,16 @@ is 28, 29, 30 or 31 days. "One day" is 23, 24 or 25 hours in a zone with DST.
 
 **Rule N-5 — a `Period` is not normalised across unit boundaries.**
 `Period{ months: 13 }` is not silently rewritten to `Period{ years: 1,
-months: 1 }`, because the two behave identically only by coincidence of the
-current rules. `period_normalise()` exists and is explicit; nothing calls it
+months: 1 }`, because the two are not the same to add: from 2024-02-29 one is
+2025-03-29 and the other 2025-03-28 (N-8, N-9). `period_normalise()` exists and is explicit; nothing calls it
 implicitly.
 
 Within the sub-day part, `ns` **is** normalised: it is an exact nanosecond
 count and there is nothing to disagree with.
+
+*(Cycle 0.7, TM-299: the four fields are open, since every value of each is a span.
+`period_normalise` carries twelve months as a year and nothing else, and refuses where the years
+do not fit an `int32`.)*
 
 **Rule N-6 — the fields may be individually negative and mixed.**
 `Period{ months: 1, days: −1 }` is legal and means what it says: add a month,
@@ -78,7 +82,10 @@ month".
 
 **Rule N-7 — `Period` addition is defined only on calendar-bearing types**
 (M-16): `CivilDate`, `CivilDateTime`, `ZonedDateTime`. Never on `Timestamp`,
-never on `Instant`.
+never on `Instant`. The functions are `date_add`, `civil_add` and `zoned_add`
+(TM-299), and `date_add` refuses a span with a time in it. *(Cycle 0.7:
+`tests/probe/probe26_period_with_timestamp_refused.npk` and `probe26b` hold the
+two refusals.)*
 
 ---
 
@@ -87,7 +94,8 @@ never on `Instant`.
 **Rule N-8 (TM-021) — the order is years, then months, then days, then
 nanoseconds**,
 and each step is clamped before the next begins. Order matters and this one is
-fixed.
+fixed. Each step's answer is a date of the calendar: a span whose years leave it is
+refused, though its months would come back.
 
 **Rule N-9 — the year and month steps clamp the day.** Adding months to a date
 whose day does not exist in the target month yields the **last day of the
@@ -117,8 +125,8 @@ by an operation whose result depends on history).
 **Rule N-11 — the day step is exact and never clamps.** Days are added to the
 day number, so `2026-02-28 + 1 day` is `2026-03-01` with no special case.
 
-**Rule N-12 — subtraction is addition of the negated period**, and negation
-negates every field. It follows that N-9's clamping applies, and therefore that
+**Rule N-12 — subtraction is addition of the negated period**, and negation,
+`period_neg`, negates every field. It follows that N-9's clamping applies, and therefore that
 subtraction is **not** the inverse of addition:
 
 ```
@@ -145,14 +153,18 @@ caller wrote is which question they asked.
 
 **Rule N-14 — a wall-clock step that lands in a gap or an ambiguity is
 resolved by the mode the caller supplies**, from `TIME_MODEL.md` M-15's four.
-The period-addition entry points take the mode as a parameter; there is no
-default.
+`zoned_add` takes the mode as a parameter, a `ZoneChoice`; there is no
+default. A span with no years, months or days takes no such step, and never asks
+(TM-302).
 
 **Rule N-15 — `until` is the inverse question, and it is asked in a unit.**
-`date_until(a, b, Unit.Months)` yields whole months and a remainder, defined so
-that `a + result == b` exactly. The largest-unit-first decomposition
-(`period_between`) is built on it and is documented as *not* round-tripping
-through `period_normalise`, for N-10's reason.
+`date_until(a, b, DateUnit.Months)` yields whole months and a remainder in days, defined so
+that `a + result == b` exactly: as many months as can be added without passing `b`
+(TM-300). `timestamp_until` is the same of two readings in UTC, its remainder days and
+a time. The largest-unit-first decomposition
+(`period_between`) is not what `date_until` counts in months, carried into years, for
+N-10's reason: 2024-02-29 to 2025-03-29 is 13 months, and a year, a month and a day. It
+has at most eleven months.
 
 ---
 
@@ -160,21 +172,31 @@ through `period_normalise`, for N-10's reason.
 
 **Rule N-16.** `truncate_to(unit)` and `round_to(unit)` are defined for
 `Timestamp`, `CivilDateTime` and `ZonedDateTime`, over the units nanosecond,
-microsecond, millisecond, second, minute, hour and day.
+microsecond, millisecond, second, minute, hour and day, which are `TimeUnit`'s. Each
+name says first what it rounds: `timestamp_round_to`, `civil_round_to`,
+`zoned_round_to`, and so on. A `Timestamp` is rounded by its reading in UTC.
 
-**Rule N-17 — rounding is half-away-from-zero**, stated because it is a choice.
+**Rule N-17 — half way rounds to the later**, stated because it is a choice.
 Half-to-even is better for repeated statistical aggregation and worse for the
 thing people actually do with times, which is read them. The mode is a
-parameter (`RoundMode.HalfUp`, `HalfEven`, `Floor`, `Ceil`, `Trunc`) and
+parameter of `round_by` (`RoundMode.HalfUp`, `HalfEven`, `Floor`, `Ceil`, `Trunc`) and
 `HalfUp` is what the plain `round_to` uses.
+
+*(Cycle 0.7, TM-301: the rule said half away from zero. A reading has no sign, and one counted
+from 1970 would round the other way before it, so every count is from the start of the
+reading's own day, and `Trunc` is `Floor`.)*
 
 **Rule N-18 — truncating a `ZonedDateTime` to a day truncates the WALL day**,
 which may not be 24 hours from the previous one. Same distinction as N-13, same
-reason to say it.
+reason to say it. A day turns half way through the hours it has, and one whose
+clocks went past midnight starts when they did. TM-303 has the whole rule, which
+is the same for an hour and a minute.
 
 **Rule N-19 — units above `day` are refused for rounding.** "Round to the
 nearest month" has no defensible definition (are months equal? which month is
-the midpoint?), so the answer is a refusal rather than an arbitrary rule.
+the midpoint?), so the answer is a refusal rather than an arbitrary rule: it does not
+compile, because a month is a `DateUnit` and not a `TimeUnit` (TM-301,
+`tests/probe/probe26c_round_to_month_refused.npk`).
 
 ---
 
@@ -196,9 +218,15 @@ wrong**, so every site is enumerated and each carries a `prove` obligation
 | `timestamp_since(a, b)` | difference exceeds `Duration`'s ±292 y | computed in `int128` (M-20), checked against `Duration`'s range and narrowed once; past it, `ETimeValue`/`Overflow` (M-18) | **yes** |
 | `timestamp_to_utc` | `secs × 10⁹` for the nanosecond field | never computed — the seconds and nanos are kept apart, which is why `Timestamp` is a pair and not an `int64` of nanoseconds | no |
 | `civil_to_utc(c)` | `days × 86 400 + sod` | none — a day number from any `int32` year is at most 7.84 × 10¹¹ in magnitude (C-12), times 86 400 6.8 × 10¹⁶, and the second of the day at most 933 555 from three `uint8`s; `timestamp_of` checks the sum | no |
-| `period_add` year/month step | `year + years` leaves `int32` or the range | computed in `int64`, checked, narrowed with `=>!` | no |
-| `period_add` day step | day number leaves the range | checked against C-4's bounds | no |
-| `period_add` ns step | `ns` sum overflows `int64` | computed in `int128`, checked, narrowed | **yes** |
+| `date_add`, `civil_add`, `zoned_add`: the year and month steps | `year + years` leaves `int32` or the range | computed in `int64`, where the sum of any two `int32`s as months fits, and checked by `civil_date` before it narrows | no |
+| the same: the day step | day number leaves the range | checked against C-4's bounds, by `days_to_date` | no |
+| `civil_add`: the nanosecond step | the day's nanoseconds plus `p.ns` overflows `int64` | never computed — `p.ns` is divided into days and a remainder first, and the remainder is added (TM-299) | no |
+| `zoned_add`: the nanosecond step | as `timestamp_add`'s | `timestamp_add` is what does it | no |
+| `period_neg`, `period_normalise` | a part's opposite, or the years with a year carried, leaves its type | computed in `int64` and checked, `ETimeValue`/`Overflow`; the nanoseconds' least is asked first | no |
+| `date_until`, `timestamp_until`, `period_between` | a count leaves `int32` | none — no two dates are 7 304 484 days apart; the check is there and is never failed | no |
+| `civil_round_by` | the unit after the last of the day | none — at most twice a day's nanoseconds, 1.8 × 10¹⁴; a day past the calendar's last is `days_to_date`'s to refuse | no |
+| `zoned_round_by` | the nanoseconds to the whole unit on either side | none — a unit is at most a day and the clocks move by at most a day, so the seconds are under 4 days and the product under 3.5 × 10¹⁴ | no |
+| `period_parse_iso` | a number of the text, or the sum of three | a number past 99 999 999 999 999 is refused as it is read, and the sum is held to `int64`'s ends before it is multiplied; years, months, and weeks with days are each held to `int32` | no |
 | `date_to_days` | none — C-12 measured the intermediates | inspection | no |
 | ISO week computation | none — bounded by ±366 | inspection | no |
 | `bytes_put_int`'s loop measure | `0 − x` overflows `int64` at its minimum, the one input the function exists to get right | the measure is computed in `int128` and compared, never narrowed (TM-151) | **yes** |
@@ -279,7 +307,8 @@ no diagnostic, exit 0), and `=>` at a narrowing is **refused at compile time**,
 `NITPICK-TYPE-009`. Every site in §5's table that narrows — the `int128` ones
 above all, but the `int64`→`int32` year step equally — carries an explicit
 runtime range test against the destination's bounds **before** the `=>!`, on the
-same path, failing `ETimeValue`/`Overflow`. Nothing after the cast can tell that
+same path, failing `ETimeValue` — `Overflow`, or `YearRange` where the calendar's range is the
+narrower test. Nothing after the cast can tell that
 anything happened, which is why the test cannot live there.
 
 `VERIFICATION.md` P-5's `prove` documents the obligation; it does not discharge
@@ -311,3 +340,7 @@ site no row named, `bytes_put_int`'s loop measure.)*
 ## 6. Open items
 
 *(None. Every item this document raised is settled in `../DECISIONS.md`.)*
+
+*(Cycle 0.7, TM-299 to TM-305: §2 to §4 are code, and §5's `period_add` rows are renamed for the
+functions that exist. The nanosecond step's row was marked `int128` from the founding table and is
+not, since nothing there is wide any more.)*

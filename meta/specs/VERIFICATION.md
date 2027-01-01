@@ -236,7 +236,7 @@ a `prove` that the narrowing `=>!` cannot lose, **beside** the runtime range
 check S-15b makes mandatory — not instead of it:
 
 ```nitpick
-// period_add, the nanosecond step
+// a sum of two nanosecond counts, as `tests/probe/probe02_int128.npk` has it
 fixed int128:I64_MAX = 9223372036854775807i128;
 fixed int128:I64_MIN = (0i128 - 9223372036854775807i128) - 1i128;
 
@@ -284,7 +284,7 @@ checks, rather than a proof standing in for the check.
 
 *(Cycle 0.2.3a, TM-229: the sites are `SPAN_MODEL.md` §5's marked rows, and
 N-20 states no count. The `prove` and the range check are owed where a site
-NARROWS — `timestamp_since` and `period_add`'s nanosecond step;
+NARROWS — `timestamp_since` and, until cycle 0.7 wrote it with nothing wide (TM-299), the nanosecond step of a span's addition;
 `bytes_put_int`'s loop measure, the third marked row, computes in `int128` and
 compares, and narrows nothing.)* *(Cycle 0.2.3, TM-236: `timestamp_since`'s is
 written, a comment before its one narrowing, beside its two checks.)* *(Cycle
@@ -337,7 +337,7 @@ the gap is written down here.
 | after every `Timestamp` construction | `nanos < 1_000_000_000` (P-4) — **written as a comment at 0.2.1 (TM-220)** at `timestamp_of`: `prove((answer.nanos => int64) < NTIME_NANOS_PER_SEC)` — since cycle 0.2.4b `prove(nanos >= 0i64 && nanos < NTIME_NANOS_PER_SEC);` in the body, before the narrowing, where a `prove` can stand (TM-244). **Stood in for by `tests/unit/timestamp_construct.npk` since cycle 0.2.1**, with the seal's two probes, **by `tests/unit/civil_to_utc_edges.npk` since 0.2.2** for `civil_to_utc`'s (TM-225), and **by `tests/unit/timestamp_add_edges.npk` since 0.2.3** for `timestamp_add`'s (TM-235) |
 | in the transition binary search | the invariant `trans[lo].at_utc <= target < trans[hi].at_utc` holds at every step |
 | after an offset lookup | `|offset| <= 64_800` |
-| after each `int128` narrowing — `timestamp_since`'s, `instant_since`'s since cycle 0.2.4b (TM-242), and `period_add`'s nanosecond step's: the rows of `SPAN_MODEL.md` §5's `int128` column that narrow ("the three `int128` narrowings" until cycle 0.2.3a, TM-229) | the value fits (P-5) |
+| after each `int128` narrowing — `timestamp_since`'s, `instant_since`'s since cycle 0.2.4b (TM-242): the rows of `SPAN_MODEL.md` §5's `int128` column that narrow ("the three `int128` narrowings" until cycle 0.2.3a, TM-229) | the value fits (P-5) |
 | after weekday computation | the result is `0 … 6` — **written as a comment at 0.1.3 (Q-6, TM-164), and ALSO CHECKED IN CODE**: `weekday_index`'s `#unreachable()` belt stops the program on an index outside it, because `weekday` manufactures a `Weekday` tag from it (`SAFETY.md` S-15c). **Stood in for over the whole range by `tests/unit/sweep/every_civil_date.npk`'s weekday rider since cycle 0.1.3** |
 | after ISO week computation | the week is `1 … 53` and the week-year is within one of the calendar year — **written as comments at 0.1.3 (Q-6, TM-164)**; **stood in for over the whole range by `tests/unit/sweep/every_iso_week_date.npk` since cycle 0.1.3**, which compares every week and week-year with a walk of ISO 8601's rule |
 | in every parser loop | `at` strictly increases, so the loop terminates |
@@ -368,7 +368,8 @@ the bound is stated:
 | zone-name binary search | `hi − lo`, halving |
 | every parser | bytes remaining (P-8) |
 | the decimal writer | the value, divided by ten each step |
-| `Period` normalisation | fixed, four steps |
+| `Period` normalisation | none: one division (it said four steps until cycle 0.7 wrote it) |
+| the walks over a zone's changes near a moment | the seconds to the last moment asked, or to the calendar's end |
 | the exhaustive sweeps (tests) | the day range — a `for` over it, bounded by construction (the compiler's CONTROL_REFERENCE §2) |
 
 `ntime` has **no unbounded loop and no recursion at all**. That is worth

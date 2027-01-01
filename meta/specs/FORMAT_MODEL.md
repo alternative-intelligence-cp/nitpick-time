@@ -68,7 +68,14 @@ holds half of one.
 | `to_rfc5322` | the same offsets and readings, and a local year before 1900, which RFC 5322 §3.3 asks for in words |
 | `to_http_date` | a year before 1900: RFC 9110 §5.6.7 gives its year RFC 5322's meaning |
 | `to_iso_week_date` | a **week-year** outside 0 … 9999 |
-| `to_iso_date_expanded`, `to_iso_time`, `to_unix_secs` | nothing: each is total |
+| `to_iso_date_expanded`, `to_iso_time`, `to_unix_secs`, `period_to_iso` | nothing: each is total |
+
+**A span is written as ISO 8601's duration, with a sign where it goes back** (cycle 0.7, TM-304):
+`P1Y2M3DT4H5M6S`; `-P1M2D` where every part does, and `P1M-2D` where one does and another does not;
+`PT0S` for none. Its time is in hours, minutes and seconds, and the hours go past 24, since a day is
+not a number of them. `period_parse_iso` reads each of those, and weeks (`P2W` is fourteen days; beside other parts, as `P1M2W`, they are ISO 8601-2's, as the signs are),
+zeros in front of a number, and a comma for the point. A fraction is read at the seconds and at no
+other part.
 
 *(Amended at cycle 0.4.1. Until then the rule said that an emitter refuses, and
 not what the sink held afterwards, and named RFC 3339's year range alone. F-2's

@@ -23,11 +23,10 @@ answer on every machine.
 > **Status: cycle 0.3, the host boundary, CLOSED on 2026-10-15, archived at
 > [`meta/roadmap/done/0.3/`](meta/roadmap/done/0.3/README.md) — the clocks,
 > the purity boundary's instruments, the system zone, the adoption of
-> compiler `7e91730` and the double — and cycle 0.4, formatting and parsing,
-> is in progress: three adoptions of newer compilers are done, the last of
-> compiler `374cc0bb`, and so are the layout type, the printer and the
-> parsers**, as cycle
-> 0.2, instants and timestamps, CLOSED on 2026-10-02
+> compiler `7e91730` and the double. Cycles 0.4 to 0.7, formatting and parsing,
+> the zone tables, zoned time and calendar arithmetic, are built, each with its
+> gate, and wait for their close.** The compiler is `374cc0bb` since 2026-12-31.
+> Before cycle 0.3, cycle 0.2, instants and timestamps, CLOSED on 2026-10-02
 > ([`meta/roadmap/done/0.2/`](meta/roadmap/done/0.2/README.md)), and cycle
 > 0.1, the civil calendar, on 2026-09-26 ([`meta/roadmap/done/0.1/`](meta/roadmap/done/0.1/README.md))
 > — each with its code, its gate and its audit done.
@@ -78,7 +77,9 @@ answer on every machine.
 > Since cycle 0.7 it does calendar arithmetic: a span of years, months, days and a time, added to
 > a date, a reading, or a reading in a zone, where a day is the same time tomorrow; how far it
 > is from one date to another; a reading cut or rounded to a unit; and a span written and read as
-> ISO 8601 has it. What is left before 1.0 is in [`meta/roadmap/ROADMAP.md`](meta/roadmap/ROADMAP.md). The specification
+> ISO 8601 has it. Two programs, a `date` command and a scheduler, were then written with it from
+> outside, and what they found missing that could make a date wrong is here too: the point in
+> time a text names, and how far apart two readings are by a zone's clocks. What is left before 1.0 is in [`meta/roadmap/ROADMAP.md`](meta/roadmap/ROADMAP.md). The specification
 > set is in [`meta/specs/`](meta/specs/) and the plan in
 > [`meta/roadmap/`](meta/roadmap/), written the way the compiler's are — specs
 > first, then a cycle map, then execution-grade subcycles, then code — against
@@ -106,7 +107,8 @@ answer on every machine.
 > `2e1cb4a`, which three later moves had left behind; and until cycle 0.4.0,
 > that the layout type was next and formats a placeholder; and until cycle 0.4.1,
 > that nothing formatted with a layout; and until cycle 0.4.2, that nothing
-> read a date back; until cycle 0.5, that zones were a placeholder; until cycle 0.6, that nothing looked one up; and until cycle 0.7, that there was no `Period`.)*
+> read a date back; until cycle 0.5, that zones were a placeholder; until cycle 0.6, that nothing looked one up; until cycle 0.7, that there was no `Period`; and until
+> cycle 0.7.4, that cycle 0.4 was in progress, where it went on to report the next three.)*
 
 ---
 
@@ -194,6 +196,86 @@ every run — and since the close's second half the two numbers here are held to
 it too, so a bill that moves turns this page's run red (TM-205). *(Until cycle 0.1.5 this paragraph said importing
 `ntime` "costs a consumer three `failsafe` arms", which counted the identities
 and not the bill.)*
+
+---
+
+## Using it
+
+There is no package to install yet: a program names this repository's `src/lib.npk` by its path
+from the program's own file. This one stands two directories below this repository's root, as
+`readme_program.npk`, the name its first line gives. It reads a time, and says what London's clocks
+say a month later. [`meta/specs/BUILD.md`](meta/specs/BUILD.md) has the steps from a source to a
+program: `npkc`, then `llc`, then `ld.lld`.
+
+```nitpick
+mod:readme_program;
+
+use "../../src/lib.npk".*;
+
+func:a_month_on = NIL(string:text, ParseError->:why, Bytes->:page) {
+    Parsed:p = relay parse_rfc3339(string_bytes(text), why);
+    Timestamp:t = relay parsed_timestamp(p);
+    ZonedDateTime:here = relay zone_at(t, relay zone_by_name("Europe/London"));
+    ZoneFault:unused = ZoneFault.Unknown;
+    ZonedDateTime:later = relay zoned_add(here, raw period_months(1i32),
+                                          ZoneChoice.Compatible, @unused);
+    relay to_rfc3339_offset(later.timestamp, later.offset_secs => int64, page);
+    pass NIL;
+};
+
+func:say = int32(Bytes->:page) never fails {
+    Result<cstring>:c = to_cstring(raw bytes_take(page));
+    if (c.is_error) { pass 1i32; }
+    cstring:s = move(c.value);
+    if (sys(1i64, 1i64, s.ptr, s.len).is_error) { pass 1i32; }
+    pass 0i32;
+};
+
+func:main = int32(cstring[]:_~argv) {
+    Bytes:page = raw bytes_init(64i64);
+    ParseError:why = ParseError{ at: 0i64, expected: ParseExpect.Digit };
+    Result<NIL>:r = a_month_on("2026-03-03T14:05:00Z", @why, @page);
+    int32:code = 0i32;
+    if (r.is_error) {
+        code = 1i32;
+        // `why` is written for a text that is not in its format, and for nothing else.
+        if (r.err == ETimeParse) { drop parse_error_text(why, @page); }
+        else { drop bytes_extend_str(@page, "no such zone, or a time that cannot be written"); }
+    }
+    drop bytes_push(@page, 10u8);
+    exit code | (raw say(@page));
+};
+
+// What any program that imports this library has to name, each with the code it stops with.
+func:failsafe = int32(Error:e) {
+    pick (e) {
+        (ETimeValue)        { exit 80i32; },      // a date or a time there is none of
+        (ETimeParse)        { exit 81i32; },      // a text that is not in its format
+        (ETimeZone)         { exit 82i32; },      // a zone, or a reading in one, there is none of
+        (HeapBadRequest)    { exit 91i32; },
+        (HeapOom)           { exit 92i32; },
+        (IntOverflow)       { exit 93i32; },
+        (OutOfBounds)       { exit 94i32; },
+        (Unreachable)       { exit 95i32; },
+        (WildLeak)          { exit 96i32; },      // a layout or a `Vec` never released
+        (DivByZero)         { exit 97i32; },
+        (DivOverflow)       { exit 98i32; },
+        (StackExhausted)    { exit 106i32; },
+        (MachineFault)      { exit 107i32; },
+        (DecreasesViolated) { exit 108i32; },
+        (LimitViolated)     { exit 109i32; },
+        (*)                 { exit 99i32; }
+    }
+    exit 99i32;
+};
+```
+
+```text
+2026-04-03T14:05:00+01:00
+```
+
+The program is compiled and run with the suite. Every public name is a line of
+[`src/lib.npk`](src/lib.npk), and what each one does is above it in the module that line names.
 
 ---
 

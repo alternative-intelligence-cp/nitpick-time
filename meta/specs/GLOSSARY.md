@@ -45,7 +45,8 @@ and `ZonedDateTime`'s field `instant`. So **`Instant`**, the type, is a reading
 of one of two clocks; and **an instant**, in prose, is a point on the UTC
 timeline — what a `Timestamp` holds. The field's name is cycle 0.6's, which
 builds `ZonedDateTime`, and its README carries it. No decision records this
-note yet: the decision that names the field records it with the name.)*
+note yet: the decision that names the field records it with the name.)* *(Cycle 0.6,
+TM-294: the field is `timestamp`, the type of what it holds.)*
 
 ## Words deliberately not used
 

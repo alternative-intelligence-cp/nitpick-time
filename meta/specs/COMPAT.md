@@ -45,7 +45,9 @@ port is a rewrite of one module.
 which the release leaves out by default (`ZONE_MODEL.md` Z-4, TM-289): a machine whose tables
 are the default's can give another offset, for 110 names, before that year. Ubuntu's differ
 from these for eleven names out of the days of System V: seven, `WET` and `EST` among them, in the
-offset, last in 1996, and `MET` in its abbreviation still.
+offset, last in 1996, and `MET` in its abbreviation still. *(Since cycle 0.6 every program that
+imports the library carries the tables, unless its linker is asked to drop what nothing uses:
+TM-296 has the sizes.)*
 
 **Rule K-4 — a tzdb release bump is a MINOR version of `ntime`, never a
 patch.** It changes computed answers: a zone whose government moved a

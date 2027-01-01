@@ -279,10 +279,10 @@ Detailed in [`ZONE_MODEL.md`](ZONE_MODEL.md). The model-level facts:
 
 ```nitpick
 pub struct:ZonedDateTime = {
-    Timestamp:instant;          // the answer, and the source of truth
-    CivilDateTime:civil;        // the wall reading, cached
-    int32:offset_secs;          // civil - UTC, in seconds
-    ZoneId:zone;
+    sealed Timestamp:timestamp;      // the answer, and the source of truth
+    sealed CivilDateTime:civil;      // the wall reading, cached
+    sealed int32:offset_secs;        // civil - UTC, in seconds
+    sealed ZoneId:zone;
 };
 ```
 
@@ -290,7 +290,9 @@ pub struct:ZonedDateTime = {
 cache of what that instant looks like in that zone. Every operation that could
 make them disagree recomputes them. A `ZonedDateTime` whose civil fields do not
 match its instant under its zone is an invariant violation, and the property
-tests check it after every operation.
+tests check it after every operation. *(Since cycle 0.6 no other module can write a field, and
+`zone_at` is the one function that builds one. The first field was called `instant` here until
+then: TM-294.)*
 
 **Rule M-15 (TM-020) — converting `CivilDateTime` → instant has three outcomes**, and
 the API makes the caller choose which it wants rather than picking:
@@ -299,11 +301,16 @@ the API makes the caller choose which it wants rather than picking:
 |---|---|---|---|---|
 | unique | the ordinary case | the instant | the instant | the instant |
 | **ambiguous** | a fall-back transition: the wall reading happens twice | `ETimeZone` / `Ambiguous` | the chosen one | the **earlier** |
-| **nonexistent** | a spring-forward gap: the wall reading never happens | `ETimeZone` / `Nonexistent` | the instant either side of the gap | shifted **forward** by the gap |
+| **nonexistent** | a spring-forward gap: the wall reading never happens | `ETimeZone` / `Nonexistent` | the reading moved back by the gap, or forward by it | shifted **forward** by the gap |
 
 `zoned_compatible` is named for the behaviour ICU and Temporal call
 "compatible", which is what most software wants and what nobody should get by
 accident. **There is no default**: a caller writes one of the four names.
+
+*(Cycle 0.6, TM-295.)* A reading whose one moment is outside the calendar fails `ETimeValue` in all
+four. In a gap `zoned_earlier` and `zoned_later` read the clock as the one after the gap and the one
+before it, which is the reading moved back and forward by the gap's width; the table said "the
+instant either side of the gap" until then.
 
 ---
 
@@ -392,7 +399,7 @@ normative: a conversion not on it does not exist.
 | `Timestamp`, `Timestamp` | `Duration` | `timestamp_since` | `ETimeValue` past ±292 y (M-18) |
 | `Timestamp`, `Timestamp` | `Period` | `timestamp_until` | no |
 | `Timestamp` | `CivilDateTime` | `timestamp_to_utc` | no (in range by construction) |
-| `Timestamp` + `ZoneId` | `ZonedDateTime` | `zone_at` | `ETimeZone` unknown zone |
+| `Timestamp` + `ZoneId` | `ZonedDateTime` | `zone_at` | `ETimeValue` where the reading is outside the range *(it said `ETimeZone` until cycle 0.6; an unknown zone is `zone_by_name`'s to refuse)* |
 | `CivilDateTime` | `Timestamp` | `civil_to_utc` | `ETimeValue` |
 | `CivilDateTime` + `ZoneId` | `ZonedDateTime` | the four of M-15 | `ETimeValue`, `ETimeZone` |
 | `CivilDateTime` | `Instant` | **refused** | — |

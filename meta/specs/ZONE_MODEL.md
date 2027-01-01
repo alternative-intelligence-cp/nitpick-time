@@ -172,13 +172,15 @@ of its names' bytes.)*
 **Rule Z-8 — lookup is a binary search over the zone's transition slice**, and
 the slice is `[trans_first, trans_first + trans_count)` of the one flat
 transition array. One accessor pair guards the bound (`SAFETY.md` S-17), the
-search's termination is a `prove` obligation, and the "sorted and strictly
+search's termination is a `prove` obligation *(the pair is `zone_trans_at` and `zone_type_at`,
+and the search's loop has a checked measure, since cycle 0.6)*, and the "sorted and strictly
 increasing" invariant is checked over the committed table in one pass by
 `check_table_invariants`.
 
 **Rule Z-9 — zone names are looked up by binary search over a
 lexicographically sorted index.** `zone_by_name("Europe/London")` is
-`O(log 598)` string comparisons *(447 until cycle 0.5 gave the aliases rows)*. An unknown name is `ETimeZone`/`Unknown`.
+`O(log 598)` string comparisons *(447 until cycle 0.5 gave the aliases rows)*. An unknown name is `ETimeZone`/`Unknown`. A name is matched
+by its bytes, in the case IANA writes it *(cycle 0.6, TM-293)*.
 
 **Rule Z-10 — links (aliases) are resolved at generation time**, not at run
 time. `US/Eastern` and `America/New_York` produce two `ZoneEntry` rows sharing
@@ -204,7 +206,7 @@ and not only past 2037. Without it, a zone with daylight time would be wrong fro
 which for London is October 1995. Where the rule does not agree with a zone's last transition, one
 more row says the type in force again, at the first second the rule gives it too: 92 zones have
 one, and London's is that row, a week after its clocks went back. A zone with no transition has its
-rule always.
+rule always, and `check_table_invariants` holds that it is one with no daylight time.
 
 **Rule Z-12 — the string is parsed by the GENERATOR, never at run time.** It
 becomes a `PosixRule` row:
@@ -257,12 +259,14 @@ clock goes from `00:59:59+00:00` to `02:00:00+01:00`.
 | Function | Ambiguous | Nonexistent |
 |---|---|---|
 | `zoned_strict` | `ETimeZone` / `Ambiguous` | `ETimeZone` / `Nonexistent` |
-| `zoned_earlier` | the first occurrence | the instant *before* the gap |
-| `zoned_later` | the second occurrence | the instant *after* the gap |
+| `zoned_earlier` | the first occurrence | shifted **back** by the gap width, to before it |
+| `zoned_later` | the last occurrence | shifted **forward** by the gap width, to after it |
 | `zoned_compatible` | the **earlier** | shifted **forward** by the gap width |
 
 `zoned_compatible` matches what ICU and Temporal call "compatible" and is what
-most software wants. It is a name a caller has to type, because a default here
+most software wants. *(Cycle 0.6, TM-295: until then the table said "the instant before the gap" and
+"after" it, which did not say how far.)* So `01:30` on London's 2026-03-29 is `00:30` to
+`zoned_earlier` and `02:30` to the other two. `zoned_compatible` is a name a caller has to type, because a default here
 is a silent choice about an hour of somebody's day.
 
 **Rule Z-17 — a `ZonedDateTime` always knows its offset**, so arithmetic on it
@@ -287,12 +291,16 @@ holds every offset a zone has had; RFC 3339's grammar goes to ±23:59, and this
 said until cycle 0.4.2 that it stops at 18). It has no transitions and no POSIX rule, so it takes
 the same code path with a one-element type table.
 
+*(Since cycle 0.6, TM-293: a `ZoneId` is a row of the table or an offset, and the first function
+that asks it a question answers for an offset at once. What asks a zone for its offset has one path for both.)*
+
 *Reasoning:* the alternative is a `ZonedDateTime` whose zone is sometimes a
 name and sometimes an offset, which is a tagged union in every function that
 touches it. One type, one path.
 
 **Rule Z-20 — `UTC` is `zone_fixed(0)` and is also available as the constant
-`ZONE_UTC`**, with the same identity, so `zone_eq(z, ZONE_UTC)` answers.
+`ZONE_UTC`**, with the same identity, so `z.eq(ZONE_UTC)` answers. *(It said `zone_eq` until
+cycle 0.6. The table's own zone named `UTC` is another `ZoneId` that answers alike: TM-293.)*
 
 ---
 
@@ -303,20 +311,26 @@ its table: the second before it and the second after it resolve to the offsets
 the table says, and the wall readings either side are what the transition
 implies. 26 838 transitions × a handful of probes each is a complete sweep of
 the table's own claims, and it runs in seconds. *(18 673 since cycle 0.5, and the rule's own
-changes past the last of them have to be swept beside them, since they are no rows: TM-290.)*
+changes past the last of them have to be swept beside them, since they are no rows: TM-290. Since
+cycle 0.6 it is `tests/unit/sweep/every_zone_row.npk`, which asks of each name's rows and of its
+rule's changes from 2020 to 2100 that are past them: 58 694 <!-- [[sweep: domain_every_zone_row=58694]] --> in all. The wall readings either side are asked by
+`every_zone_change`, at Z-23's corpus.)*
 
 **Rule Z-22 — the round trip, per zone, over a swept range.** For a
 representative set of zones and every hour from 1970 to 2040:
 `zoned_compatible(civil_of(instant, zone), zone) == instant` except where the
 wall reading is ambiguous, where the earlier is required. That is the property
-that catches an off-by-one in the search.
+that catches an off-by-one in the search. *(Since cycle 0.6, `every_zone_hour`: eight zones and
+4 908 864 <!-- [[sweep: domain_every_zone_hour=4908864]] --> hours, 368 of them the second of two.)*
 
 **Rule Z-23 — the cross-oracle.** A Python generator emits, from the *same*
 pinned release via `zoneinfo`, a corpus of `(zone, utc_second, offset, abbr,
 is_dst)` rows covering every transition and a sampling between them, committed
 under `tests/fixtures/zone/`. The library must agree with every row. This is
 the check that the *generator* read the database correctly, which Z-21 cannot
-see because it only checks the table against itself.
+see because it only checks the table against itself. *(Since cycle 0.6, `tools/gen_zone_oracle.py`
+and `every_zone_change`: 56 337 <!-- [[sweep: domain_every_zone_change=56337]] --> rows asked of, over
+all 598 names, and the four functions of Z-16 at each change, TM-298.)*
 
 ---
 

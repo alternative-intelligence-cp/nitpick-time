@@ -88,12 +88,12 @@ import-scoped:
 
 | Module | Declares | Identity arms a consumer importing only this owes | TOTAL arms, MEASURED at the pin each run uses (at `aaffb87`) |
 |---|---|---|---|
-| `ntime/lib.npk` — **the umbrella**, the import a consumer writes | — (re-exports) | two arms today (`cal`'s and `fmt`'s) | **14** <!-- [[sweep: arms_lib=14]] --> (—) — generated since cycle 0.1.0b (TM-155): the floor of six, `cal.ETimeValue`, `fmt.ETimeParse` since cycle 0.4.2 (TM-283), the four arithmetic arms, `DecreasesViolated` from `src/core/bytes.npk`'s measured loops, and — since cycle 0.1.0c (TM-156, TM-159) — `LimitViolated` from the `ListLen` on `src/core/`'s sealed lengths. It was **12** until 0.1.0c and **13** until 0.4.2 |
+| `ntime/lib.npk` — **the umbrella**, the import a consumer writes | — (re-exports) | three arms, `cal`'s, `fmt`'s and `zone`'s | **15** <!-- [[sweep: arms_lib=15]] --> (—) — generated since cycle 0.1.0b (TM-155): the floor of six, `cal.ETimeValue`, `fmt.ETimeParse` since cycle 0.4.2 (TM-283), the four arithmetic arms, `DecreasesViolated` from `src/core/bytes.npk`'s measured loops, and — since cycle 0.1.0c (TM-156, TM-159) — `LimitViolated` from the `ListLen` on `src/core/`'s sealed lengths. And `zone.ETimeZone` since cycle 0.6 (TM-293). It was **12** until 0.1.0c, **13** until 0.4.2 and **14** until 0.6 |
 | `ntime/core.npk` | — | nothing | **6** <!-- [[sweep: arms_core=6]] --> (4) — the floor; `core` is not yet reachable as its own public module, and its code is billed through the umbrella's row |
 | `ntime/cal.npk` | `ETimeValue` | one arm | **11** <!-- [[sweep: arms_cal=11]] --> (9) — measured 2026-09-06 and 2026-09-25 |
 | `ntime/span.npk` | — (raises `cal`'s) | one arm | **11** <!-- [[sweep: arms_span=11]] --> (—) — since cycle 0.2.0, measured: `cal.ETimeValue`, which `span` raises for two clocks' readings (TM-216), since cycle 0.2.1 for a `secs` outside the range or a `nanos` outside one second handed to `timestamp_of` (TM-220), since cycle 0.2.2 for a civil reading `civil_to_utc` cannot convert, `timestamp_of`'s refusal relayed (TM-222), and since cycle 0.2.3 for a sum `timestamp_add` cannot keep in the range, relayed the same way (TM-234), and a difference `timestamp_since` cannot hold in a `Duration` (TM-236), and since cycle 0.2.4b for a `secs` handed to `timestamp_add` outside the range (TM-241) and a difference `instant_since` cannot hold (TM-242); the floor of six; and `cal`'s four arithmetic arms, which reach every importer of `span` because `span` imports `cal`. **No new identity**: the umbrella's row did not move. *(A placeholder until cycle 0.2.0, the row read **6** (4), the floor, "meaningless until cycle 0.2 gives the module a body".)* |
-| `ntime/zone.npk` | `ETimeZone` | two arms | **6** <!-- [[sweep: arms_zone=6]] --> (4), the floor, since cycle 0.5 gave it `ntime_tzdb_version()`, which fails `HeapOom` and nothing else *(a placeholder until then)* *(its identity arrives with the lookup, `zone_by_name`, at cycle 0.6 — the system zone raises none: cycle 0.3.2, TM-256)* |
-| `ntime/fmt.npk` | `ETimeParse` | three arms | **14** <!-- [[sweep: arms_fmt=14]] --> (—) — since cycle 0.4.2, measured: the floor of six, the four arithmetic arms, `DecreasesViolated` and `LimitViolated`, which reach it from `core`'s `Vec` and `Bytes`, `cal.ETimeValue`, which the printer raises (TM-278) and a parser raises for a layout it cannot read by (TM-285), and its own `ETimeParse`, which the parsers raise (TM-283); **12** at cycle 0.4.0, without the last two, and **13** at 0.4.1. The *three arms* are true from the cycle that gives it `ETimeZone` too, `zone`'s. *(A placeholder until cycle 0.4.0, the row read "placeholder; **6** (4) today" — the floor.)* |
+| `ntime/zone.npk` | `ETimeZone` | two arms | **14** <!-- [[sweep: arms_zone=14]] --> (—), since cycle 0.6, measured: the floor of six, the four arithmetic arms, `DecreasesViolated`, `LimitViolated` from `core`'s `Bytes`, `cal.ETimeValue`, and its own `ETimeZone`, for a name no table holds and for `zoned_strict`'s two refusals. **6**, the floor, since cycle 0.5 gave it `ntime_tzdb_version()`, which fails `HeapOom` and nothing else *(a placeholder until then)* *(its identity arrives with the lookup, `zone_by_name`, at cycle 0.6 — the system zone raises none: cycle 0.3.2, TM-256)* |
+| `ntime/fmt.npk` | `ETimeParse` | three arms | **15** <!-- [[sweep: arms_fmt=15]] --> (—) — since cycle 0.4.2, measured: the floor of six, the four arithmetic arms, `DecreasesViolated` and `LimitViolated`, which reach it from `core`'s `Vec` and `Bytes`, `cal.ETimeValue`, which the printer raises (TM-278) and a parser raises for a layout it cannot read by (TM-285), and its own `ETimeParse`, which the parsers raise (TM-283); **12** at cycle 0.4.0, without the last two, and **13** at 0.4.1. Since cycle 0.6 it imports `zone`, for `format_zoned`, and so has `ETimeZone` too: **14** until then. *(A placeholder until cycle 0.4.0, the row read "placeholder; **6** (4) today" — the floor.)* |
 | `ntime/host.npk` | — (forwards errnos) | one arm | **11** <!-- [[sweep: arms_host=11]] --> (—) — since cycle 0.3.0, measured (TM-248): `cal.ETimeValue`, which `host` relays from `timestamp_of` (H-8) and raises in `timespec_ns`; the floor of six; and `cal`'s four arithmetic arms, which reach `host` through `span`. A forwarded errno is a dynamic operand and arms nothing (S-5). **No new identity**: the umbrella's row did not move. *(A placeholder until cycle 0.3.0, the row read "placeholder; **6** (4) today" — the floor.)* |
 
 *(Amended at cycle 0.1.0b: the column read "MEASURED at pin `aaffb87`" with the
@@ -161,7 +161,8 @@ that declares *and raises*. `ETimeParse` (0.4) and `ETimeZone` (0.3) are the two
 still to come, and `import.npk` is where each will first show. *(Cycle 0.3.2,
 TM-256: `ETimeZone` is cycle 0.6's — the lookup's, `zone_by_name`; the system
 zone answers a name and raises nothing. Cycle 0.4.2: `ETimeParse` came, with the
-parsers, and the umbrella's 13 arms became 14.)*
+parsers, and the umbrella's 13 arms became 14. Cycle 0.6: `ETimeZone` came with the
+lookup, the 14 became 15, and no identity is left to come.)*
 
 *(Cycle 0.1.5's second half, the cycle audit's C7: "never grows again" is true
 of the four ARITHMETIC arms and of nothing else. The machinery half grew twice
@@ -595,7 +596,10 @@ can fire.)*
 **Rule S-17.** Every index into the zone tables goes through one accessor pair,
 and the accessor is where the bound is checked. Callers do not index raw
 storage. This makes the bound one obligation to discharge in cycle 1.5 rather
-than several hundred.
+than several hundred. *(Cycle 0.6: the pair is `zone_trans_at` and `zone_type_at`, for the two tables
+where a zone has a slice, whose end the array's own bound does not know. A zone's own row and its
+rule's have one function each. The two pools and the sorted names are read where they are used, in
+five functions of `src/zone/zone.npk`, and there the bound is the array's, which traps.)*
 
 **Rule S-17b (TM-108) — the bounds check attaches to the TYPE, and neither of
 this library's two containers carries one.** Until this rule, S-17 read as

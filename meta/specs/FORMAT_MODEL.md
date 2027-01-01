@@ -153,8 +153,8 @@ reintroduce everything F-1 removed.
 and `parse_with(text, layout)` read the same value, so a format and its parser
 cannot drift. This is the round-trip gate's foundation (`TESTING.md` §4).
 
-**Two functions write a layout** (TM-277), by F-14's rule that a difference which
-matters is a name and never a flag:
+**Three functions write a layout** (TM-277; two until cycle 0.6), by F-14's rule that a
+difference which matters is a name and never a flag:
 
 - `format_with(CivilDateTime, Layout->, Bytes->)` writes a wall reading. It has no
   offset to give, so a layout that asks for one, or for `UnixSecs`, is refused: a
@@ -162,12 +162,15 @@ matters is a name and never a flag:
 - `format_with_offset(CivilDateTime, int64:offset_secs, Layout->, Bytes->)` writes
   the reading a clock `offset_secs` ahead of UTC shows. It refuses an offset outside
   ±18:00, whether or not the layout writes one.
+- `format_zoned(ZonedDateTime, Layout->, Bytes->)` writes a reading in a zone, and is the one
+  that can write `ZoneAbbr` and `ZoneName` (TM-296): `BST` and `Europe/London`. For a fixed
+  offset both are the offset, `+05:30`, or `UTC`.
 
-Both refuse a layout that refused a step (F-4), and a part the reading has no
+All three refuse a layout that refused a step (F-4), and a part the reading has no
 spelling for, before they write anything (F-3): a four-digit or two-digit year, or
 a week-year, outside 0 … 9999; an offset part when the offset has seconds;
-`UnixSecs` outside the calendar's range; and `ZoneAbbr` and `ZoneName`, always,
-until `zone` can name one, at cycle 0.6. `OffsetOrZ` is `Z` at zero.
+`UnixSecs` outside the calendar's range; and, in the first two functions, `ZoneAbbr` and
+`ZoneName`, since an offset is not a zone. `OffsetOrZ` is `Z` at zero.
 
 **A layout can write less than it takes to read it back.** One with `UnixSecs` beside any
 part of a date or a time, and no offset part, writes a reading at any offset and never
@@ -196,8 +199,9 @@ false, too, for a layout that says **part** of a date or of a time. A date is a 
 month and a day; a year and a day of it; or a week-year, a week and a weekday. A time
 is an hour, with `AmPm` when it is an hour of twelve; then minutes, seconds and a
 fraction may follow, each after the one before it, and what is not there is zero.
-`UnixSecs` is both. It is false for a layout with `ZoneAbbr` or `ZoneName` until cycle
-0.6, and for one where `DaySpace2` follows `UnixSecs` with only digits between them.
+`UnixSecs` is both. It is false for a layout with `ZoneAbbr` or `ZoneName`, which are written
+and not read: an abbreviation names no one zone, and a program asks `zone_by_name` about a
+name itself (TM-296). And it is false for one where `DaySpace2` follows `UnixSecs` with only digits between them.
 
 **What a part says again has to agree.** A weekday beside a date, a two-digit year
 beside a whole one, or Unix seconds beside either is held to the date and time the text

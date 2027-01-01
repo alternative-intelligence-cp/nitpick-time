@@ -137,7 +137,7 @@ language's.
 through one accessor pair (`SAFETY.md` S-17):
 
 ```nitpick
-func:zone_trans_at = ZoneTransition(ZoneEntry:z, uint16:i)
+func:zone_trans_at = ZoneTransition(ZoneEntry:z, int64:i)
     requires (i < z.trans_count)
     ensures  (result_index >= 0i64 && result_index < TRANSITIONS_COUNT)
     never fails { … };

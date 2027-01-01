@@ -169,7 +169,8 @@ working directories produce byte-identical IR (D-078, D-204, D-236), and the
 harness has a `repro` stage that measures it. Doubly important here: **the
 generated zone tables are the largest source file in the tree**, and a
 generator whose output varied by dictionary iteration order would break
-reproducibility in a way no other check would notice.
+reproducibility in a way no other check would notice. *(Since cycle 0.5 `check_tables_regenerate`
+notices too: it makes the tables again on every full run.)*
 
 ---
 
@@ -326,7 +327,7 @@ cycle 0.4.0a, `probe19b` and `probe10d`), `BORROW-001`, `BORROW-012`,
 `REACH-002` and `REACH-003`, and every family
 after the first three runs only on something that parsed. Re-measured at pin
 `2e1cb4a`, cycle 0.4.0a: **165 files = 118 parse cleanly + 45
-parse and are refused later + 2 do not parse** (197 files since cycles 0.4.3 and 0.4.4 added two sweeps, two units and four data modules, measured at `374cc0bb`: **197 = 139 parse cleanly + 56 parse and are refused later + 2 do not parse** <!-- [[sweep: npk_total=197]] -->; 189 at cycle 0.4.2, whose parsers added three goldens, two units and a probe: 131 + 56 + 2; 183 at cycle 0.4.1, whose printer added two goldens and two units: 126 + 55 + 2; 179 at cycle 0.4.0, whose layout type added three units and five probes: 122 + 55 + 2; 171 files since cycle 0.4.0b's step 4b wrote `case1b` and `case5b`, 169 since its step 4 added `probe03b` and two crossed defect rows, 166 after its one unit; the composition above is the pin's, not re-measured) (re-measured at step 7 of cycle 0.4.0b, 2026-12-17, at `84f79d41`: **171 files = 119 parse cleanly + 50 parse and are refused later + 2 do not parse**, the parse stage's own line, the 52 refused being 50 + 2; `165 = 118 + 45 + 2` was 0.4.0a's, at `2e1cb4a`; `163 = 118 + 43 + 2` at pin `7e91730`
+parse and are refused later + 2 do not parse** (201 files since cycle 0.5 added three of `src/zone/`'s and a unit, measured at `374cc0bb`: **201 = 143 parse cleanly + 56 parse and are refused later + 2 do not parse** <!-- [[sweep: npk_total=201]] -->; 197 files since cycles 0.4.3 and 0.4.4 added two sweeps, two units and four data modules, measured at `374cc0bb`: **197 = 139 parse cleanly + 56 parse and are refused later + 2 do not parse**; 189 at cycle 0.4.2, whose parsers added three goldens, two units and a probe: 131 + 56 + 2; 183 at cycle 0.4.1, whose printer added two goldens and two units: 126 + 55 + 2; 179 at cycle 0.4.0, whose layout type added three units and five probes: 122 + 55 + 2; 171 files since cycle 0.4.0b's step 4b wrote `case1b` and `case5b`, 169 since its step 4 added `probe03b` and two crossed defect rows, 166 after its one unit; the composition above is the pin's, not re-measured) (re-measured at step 7 of cycle 0.4.0b, 2026-12-17, at `84f79d41`: **171 files = 119 parse cleanly + 50 parse and are refused later + 2 do not parse**, the parse stage's own line, the 52 refused being 50 + 2; `165 = 118 + 45 + 2` was 0.4.0a's, at `2e1cb4a`; `163 = 118 + 43 + 2` at pin `7e91730`
 from cycle 0.3.3 until cycle 0.4.0a added two refusal probes, TM-265;
 `159 = 114 + 43 + 2` from cycle 0.3.2's
 third step until cycle 0.3.3 added the double and its three tests, TM-261,
@@ -530,7 +531,7 @@ and the trap error identities. Every module has it bound with no import.
 
 **Rule B-13 — `ntime` declares no other container.** In particular no hash map:
 the zone lookup is a binary search over a sorted index (`ZONE_MODEL.md` Z-9),
-which at 447 entries beats a hash and has one invariant instead of four.
+which at 598 entries beats a hash and has one invariant instead of four.
 
 ---
 

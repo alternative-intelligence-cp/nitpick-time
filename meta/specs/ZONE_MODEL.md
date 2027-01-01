@@ -52,7 +52,10 @@ say which answered. It is deferred to 1.1 rather than shipped at 1.0 because
 **Rule Z-4.** The release name lives in exactly one file,
 `src/zone/version.npk`, as `pub fixed string:TZDB_VERSION` — `"2026c"`, or
 whatever cycle 0.5 pins — and appears in the header comment of every generated
-file.
+file. *(Since cycle 0.5 it is `"2026f"`, the latest at that cycle, TM-100. The release is read in
+its one-file text form, `tools/tzdata/tzdata.zi`, which is committed, with where it came from and
+its checksum beside it. It is the form in which daylight time is always ahead of standard time,
+and it has each zone's own history before 1970: TM-289.)*
 
 **Rule Z-5 — upgrading is a recorded decision**, not a routine refresh. It
 regenerates every table, re-runs the transition sweep, and the diff is reviewed
@@ -118,23 +121,41 @@ field sums instead of measured, the transition count read from the v1 block
 that stops at 2038, and no abbreviation pool at all. TM-135 has each with its
 number.
 
+**The real tables, at cycle 0.5 (TM-290), against tzdata 2026f**, read off the object in the same
+way. They are smaller than the spike's, because a zone's transitions stop where its rule says the
+same:
+
+| | rows | bytes |
+|---|---|---|
+| `TRANSITIONS` | 18 673 | 298 768 |
+| `TYPES` | 1 906 | 15 248 |
+| `ZONES` | 598: 440 zones and 158 aliases | 16 744 |
+| `POSIX_RULES` | 94, each row used by every zone that has it | 3 008 |
+| `NAME_POOL` | | 8 504 |
+| `ABBR_POOL` | | 857 |
+| **all six** | | **343 129 = 335.1 KiB** |
+
+The widths are as measured above. Most transitions of one zone: 309, `Asia/Hebron`.
+
 **Rule Z-7b (TM-135) — the margin is part of the answer.** The gap to
 `0.0.5.md` §3's next threshold is **22 690 bytes, which is 1 418 transitions**
 — about 4.4%. tzdata adds transitions at every release, so cycle 0.5's
 regeneration check re-measures this number and `COMPAT.md` carries it, rather
-than anyone assuming the headroom is large.
+than anyone assuming the headroom is large. *(Since cycle 0.5 the gap is 168 871 bytes, which is
+10 554 transitions, and `COMPAT.md` K-3 has the size. The regeneration check compares the tables
+and does not measure them.)*
 
 **And there are two pools, not one.** Zone names need no terminator because
 `ZoneEntry` carries `name_len`; `ZoneType.abbr_offset` has no length beside it,
 so the abbreviation pool is NUL-terminated. 187 distinct abbreviations, 866
-bytes.
+bytes *(185 and 857 since cycle 0.5)*.
 
 **Rule Z-7 — the representation is four flat tables plus a name pool**, which
 is the shape TZif itself uses and the shape the sibling library's range tables
 use, for the same reason: one invariant per table, checkable in one pass.
 
 ```nitpick
-pub struct:ZoneTransition = { int64:at_utc; int32:type_index; };   // sorted per zone
+pub struct:ZoneTransition = { int64:at_utc; int32:type_index; };   // sorted per zone; the zone's own types, from 0
 pub struct:ZoneType       = { int32:offset_secs; uint8:is_dst; uint16:abbr_offset; };
 pub struct:ZoneEntry      = {
     uint32:name_offset; uint16:name_len;
@@ -143,6 +164,10 @@ pub struct:ZoneEntry      = {
     int32:posix_rule;                       // index into POSIX_RULES, or -1
 };
 ```
+
+*(Since cycle 0.5 the row types are `src/zone/rows.npk`, by hand, and the tables
+`src/zone/tzdb.npk`, generated: TM-291. The name index Z-9 searches is `ZONES` itself, in the order
+of its names' bytes.)*
 
 **Rule Z-8 — lookup is a binary search over the zone's transition slice**, and
 the slice is `[trans_first, trans_first + trans_count)` of the one flat
@@ -153,13 +178,14 @@ increasing" invariant is checked over the committed table in one pass by
 
 **Rule Z-9 — zone names are looked up by binary search over a
 lexicographically sorted index.** `zone_by_name("Europe/London")` is
-`O(log 447)` string comparisons. An unknown name is `ETimeZone`/`Unknown`.
+`O(log 598)` string comparisons *(447 until cycle 0.5 gave the aliases rows)*. An unknown name is `ETimeZone`/`Unknown`.
 
 **Rule Z-10 — links (aliases) are resolved at generation time**, not at run
 time. `US/Eastern` and `America/New_York` produce two `ZoneEntry` rows sharing
 one transition range, so a lookup of either is one search and neither is a
 special case. The generator records which names were links so the documentation
-can say so.
+can say so. *(In the generated file's own header, since cycle 0.5: 158 names, each with the zone
+it is.)*
 
 ---
 
@@ -171,6 +197,14 @@ structured data.** TZif v2+ files end with a POSIX `TZ` string —
 explicit transition. Without it, every DST zone gives the wrong answer past
 about 2037, which is inside the supported range and inside plenty of software's
 lifetime.
+
+**From its last transition on, a zone's rule is the whole answer** (TM-290, cycle 0.5): at that
+second and at every one after it, the rule gives the type. So it is asked for most times of today,
+and not only past 2037. Without it, a zone with daylight time would be wrong from its last row on,
+which for London is October 1995. Where the rule does not agree with a zone's last transition, one
+more row says the type in force again, at the first second the rule gives it too: 92 zones have
+one, and London's is that row, a week after its clocks went back. A zone with no transition has its
+rule always.
 
 **Rule Z-12 — the string is parsed by the GENERATOR, never at run time.** It
 becomes a `PosixRule` row:
@@ -190,6 +224,12 @@ A run-time parse of that string would be a second parser on a second input
 format for a value that never changes after the build. The generator refuses a
 form it does not recognise (`J n`, bare `n`, and the negative-DST oddities) and
 says which zone, rather than emitting a row it cannot honour.
+
+*(Cycle 0.5, what a row says, in `rows.npk`.)* A week of 5 is the month's last, and Sunday is 0.
+`start_secs` and `end_secs` are seconds after that day's midnight on the clock in force **before**
+the change: standard time at the start, daylight time at the end. They can be negative
+(America/Nuuk, −1 hour) or past the day's end (Asia/Gaza, 50 hours). Where `has_dst` is 0 the
+`dst_` fields repeat the standard ones and the dates are all 0.
 
 **Rule Z-13 — before the first transition**, the offset is the zone's first
 type — which for most zones is Local Mean Time, an approximation to the second
@@ -262,7 +302,8 @@ touches it. One type, one path.
 its table: the second before it and the second after it resolve to the offsets
 the table says, and the wall readings either side are what the transition
 implies. 26 838 transitions × a handful of probes each is a complete sweep of
-the table's own claims, and it runs in seconds.
+the table's own claims, and it runs in seconds. *(18 673 since cycle 0.5, and the rule's own
+changes past the last of them have to be swept beside them, since they are no rows: TM-290.)*
 
 **Rule Z-22 — the round trip, per zone, over a swept range.** For a
 representative set of zones and every hour from 1970 to 2040:
@@ -287,5 +328,5 @@ see because it only checks the table against itself.
   measurement was taken, so the fallbacks it named — dropping the pre-1900 LMT
   transitions (Z-13), delta-encoding the transition times, or a build-time zone
   subset — are not reached. The question stays written here rather than deleted
-  because the margin is 4.4% (Z-7b) and a later release could reopen it; it
+  because the margin is 4.4% (Z-7b; 33% since cycle 0.5) and a later release could reopen it; it
   reopens against a number, not a fear.

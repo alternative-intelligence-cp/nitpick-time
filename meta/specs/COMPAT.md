@@ -40,7 +40,12 @@ port is a rewrite of one module.
 ## 3. The tzdb version policy
 
 **Rule K-3.** The compiled release is `ntime`'s, not the machine's, and
-`ntime_tzdb_version()` reports it.
+`ntime_tzdb_version()` reports it. *(Since cycle 0.5 it is `2026f`, and the tables are
+343 129 bytes: `ZONE_MODEL.md` §3.)* It is built with each zone's own history before 1970,
+which the release leaves out by default (`ZONE_MODEL.md` Z-4, TM-289): a machine whose tables
+are the default's can give another offset, for 110 names, before that year. Ubuntu's differ
+from these for eleven names out of the days of System V: seven, `WET` and `EST` among them, in the
+offset, last in 1996, and `MET` in its abbreviation still.
 
 **Rule K-4 — a tzdb release bump is a MINOR version of `ntime`, never a
 patch.** It changes computed answers: a zone whose government moved a

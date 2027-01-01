@@ -4,28 +4,10 @@
 That is unusual and it is deliberate: the specifications catch design mistakes
 that would otherwise be found by writing the wrong code twice.
 
-**Where it stands:** cycle 0.3, the host boundary, is closed (2026-10-15) —
-the clocks, the purity boundary's instruments, the system zone, the adoption
-of compiler `7e91730` and the double — as cycle 0.2, instants and timestamps,
-is (2026-10-02), and cycle 0.1, the civil calendar (2026-09-26); cycle 0.4,
-formatting and parsing, is in progress, its three adoptions of newer
-compilers, the layout type, the printer, the parsers and the round trip done.
-`src/core/` and `src/cal/` are real, `src/span/` holds `Instant` since cycle
-0.2.0, `Timestamp` since 0.2.1, the conversions between a `Timestamp` and its
-civil reading since 0.2.2, and the `Duration` interop since 0.2.3, and
-`src/host/` the clocks since 0.3.0 and the system zone since 0.3.2, and
-`tests/double/` its double since 0.3.3, and `src/fmt/` the layout type since
-0.4.0, the printer since 0.4.1 and the parsers since 0.4.2, and `src/zone/` the
-time-zone tables since 0.5, which `tools/gen_tzdb.py` writes: never edit
-`src/zone/tzdb.npk` or `version.npk`. The lookup and zoned time are there since 0.6.
-`harness/run.py` is the runner, and it proves first, on every full run, that it
-can fail (`meta/specs/TESTING.md` V-14, V-15). *(This paragraph described cycle
-0.0.1's skeleton — "no self-check yet" — until cycle 0.1.5, said the cycle
-"is in its close" between the close's two halves, said cycle 0.3 "is next"
-until cycle 0.3.0, its first subcycle alone done until cycle 0.3.1,
-its first two until cycle 0.3.2, its first three until cycle 0.3.3 —
-which left out 0.3.2a — and its first five until cycle 0.3.4, the close;
-and said cycle 0.4 "is next" until cycle 0.4.0a.)*
+**Where it stands** is in the [README](README.md)'s status, and what is next in
+[`meta/roadmap/ROADMAP.md`](meta/roadmap/ROADMAP.md). `harness/run.py` is the runner, and it proves first,
+on every full run, that it can fail (`meta/specs/TESTING.md` V-14, V-15). `src/zone/tzdb.npk` and
+`version.npk` are written by `tools/gen_tzdb.py`: never edit them.
 
 ## Before you write anything
 
@@ -77,7 +59,8 @@ had asserted — which is why they are here rather than in a specification only.
    `check_no_format_string` is on the harness's list, live since cycle 0.4.0: a
    function in `src/` outside `src/host/` that is given a text copies it or
    reads its length, and anything else it does with that text fails the build. A
-   parser in `src/fmt/` may read the text it is there to parse, and nothing else.
+   parser in `src/fmt/` may read the text it is there to parse, and `zone_by_name` may compare
+   its text with the names in the table, and nothing else.
    It does not see a copy read back, or a text inside a `Bytes` or a struct, so review still looks
    (`meta/specs/TESTING.md` §2).
 
@@ -94,7 +77,7 @@ had asserted — which is why they are here rather than in a specification only.
    are not retains its elements — 125 MiB over two million of them — **and
    exits 0** (TM-106). And the bounds check attaches to the **type**: slices,
    arrays and simd lanes trap, **a bare pointer does not**, and `Vec<T>.items`
-   and `Bytes`' body are both reached as one (TM-108). So every accessor lays a
+   is one (TM-108; `Bytes`' body was reached as one too until cycle 0.4.0b). So every accessor of a `Vec` lays a
    length-carrying `#wild_slice` over the live count and indexes that, which
    puts the compiler's own bounds guard back — one unsigned compare, so
    `0 <= i` as well as `i < count` (TM-129, `meta/specs/SAFETY.md` S-17c). An

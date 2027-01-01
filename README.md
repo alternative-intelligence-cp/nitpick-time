@@ -79,7 +79,8 @@ answer on every machine.
 > is from one date to another; a reading cut or rounded to a unit; and a span written and read as
 > ISO 8601 has it. Two programs, a `date` command and a scheduler, were then written with it from
 > outside, and what they found missing that could make a date wrong is here too: the point in
-> time a text names, and how far apart two readings are by a zone's clocks. What is left before 1.0 is in [`meta/roadmap/ROADMAP.md`](meta/roadmap/ROADMAP.md). The specification
+> time a text names, and how far apart two readings are by a zone's clocks. Since cycle 0.8 every full
+> run gives its parsers a million random texts, and every rule of its specification has been read against the code. What is left before 1.0 is in [`meta/roadmap/ROADMAP.md`](meta/roadmap/ROADMAP.md). The specification
 > set is in [`meta/specs/`](meta/specs/) and the plan in
 > [`meta/roadmap/`](meta/roadmap/), written the way the compiler's are — specs
 > first, then a cycle map, then execution-grade subcycles, then code — against
@@ -275,7 +276,8 @@ func:failsafe = int32(Error:e) {
 ```
 
 The program is compiled and run with the suite. Every public name is a line of
-[`src/lib.npk`](src/lib.npk), and what each one does is above it in the module that line names.
+[`src/lib.npk`](src/lib.npk), and what each one does is
+above it, or above the group it stands in, in the module that line names.
 
 ---
 

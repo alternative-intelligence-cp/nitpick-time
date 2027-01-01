@@ -41,7 +41,7 @@ therefore a hard budget, and it is three.**
 
 | Error | Raised when |
 |---|---|
-| `ETimeValue` | a value is not a representable, real time — a year outside the supported range, February 30th, hour 24, an offset beyond ±18:00, or an arithmetic result that would leave the range |
+| `ETimeValue` | a value is not a representable, real time — a year outside the supported range, February 30th, hour 24, an offset beyond ±18:00, or an arithmetic result that would leave the range; and, since cycle 0.4.1, a value, or a layout, that cannot be written in the format asked for (`FORMAT_MODEL.md` F-3, TM-278) |
 | `ETimeParse` | input text did not match the format asked for |
 | `ETimeZone` | a zone name is not in the compiled table, or a local time is ambiguous or nonexistent and the caller asked for the strict resolution |
 
@@ -61,6 +61,7 @@ pub enum:ValueFault = {
     SecondRange; NanoRange; OffsetRange; DayOfMonth; Overflow;
     DayOfYear; WeekRange; WeekOfYear; WeekdayRange;
     ClockMismatch;
+    LayoutRefused; PartAbsent;
 };
 ```
 
@@ -78,6 +79,9 @@ decides are two variants. How a refusal hands its variant back is still
 `../OPEN_QUESTIONS.md` O-X8.)* *(And at cycle 0.2.0, TM-216: `ClockMismatch`,
 appended — `span`'s `instant_since` and `instant_cmp` refuse two readings of
 two clocks. `span` raises `cal`'s identity, so `cal`'s enum carries its variant.)*
+*(And at cycle 0.4.1, TM-278: `LayoutRefused` and `PartAbsent`, appended — `fmt`
+refuses a layout that could not take a step, and a part its reading does not have.
+`fmt` raises `cal`'s identity for both, so no consumer gains an arm.)*
 
 **Rule S-4 — module decomposition is part of the budget**, because REACH is
 import-scoped:
@@ -89,7 +93,7 @@ import-scoped:
 | `ntime/cal.npk` | `ETimeValue` | one arm | **11** <!-- [[sweep: arms_cal=11]] --> (9) — measured 2026-09-06 and 2026-09-25 |
 | `ntime/span.npk` | — (raises `cal`'s) | one arm | **11** <!-- [[sweep: arms_span=11]] --> (—) — since cycle 0.2.0, measured: `cal.ETimeValue`, which `span` raises for two clocks' readings (TM-216), since cycle 0.2.1 for a `secs` outside the range or a `nanos` outside one second handed to `timestamp_of` (TM-220), since cycle 0.2.2 for a civil reading `civil_to_utc` cannot convert, `timestamp_of`'s refusal relayed (TM-222), and since cycle 0.2.3 for a sum `timestamp_add` cannot keep in the range, relayed the same way (TM-234), and a difference `timestamp_since` cannot hold in a `Duration` (TM-236), and since cycle 0.2.4b for a `secs` handed to `timestamp_add` outside the range (TM-241) and a difference `instant_since` cannot hold (TM-242); the floor of six; and `cal`'s four arithmetic arms, which reach every importer of `span` because `span` imports `cal`. **No new identity**: the umbrella's row stays 13. *(A placeholder until cycle 0.2.0, the row read **6** (4), the floor, "meaningless until cycle 0.2 gives the module a body".)* |
 | `ntime/zone.npk` | `ETimeZone` | two arms | placeholder; **6** <!-- [[sweep: arms_zone=6]] --> (4) today (cycle 0.3) *(its identity arrives with the lookup, `zone_by_name`, at cycle 0.6 — the system zone raises none: cycle 0.3.2, TM-256)* |
-| `ntime/fmt.npk` | `ETimeParse` | three arms | **12** <!-- [[sweep: arms_fmt=12]] --> (—) — since cycle 0.4.0, measured: the floor of six, and the four arithmetic arms, `DecreasesViolated` and `LimitViolated`, which reach it from `core`'s `Vec` and `Bytes`. **It raises no identity yet** (TM-274): `ETimeParse` arrives with the parsers, at cycle 0.4.2, and the *three arms* are true from the cycle that gives it `ETimeZone` too, `zone`'s. The umbrella's row stays 13. *(A placeholder until cycle 0.4.0, the row read "placeholder; **6** (4) today" — the floor.)* |
+| `ntime/fmt.npk` | `ETimeParse` | three arms | **13** <!-- [[sweep: arms_fmt=13]] --> (—) — since cycle 0.4.1, measured: the floor of six, the four arithmetic arms, `DecreasesViolated` and `LimitViolated`, which reach it from `core`'s `Vec` and `Bytes`, and `cal.ETimeValue`, which the printer raises (TM-278); **12** at cycle 0.4.0, without the last. **It declares no identity yet**: `ETimeParse` arrives with the parsers, at cycle 0.4.2, and the *three arms* are true from the cycle that gives it `ETimeZone` too, `zone`'s. The umbrella's row stays 13. *(A placeholder until cycle 0.4.0, the row read "placeholder; **6** (4) today" — the floor.)* |
 | `ntime/host.npk` | — (forwards errnos) | one arm | **11** <!-- [[sweep: arms_host=11]] --> (—) — since cycle 0.3.0, measured (TM-248): `cal.ETimeValue`, which `host` relays from `timestamp_of` (H-8) and raises in `timespec_ns`; the floor of six; and `cal`'s four arithmetic arms, which reach `host` through `span`. A forwarded errno is a dynamic operand and arms nothing (S-5). **No new identity**: the umbrella's row stays 13. *(A placeholder until cycle 0.3.0, the row read "placeholder; **6** (4) today" — the floor.)* |
 
 *(Amended at cycle 0.1.0b: the column read "MEASURED at pin `aaffb87`" with the
@@ -1194,7 +1198,9 @@ returns a copy. And `FORMAT_MODEL.md` F-10's thin wrapper — fill a local
 whatever `bytes_take` does, because the borrow tracker refuses the call's
 answer as a borrow of `sink` (`NITPICK-BORROW-001`), while a take that
 consumes the sink by `move` compiles and is correct on both legs; measured,
-and carried to `meta/roadmap/0.4/README.md`.
+and carried to `meta/roadmap/0.4/README.md`. *(At `374cc0bb` the obvious form
+compiles and is right, `tests/unit/format_as_string.npk`; no emitter hands
+back a `string`, TM-281, so the obligation is its callers'.)*
 
 **Rule S-18g (TM-193, cycle 0.1.3c) — `Vec<T>` is move-only by construction,
 and so is everything that holds one.** Its last field is

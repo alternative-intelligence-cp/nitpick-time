@@ -43,7 +43,7 @@ pattern:
 | ISO 8601 datetime | `to_iso_datetime` | `parse_iso_datetime` |
 | ISO 8601 week date (`2026-W36-4`) | `to_iso_week_date` | `parse_iso_week_date` |
 | ISO 8601 ordinal date (`2026-246`) | `to_iso_ordinal_date` | `parse_iso_ordinal_date` |
-| RFC 5322 email (`Wed, 03 Sep 2026 14:05:00 +0000`) | `to_rfc5322` | `parse_rfc5322` |
+| RFC 5322 email (`Thu, 03 Sep 2026 14:05:00 +0000`) | `to_rfc5322` | `parse_rfc5322` |
 | HTTP-date / IMF-fixdate (RFC 9110) | `to_http_date` | `parse_http_date` |
 | Unix seconds | `to_unix_secs` | `from_unix_secs` |
 | ISO 8601 duration (`P1Y2M3DT4H5M6S`) | `period_to_iso` | `period_parse_iso` |
@@ -55,6 +55,32 @@ inventing `-0001-...`. `to_iso_date` accepts the expanded form
 (`+012026-09-03`) when the caller asks for it with `to_iso_date_expanded`,
 because ISO 8601 says that form requires agreement between the parties and a
 function name is where that agreement is recorded.
+
+**A call that refuses has written nothing** (TM-278): whatever can be refused is
+asked before the first byte, so a sink that was being filled with many rows never
+holds half of one.
+
+| The emitter | Refuses |
+|---|---|
+| `to_rfc3339`, `to_iso_date`, `to_iso_datetime`, `to_iso_ordinal_date` | a year outside 0 … 9999 |
+| `to_rfc3339_offset` | the same, of the **local** year; an offset outside ±18:00 or with seconds; a local reading outside the calendar's range |
+| `to_rfc5322` | the same offsets and readings, and a local year before 1900, which RFC 5322 §3.3 asks for in words |
+| `to_http_date` | a year before 1900: RFC 9110 §5.6.7 gives its year RFC 5322's meaning |
+| `to_iso_week_date` | a **week-year** outside 0 … 9999 |
+| `to_iso_date_expanded`, `to_iso_time`, `to_unix_secs` | nothing: each is total |
+
+*(Amended at cycle 0.4.1. Until then the rule said that an emitter refuses, and
+not what the sink held afterwards, and named RFC 3339's year range alone. F-2's
+table gave RFC 5322's example the wrong day of the week, `Wed`.)*
+
+**How the named formats are spelled where their standards leave a choice**
+(TM-279). An expanded year is a sign, always, and six digits: `+002026-09-03`. A
+local offset known to be zero is `+00:00`, `+0000` in an email's date, and
+`-00:00` is never written. **`to_rfc3339` ends in `Z`**, which since RFC 9557 says
+that the local offset is not known, and that is all a `Timestamp` can say; a
+caller that knows the offset is zero writes `to_rfc3339_offset(t, 0i64, sink)`. An
+HTTP-date is IMF-fixdate, the one form RFC 9110 lets a sender write. An email's
+date, an HTTP-date and Unix seconds have no place for a fraction, and it is cut.
 
 ---
 
@@ -126,6 +152,22 @@ reintroduce everything F-1 removed.
 and `parse_with(text, layout)` read the same value, so a format and its parser
 cannot drift. This is the round-trip gate's foundation (`TESTING.md` §4).
 
+**Two functions write a layout** (TM-277), by F-14's rule that a difference which
+matters is a name and never a flag:
+
+- `format_with(CivilDateTime, Layout->, Bytes->)` writes a wall reading. It has no
+  offset to give, so a layout that asks for one, or for `UnixSecs`, is refused: a
+  reading with no offset is not a point in time (`TIME_MODEL.md` M-9).
+- `format_with_offset(CivilDateTime, int64:offset_secs, Layout->, Bytes->)` writes
+  the reading a clock `offset_secs` ahead of UTC shows. It refuses an offset outside
+  ±18:00, whether or not the layout writes one.
+
+Both refuse a layout that refused a step (F-4), and a part the reading has no
+spelling for, before they write anything (F-3): a four-digit or two-digit year, or
+a week-year, outside 0 … 9999; an offset part when the offset has seconds;
+`UnixSecs` outside the calendar's range; and `ZoneAbbr` and `ZoneName`, always,
+until `zone` can name one, at cycle 0.6. `OffsetOrZ` is `Z` at zero.
+
 **Rule F-7 — a layout to parse with is checked when it is built, and the parser
 refuses one that fails.** `layout_validate`
 answers whether the parts can parse unambiguously. **No two variable-width numbers
@@ -180,15 +222,27 @@ constants and are emitted as such.
 should allocate once, not a million times — the compiler measured exactly the
 opposite shape as quadratic in `npkg`'s first full run.
 
+**The wrapper is the caller's to write, and the library has none** (TM-281, cycle
+0.4.1). It is three lines: fill a local `Bytes`, call the emitter, and `pass raw
+bytes_take(@sink);`, which `tests/unit/format_as_string.npk` runs. The library can
+add one later without a major version, and could not take one away.
+
 **Rule F-11 — no emitter allocates per field.** Numbers are written by an
 allocation-free decimal writer into a stack array and appended, the same
-`put_uint` that `src/core/bytes.npk` provides.
+`put_uint` that `src/core/bytes.npk` provides. *(Held on every run since cycle
+0.4.1, TM-280: `check_emitters_allocate_nothing` follows every call a function of
+`fmt` makes in the library's emission, and the one way it finds to new memory,
+outside a layout's builders, is the growth of a `Bytes`, `bytes_reserve`. A fixed-width number is written by `fmt`'s own
+`put_digits`, the same shape: `put_uint` writes no leading zeros.)*
 
 **Rule F-12 — fractional seconds:** `NanosAuto` emits the shortest
 representation that round-trips — nothing when `nanos == 0`, otherwise 3, 6 or
 9 digits, choosing the shortest that loses nothing. `Nanos3`/`6`/`9` emit
 exactly that many, truncating rather than rounding, because rounding a
 timestamp during *display* would make the printed value a different instant.
+*(Cycle 0.4.1, TM-279: `NanosAuto` is the decimal point **and** the digits, and
+nothing at all for a whole second; `Nanos3`/`6`/`9` are the digits alone, after
+whatever literal the layout puts before them.)*
 
 ---
 

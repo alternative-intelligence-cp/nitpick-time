@@ -112,7 +112,8 @@ library's texts are `tests/fixtures/fmt/`'s.)*
 ## 6. The `failsafe` arm contract
 
 **Rule K-8 — this is part of the public API** and is published in `docs/` at
-1.0, generated and checked rather than written (`SAFETY.md` S-6):
+1.0, generated and checked rather than written (`SAFETY.md` S-6), as the table of
+[`docs/failsafe.md`](../../docs/failsafe.md), which has the language's own errors too (TM-321). This one has the library's:
 
 | If you import | Your `failsafe` must name |
 |---|---|
@@ -128,4 +129,5 @@ REACH-002 computes and is not ours. *(Cycle 0.7.4: a program that imports all of
 <!-- [[sweep: arms_lib=15]] -->, and the README's program has them written out, to copy.)*
 
 **Rule K-9 — adding a fourth identity is a MAJOR version** (TM-013), because it
-is a compiler-enforced source break in every consumer.
+is a compiler-enforced source break in every consumer. *(Since cycle 1.0 `docs/versions.md` says it to them, with
+what else is major and minor, and K-4 beside it.)*

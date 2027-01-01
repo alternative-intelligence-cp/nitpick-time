@@ -224,8 +224,9 @@ reading's own day, and `Trunc` is `Floor`.)*
 **Rule N-18 — truncating a `ZonedDateTime` to a day truncates the WALL day**,
 which may not be 24 hours from the previous one. Same distinction as N-13, same
 reason to say it. A day turns half way through the hours it has, and one whose
-clocks went past midnight starts when they did. TM-303 has the whole rule, which
-is the same for an hour and a minute.
+clocks went past midnight starts when they did. Where they show midnight twice, as the Azores do each
+October, it starts at the first, so every reading of one date is cut to one moment (TM-324). TM-303
+has the rule for an hour and a minute, which go to the nearer of two.
 
 **Rule N-19 — units above `day` are refused for rounding.** "Round to the
 nearest month" has no defensible definition (are months equal? which month is

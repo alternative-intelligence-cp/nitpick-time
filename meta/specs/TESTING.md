@@ -17,7 +17,7 @@ than sampled. Where that is possible it is the gate, and §3 says where.
 
 | Stage | Answers |
 |---|---|
-| `parse` | every source in the tree is readable by the real parser — the grammar is never quietly made partial. **A whole-tree stage, not a `[[test]]` entry**, and it asks `$NPKC` rather than the compiler's `tools/parse_check`: TM-123 has the measurement and the reason. Its value here is the **43 files of 189 that no other stage roots** <!-- [[sweep: npk_total=189]] --> *(since cycle 0.4.2, which added three goldens, two units and a probe, each rooted by the suite: 189 - 8 - 133 - 3 - 1 - 1 = 43; 43 of 183 at cycle 0.4.1, which added two goldens and two units; 43 of 179 at cycle 0.4.0, which added three units and five probes, each rooted by the suite, and whose library build reaches `src/fmt/fmt.npk`: 179 - 8 - 123 - 3 - 1 - 1 = 43; 44 of 171 until then: the 171 since cycle 0.4.0b's step 4b wrote `case1b` and `case5b`, 169 until then; the 44 is step 6b's, 2026-12-17, from step 7's parse stage by `harness/run.py`'s own formula: 171 - 7 - 115 - 3 - 1 - 1 = 44; 40 of 169 was the figure before it was re-counted, and 40 of 166 until cycle 0.4.0b's step 4 added `probe03b` and two crossed defect rows; 40 of 165 until cycle 0.4.0b added a unit, rooted by the suite; 40 of 163 until cycle 0.4.0a added two probes, each rooted by the suite; 40 of 159 until cycle 0.3.3 added the double and its three tests, each rooted or reached by the suite; 40 of 152 until cycle 0.3.2's third step added seven units, of 151 until its second added a probe, and of 150 until its first added a unit; 41 of 149 until cycle 0.3.0, when the library build began to reach `src/host/host.npk`)* |
+| `parse` | every source in the tree is readable by the real parser — the grammar is never quietly made partial. **A whole-tree stage, not a `[[test]]` entry**, and it asks `$NPKC` rather than the compiler's `tools/parse_check`: TM-123 has the measurement and the reason. Its value here is the **43 files of 197 that no other stage roots** <!-- [[sweep: npk_total=197]] --> *(since cycles 0.4.3 and 0.4.4, which added two sweeps and two units, each rooted by the suite, and four data modules, each reached from one: 197 - 8 - 137 - 3 - 1 - 1 - 4 = 43; 43 of 189 at cycle 0.4.2, which added three goldens, two units and a probe, each rooted by the suite: 189 - 8 - 133 - 3 - 1 - 1 = 43; 43 of 183 at cycle 0.4.1, which added two goldens and two units; 43 of 179 at cycle 0.4.0, which added three units and five probes, each rooted by the suite, and whose library build reaches `src/fmt/fmt.npk`: 179 - 8 - 123 - 3 - 1 - 1 = 43; 44 of 171 until then: the 171 since cycle 0.4.0b's step 4b wrote `case1b` and `case5b`, 169 until then; the 44 is step 6b's, 2026-12-17, from step 7's parse stage by `harness/run.py`'s own formula: 171 - 7 - 115 - 3 - 1 - 1 = 44; 40 of 169 was the figure before it was re-counted, and 40 of 166 until cycle 0.4.0b's step 4 added `probe03b` and two crossed defect rows; 40 of 165 until cycle 0.4.0b added a unit, rooted by the suite; 40 of 163 until cycle 0.4.0a added two probes, each rooted by the suite; 40 of 159 until cycle 0.3.3 added the double and its three tests, each rooted or reached by the suite; 40 of 152 until cycle 0.3.2's third step added seven units, of 151 until its second added a probe, and of 150 until its first added a unit; 41 of 149 until cycle 0.3.0, when the library build began to reach `src/host/host.npk`)* |
 | `compile` | **the public API is importable, and the program that imports it RUNS** — `tests/conformance/`, held to `kind = "positive"`, judged on the run's exit code. It is not `accept`: see `BUILD.md` B-4b and TM-114 for why "accepted in silence" is the shape a program with no `failsafe` walks through |
 | `accept` | *(the stage exists upstream; this library does not use it — TM-114)* |
 | `check` | every documented refusal actually refuses, with exactly its code |
@@ -40,7 +40,7 @@ them found something on its first run.
 | `check_call_edges` (TM-250) | **no function of `src/` outside `src/host/` reaches, in `npkc`'s emission of the umbrella, a runtime symbol the reviewed allowlist does not hold, a function of `src/host/`, a call through a value or inline assembly** — `SAFETY.md` S-7 and `HOST.md` H-2 read from the CALLS the compiler emitted, before `opt`, where `check_purity` reads the source's spellings. From each function every symbol it names is followed, through the prelude, the drop glue and every global; the allowlist is the allocator at S-18's places, the string floor, the error route and LLVM's arithmetic, and it is an ALLOW-list — a symbol a re-pin adds is a finding until a row reviews it, and a row the emission no longer declares is a finding too (V-1c). Every non-generic function `src/` declares must be in the emission, and `src/host/`'s must reach past the allowlist — the reader's own control, on every run. **What it cannot read**: a generic function nobody instantiates in the umbrella — `src/core/vec.npk`'s nine — which `check_purity` reads as spelled. *(Read since cycle 0.3.2, TM-254: `tests/unit/generic_instances.npk` instantiates every generic function `src/` declares, `run.py`'s step 7 emits it beside the umbrella, and this check reads its instances as it reads the umbrella's functions — a generic no instance holds is a finding, and so is no instances' emission where `src/` declares one; `../OPEN_QUESTIONS.md` O-X12. Until then the sentence before this note stood alone.)* `run.py` drives it at step 7, over the library's emission. *(`../OPEN_QUESTIONS.md` O-X9, raised 2026-09-25 and answered at cycle 0.3.1, once `src/host/` named the kernel.)* |
 | `check_wide_types` (TM-251) | **every integer type wider than `i64` in `npkc`'s emission of a function of `src/` stands in a function `SPAN_MODEL.md` §5 marks, and in no global of `src/`'s modules** — N-20 read from the TYPES the compiler emitted, before `opt`, beside `check_int128_sites`, which reads spellings: a call's result, wide with no width written, is a finding here (`../OPEN_QUESTIONS.md` O-X11). A generic's instance is held by its source name. **What it cannot read** is `check_call_edges`' limit *(none of `src/`'s since cycle 0.3.2: it reads `tests/unit/generic_instances.npk`'s emission too, where every generic function `src/` declares has an instance — TM-254)*; a mark that outlived its reason is `check_int128_sites`' to fail, and this one names it. `run.py` drives it at step 7. |
 | `check_emitters_allocate_nothing` (TM-280) | **no function of `fmt` but a layout's three builders reaches the allocator or the string floor, in `npkc`'s emission of the umbrella, any other way than through `bytes_reserve`, where a `Bytes` grows** — `FORMAT_MODEL.md` F-11, read from the CALLS, before `opt`. From each function of `fmt` the emission defines, a method or an inline module's among them, every symbol it names is followed through the library's own functions, the prelude, the glue and every global; what hands back new memory is `check_call_edges`' own list, its allocation and string rows, less the release, the three `mem*` and the comparison. The builders, `layout_new`, `layout_push` and `layout_lit`, are excused by name, and one that allocates nothing is a finding. **Two controls on every run**: `bytes_reserve` itself reaches an allocator, and where there are functions to read one of them reaches it. **What it cannot read**: which `Bytes` grew, the sink or a layout's own pool; and an arena's allocation or a call through a value, each of which `check_call_edges` refuses. A function `src/fmt/` declares that the emission does not hold is a finding. `run.py` drives it at step 7. |
-| `check_tables_regenerate` | every committed generated file against a fresh run of its generator, byte for byte: the zone tables from cycle 0.5, and the civil cross-oracle's corpus (V-6), which exists from cycle 0.1.4 and joins the check when it goes live (TM-183) |
+| `check_tables_regenerate` | every committed generated file against a fresh run of its generator, byte for byte: the zone tables from cycle 0.5, and the civil cross-oracle's corpus (V-6), which exists from cycle 0.1.4 and joins the check when it goes live (TM-183), with the format round trip's two modules, from cycle 0.4.3 (V-5) |
 | `check_table_invariants` | every transition slice sorted and strictly increasing; every type index in range; every name-pool offset in range; the zone-name index lexicographically sorted |
 | `check_error_budget` | the count and names of the `error:` declarations in `src/`, public AND private (*"public"* until 2026-09-27, though the check has counted both since TM-203 — TM-213), against `SAFETY.md` §2's table — each identity QUALIFIED BY ITS DECLARING MODULE, as `NITPICK-REACH-003` counts it, and held to the module S-4's table names for it (TM-203): a budgeted name declared in two modules, or outside its module, is a second arm in every consumer. *(Until cycle 0.1.5's second half the count was keyed by the bare name, and `cal.ETimeValue` beside `zone.ETimeValue` read as one identity — the cycle audit's C2.)* |
 | `check_failsafe_arms` | the generated per-module arm list against programs that import each module and compile their `failsafe` |
@@ -184,7 +184,7 @@ completes:
 
 | Pending | Live from | Why not now |
 |---|---|---|
-| `check_tables_regenerate` | 0.5 | the mechanism exists and has been red (`repro.py --between`); what is missing is the zone generator and its tables. The civil cross-oracle's corpus is the first generated file in the tree (cycle 0.1.4), and regenerating it takes about 11 s of Python for a file that changes only when its generator does, so until 0.5.3 the subcycle that changes the generator regenerates and compares it (V-6, TM-183) |
+| `check_tables_regenerate` | 0.5 | the mechanism exists and has been red (`repro.py --between`); what is missing is the zone generator and its tables. The civil cross-oracle's corpus is the first generated file in the tree (cycle 0.1.4), and regenerating it takes about 11 s of Python for a file that changes only when its generator does, so until 0.5.3 the subcycle that changes the generator regenerates and compares it (V-6, TM-183); and the same holds of the format round trip's two modules, since cycle 0.4.3, which take less than a second |
 | `check_table_invariants` | 0.5 | sorted, in range, indices valid — of tables that do not exist |
 
 **Rule V-1b (TM-115) — every sweep states its denominator, green or red.** A
@@ -413,7 +413,7 @@ is, and that is the gate.** Sampling is what you do when you cannot enumerate.
 | ISO week date: the three fields equal a walk of ISO 8601's rule, `iso_week_to_date` of the walk's three is the date, and the week after each week-year's last is refused | every date in the range | 7 304 484 <!-- [[sweep: domain_every_iso_week_date=7304484]] --> | 0.1 — at 0.1.3 |
 | `Timestamp` ↔ civil round trip, both directions | every second would be too many; every **day boundary** in the range from both sides — each date's first instant and its last — plus every second of 512 days a seeded generator chooses | 7 304 484 <!-- [[sweep: domain_every_day_boundary=7304484]] --> + 44 236 800 <!-- [[sweep: domain_every_sampled_second=44236800]] --> | 0.2 — at 0.2.2 (TM-224) |
 | zone transition sweep | every transition in the table, ±1 second | ~27 000 × 4 | 0.6 |
-| format/parse round trip | the generated corpus × every layout | ~10⁶ | 0.4 |
+| format/parse round trip | every value of a generated corpus by every named format and twelve layouts, where the format has a spelling for it; and 200 000 layouts a seeded generator puts together, one value each | 1 113 466 <!-- [[sweep: domain_every_format_reads_back=1113466]] --> + 200 000 <!-- [[sweep: domain_every_sampled_layout=200000]] --> | 0.4 — at 0.4.3 (TM-287) |
 
 *(Amended at cycle 0.1.1, TM-161: the first row read 7 304 485 × 2 and the
 fourth 239 976. The day count was one high, `CALENDAR.md` §2's first day having
@@ -466,7 +466,10 @@ a documented exception list rather than a mysterious skip:
    next day. They are exceptions for a text in the library's own spelling, and F-20
    says what becomes of another. The exception list is a committed file with two entries, and a
    test asserts the list has exactly two entries — so a third arriving is a
-   red run and not a quiet edit.
+   red run and not a quiet edit. *(Since cycle 0.4.3: the value-first direction is two
+   sweeps, `every_format_reads_back` and `every_sampled_layout`, and has no exception;
+   the two belong to the text-first one, `tests/unit/format_folds.npk`, and the list is
+   `tests/fixtures/fmt/fmt_exceptions.npk`.)*
 4. **civil ↔ ordinal date** — no exceptions (`CALENDAR.md` C-15), since
    cycle 0.1.3.
 5. **civil ↔ ISO week date** — no exceptions (`CALENDAR.md` C-14), since
@@ -498,6 +501,9 @@ is fooled.
 values spanning: both range extremes, the epoch, every month, both leap and
 common Februaries, every DST transition in a representative zone set, zero and
 maximal nanoseconds, and every offset in ±18:00 at 15-minute granularity.
+*(Done at cycle 0.4.3 by `tools/gen_fmt_corpus.py`, but for the DST transitions, which
+need a zone table and are cycle 0.6's: a reading beside a transition is a date, a time
+and an offset like another until a zone can be named. The offsets are all there.)*
 
 ---
 
@@ -535,7 +541,9 @@ that only checks the table against itself.
 **Rule V-8 — the format cross-oracle.** RFC 3339's own examples, the HTTP-date
 examples from RFC 9110, and the ISO 8601 examples, committed verbatim as
 `(text, expected)` pairs. Small, external, and exactly the cases the standards
-authors thought were worth writing down.
+authors thought were worth writing down. *(Since cycle 0.4.4, with RFC 5322's:
+`tests/fixtures/fmt/standards.npk`, read by `tests/unit/standards_examples.npk`
+(TM-288).)*
 
 ---
 
@@ -777,7 +785,11 @@ is TM-182. **Since cycle 0.2.2 it holds eight**: `every_day_boundary.npk` and
 `every_sampled_second.npk`, V-2's `Timestamp` ↔ civil round trip, over 7 304 484 dates <!-- [[sweep: domain_every_day_boundary=7304484]] -->
 and 44 236 800 seconds <!-- [[sweep: domain_every_sampled_second=44236800]] -->,
 each direction handed a walk's value (V-4b), the second's 512 days chosen by a
-generator whose seed it commits (TM-224).
+generator whose seed it commits (TM-224). **Since cycle 0.4.3 it holds ten**:
+`every_format_reads_back.npk`, 1 113 466 trips <!-- [[sweep: domain_every_format_reads_back=1113466]] -->
+through text and back, a number its corpus's generator works out a second time in
+Python; and `every_sampled_layout.npk`, 200 000 layouts <!-- [[sweep: domain_every_sampled_layout=200000]] -->
+made from a committed seed (TM-287).
 
 ---
 

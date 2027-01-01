@@ -353,6 +353,13 @@ and refuses a text that used them all and goes on.
 > For every value in the generated corpus and every layout in the suite,
 > `parse_with(format_with(v, l), l)` equals `v`, exactly.
 
+*(Live since cycle 0.4.3, TM-287, over the named formats too.)* `v` is what the layout
+writes of a reading: a part it leaves out is zero, and a fraction it cuts is cut. What is
+read back is held to the reading, not to the text, and then written again, to the same
+bytes. `tests/unit/sweep/every_format_reads_back.npk` takes 52 200 readings by eleven
+named formats and twelve layouts, and `every_sampled_layout.npk` 200 000 layouts put
+together at random.
+
 **Rule F-20 (TM-029) — the two documented exceptions**, and there are exactly
 two:
 
@@ -369,7 +376,9 @@ only they are exceptions.
 
 Both are flagged on the `Parsed` record, both are named here, and the round-trip
 test carries them as an explicit exception list rather than as a mysterious
-skip. An exception nobody wrote down is a test that was weakened quietly.
+skip. An exception nobody wrote down is a test that was weakened quietly. *(The list is
+`tests/fixtures/fmt/fmt_exceptions.npk`, and `tests/unit/format_folds.npk` holds it to two
+rows, each met, and every other text to coming back as it went.)*
 
 ---
 

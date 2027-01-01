@@ -26,7 +26,7 @@ port is a rewrite of one module.
 |---|---|
 | **proleptic Gregorian calendar** | implemented in full, ±9999 |
 | **ISO 8601-1:2019** date, time, datetime, week date, ordinal date | implemented for the forms in `FORMAT_MODEL.md` §2 |
-| **ISO 8601 expanded years** (`+012026`) | emitted and parsed **only** through the `_expanded` functions, because the standard requires prior agreement |
+| **ISO 8601 expanded years** (`+012026`) | emitted and parsed **only** through the `_expanded` functions and a layout's `YearExpanded`, because the standard requires prior agreement |
 | **ISO 8601 durations** (`P1Y2M3DT4H5M6S`) | implemented for `Period` |
 | **RFC 3339** | implemented in full, strict and lenient |
 | **RFC 5322** date-time | implemented; obsolete forms (two-digit years, named military zones) parsed, never emitted |

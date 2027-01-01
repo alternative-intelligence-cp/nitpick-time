@@ -242,8 +242,9 @@ subtract an hour" is the shortcut every implementation reaches for.
 ## 6. Fixed offsets
 
 **Rule Z-19 — a fixed offset is a `ZoneId` too**, produced by
-`zone_fixed(offset_secs)`, valid in `[−64 800, +64 800]` (±18:00, the range
-IANA and RFC 3339 permit). It has no transitions and no POSIX rule, so it takes
+`zone_fixed(offset_secs)`, valid in `[−64 800, +64 800]` (±18:00, which
+holds every offset a zone has had; RFC 3339's grammar goes to ±23:59, and this
+said until cycle 0.4.2 that it stops at 18). It has no transitions and no POSIX rule, so it takes
 the same code path with a one-element type table.
 
 *Reasoning:* the alternative is a `ZonedDateTime` whose zone is sometimes a

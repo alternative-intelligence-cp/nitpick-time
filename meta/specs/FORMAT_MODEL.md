@@ -37,8 +37,9 @@ pattern:
 
 | Format | Emit | Parse |
 |---|---|---|
-| RFC 3339 (`2026-09-03T14:05:00.123Z`) | `to_rfc3339`, `to_rfc3339_offset` | `parse_rfc3339` |
+| RFC 3339 (`2026-09-03T14:05:00.123Z`) | `to_rfc3339`, `to_rfc3339_offset` | `parse_rfc3339`, `parse_rfc3339_lenient`, `parse_rfc3339_prefix` |
 | ISO 8601 date (`2026-09-03`) | `to_iso_date` | `parse_iso_date` |
+| ISO 8601 expanded date (`+002026-09-03`) | `to_iso_date_expanded` | `parse_iso_date_expanded` |
 | ISO 8601 time (`14:05:00.123`) | `to_iso_time` | `parse_iso_time` |
 | ISO 8601 datetime | `to_iso_datetime` | `parse_iso_datetime` |
 | ISO 8601 week date (`2026-W36-4`) | `to_iso_week_date` | `parse_iso_week_date` |
@@ -51,8 +52,8 @@ pattern:
 **Rule F-3 — each emitter is total over the values its format can express, and
 refuses the rest.** RFC 3339 has no spelling for a negative year or a year
 above 9999, so `to_rfc3339` on one returns `ETimeValue`/`YearRange` rather than
-inventing `-0001-...`. `to_iso_date` accepts the expanded form
-(`+012026-09-03`) when the caller asks for it with `to_iso_date_expanded`,
+inventing `-0001-...`. The expanded form (`+002026-09-03`) has a function of its
+own, `to_iso_date_expanded`, and `to_iso_date` never writes it,
 because ISO 8601 says that form requires agreement between the parties and a
 function name is where that agreement is recorded.
 
@@ -168,6 +169,13 @@ a week-year, outside 0 … 9999; an offset part when the offset has seconds;
 `UnixSecs` outside the calendar's range; and `ZoneAbbr` and `ZoneName`, always,
 until `zone` can name one, at cycle 0.6. `OffsetOrZ` is `Z` at zero.
 
+**A layout can write less than it takes to read it back.** One with `UnixSecs` beside any
+part of a date or a time, and no offset part, writes a reading at any offset and never
+says which. With no offset given, Unix seconds are read as UTC, so such a text reads back
+when the offset was 0. Otherwise it is refused if a part differs in UTC; and if none does,
+it is read as the same instant at offset 0, which is another reading. A layout that is to
+go both ways names its offset.
+
 **Rule F-7 — a layout to parse with is checked when it is built, and the parser
 refuses one that fails.** `layout_validate`
 answers whether the parts can parse unambiguously. **No two variable-width numbers
@@ -181,19 +189,29 @@ a layout it is false for**, whether or not anybody asked. The formatter refuses
 a layout that refused a step (F-4); failing for its parts alone, as one holding
 `NanosAuto` does, is no reason for it to refuse.
 
+**`layout_validate` is the whole question, and the parser asks it on every call**
+(TM-285, cycle 0.4.2): whatever it is true of, `parse_with` reads by, and where it is
+false `parse_with` fails `ETimeValue`, the layout's fault and not the text's. So it is
+false, too, for a layout that says **part** of a date or of a time. A date is a year, a
+month and a day; a year and a day of it; or a week-year, a week and a weekday. A time
+is an hour, with `AmPm` when it is an hour of twelve; then minutes, seconds and a
+fraction may follow, each after the one before it, and what is not there is zero.
+`UnixSecs` is both. It is false for a layout with `ZoneAbbr` or `ZoneName` until cycle
+0.6, and for one where `DaySpace2` follows `UnixSecs` with only digits between them.
+
+**What a part says again has to agree.** A weekday beside a date, a two-digit year
+beside a whole one, or Unix seconds beside either is held to the date and time the text
+gives, and a text that denies itself is refused.
+
 *(Amended at cycle 0.4.0, TM-275. Until then this rule named only two **adjacent**
 variable-width parts "with no literal between them". It ended "refused at
 construction rather than at every use" until 2026-12-31. Building a layout never fails (TM-274), so
-the refusal is the parser's; whether it asks again at every use or keeps the answer
-is cycle 0.4.2's to settle. `layout_validate = bool(Layout->:l) never fails`. The
+the refusal is the parser's. `layout_validate = bool(Layout->:l) never fails`. The
 variable-width numbers are `YearExpanded` and
 `UnixSecs`; `NanosAuto` is a third, refused wherever it stands. A literal with any
 byte that is no digit separates two of them, and so does a part that is no number.
 **One** such number may have digits on either side of it: its width is what they
-leave. It answers false for a layout that refused a step too, F-4's `refused`. What
-it does not cover is a part that is no number and has no fixed width: a zone's
-abbreviation or name can itself end in digits, `-03`, and a number right after one
-is cycle 0.4.2's to settle.)*
+leave. It answers false for a layout that refused a step too, F-4's `refused`.)*
 
 ---
 
@@ -251,36 +269,59 @@ whatever literal the layout puts before them.)*
 **Rule F-13 — every parser returns a `Parsed` record, not a bare value:**
 
 ```nitpick
-pub struct:Parsed = {
+pub struct:Parsed = {                                // every field `sealed`
     CivilDateTime:civil;
-    bool:has_offset;   int32:offset_secs;
+    bool:has_date;   bool:has_time;                  // which halves the text held
+    bool:has_offset; int32:offset_secs;
+    bool:offset_unknown;   // `Z`, `-00:00`: the local offset is not known
     bool:folded_leap;      // input said :60          (M-13)
     bool:folded_hour24;    // input said 24:00:00     (C-9)
     int64:consumed;        // bytes consumed
 };
 ```
 
+*(`has_date`, `has_time` and `offset_unknown` since cycle 0.4.2, TM-282. Without a date
+`civil`'s is 1970-01-01, and without a time it is 00:00:00.)*
+
 The two `folded_` flags are `SAFETY.md` S-3's detail-field rule: they are
 distinctions the *caller* may care about and a `failsafe` does not, so they ride
 on the value instead of becoming errors.
 
 **Rule F-14 (TM-025) — strictness is the default and leniency is named.**
-`parse_rfc3339` requires exactly RFC 3339. `parse_rfc3339_lenient` accepts the
-common departures — a space instead of `T`, a missing `Z`, lowercase `t`/`z` —
+`parse_rfc3339` requires exactly RFC 3339. `parse_rfc3339_lenient` accepts two
+departures — a space instead of `T`, and no offset at all —
 and each departure it accepts is listed in its documentation comment. There is
 no leniency *flag*; there are two functions, and which one was called is
 visible at the call site.
+
+*(Corrected at cycle 0.4.2, TM-284: this rule counted lowercase `t` and `z` as a third
+departure. RFC 3339 §5.6 says its own syntax may have them, so `parse_rfc3339` reads
+them. The space is a note's leave to an application and not the grammar's.)*
+
+**What a standard says its reader must take is not leniency.** `parse_rfc5322` reads
+§4.3's obsolete forms beside §3.3's, and `parse_http_date` the two old forms beside the
+one `to_http_date` writes, because each document says that a reader must. TM-284 lists
+what each parser reads where its standard leaves a choice: among them, a fraction's
+tenth digit and every one after it must be 0, a weekday must be the date's, and an
+email's comments may hold no control character but a tab and a folded line's end.
 
 **Rule F-15 — a parse failure names the byte offset and what was expected:**
 
 ```nitpick
 pub struct:ParseError = { int64:at; ParseExpect:expected; };
-pub enum:ParseExpect = { Digit; Separator; TimeDesignator; OffsetSign;
-                         MonthName; WeekdayName; Literal; EndOfInput; Extra; };
+pub enum:ParseExpect = { Digit; Separator; TimeDesignator; Sign; MonthName;
+                         WeekdayName; AmPm; Literal; EndOfInput; Value; };
 ```
 
 `ETimeParse` is the identity; this is the detail. A message is built from it by
 `parse_error_text`, which is the library's only prose and lives in one place.
+
+**The detail goes through a pointer the caller lends** (TM-283, cycle 0.4.2):
+every parser takes `ParseError->:why` last, writes it before it fails `ETimeParse`, and
+leaves it alone on a success. A layout no text can be read by fails `ETimeValue`, which is
+not about the text, and leaves it alone too (F-7). An `error:` can carry nothing. `Value` is what was expected where
+the digits stand and name nothing real, or deny another part. *(The list had
+`OffsetSign` and `Extra` until then, and neither `AmPm` nor `Value`.)*
 
 **Rule F-16 (TM-030) — parsing is bounded and non-recursive.** Every parser is a
 straight-line scan over a `uint8[]` with a stated maximum input length
@@ -299,7 +340,9 @@ sibling library's text layer.
 **Rule F-18 — trailing input is an error unless the caller asked otherwise.**
 `parse_rfc3339` requires end-of-input; `parse_rfc3339_prefix` returns
 `consumed` and lets the caller continue. Two functions again, for F-14's
-reason.
+reason. `parse_with` and `parse_with_prefix` are the same pair for a layout, and there
+are no others (TM-284). A prefix parser reads at most the first `NTIME_PARSE_MAX` bytes,
+and refuses a text that used them all and goes on.
 
 ---
 
@@ -316,6 +359,13 @@ two:
 1. `:60` folds to `:59` (M-13), so a *parse-first* round trip
    (`format(parse(t)) == t`) is not the identity for that input.
 2. `24:00:00` folds to the next day's `00:00:00` (C-9), likewise.
+
+*(Cycle 0.4.2.)* **Both are said of a text in the spelling the library writes.** A parser
+takes other spellings of the same time: a small `t`, more zeros in a fraction or fewer, a
+comma for its point, `-00:00`, an email's comments and zone names, HTTP's two old forms
+(TM-284). Each is read as the time it names and is written back in the library's own
+spelling. Only in the two folds is the *time read* another than the text's digits say, so
+only they are exceptions.
 
 Both are flagged on the `Parsed` record, both are named here, and the round-trip
 test carries them as an explicit exception list rather than as a mysterious
